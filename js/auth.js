@@ -213,6 +213,11 @@ const auth = {
             if (utils.cache && utils.cache.clear) {
                 utils.cache.clear();
             }
+
+            // Limpa preferência de cidade para não vazar dados entre usuários
+            if (typeof addressManager !== 'undefined' && addressManager.clearCityPreference) {
+                addressManager.clearCityPreference();
+            }
             
             return { success: true };
         } catch (error) {
@@ -237,7 +242,7 @@ const auth = {
     },
 
     /**
-     * Login via OAuth (Google, Facebook, Apple)
+     * Login via OAuth (Google)
      * Redireciona o usuário ao provedor e volta ao app automaticamente.
      */
     async loginWithOAuth(provider) {

@@ -240,96 +240,43 @@ const cache = {
 };
 
 /**
- * FUNÇÃO MELHORADA: Geocodificação de endereço com prioridade para Ivaí-PR
- * @param {string} address - Endereço completo (ex: "Rua XV, 100, Ivaí - PR")
+ * Geocodifica um endereço via Nominatim (OpenStreetMap).
+ * Usa o endereço tal como fornecido — sem assumir cidade ou estado.
+ * Adicione cidade/estado no endereço ao chamar esta função quando necessário.
+ *
+ * @param {string} address - Endereço completo (ex: "Rua XV, 100, Ivaí, PR, Brasil")
  * @returns {Promise<{lat: number, lon: number} | null>}
  */
 async function geocodeAddress(address) {
-    // Validação inicial
     if (!address || address.trim() === '') {
         console.warn('⚠️ [geocode] Endereço vazio');
         return null;
     }
 
-    
-    // Se o endereço não contiver "Ivaí" ou "PR", adiciona automaticamente
-    let enderecoFormatado = address.trim();
-    if (!enderecoFormatado.toLowerCase().includes('ivaí') && 
-        !enderecoFormatado.toLowerCase().includes('pr')) {
-        enderecoFormatado = `${enderecoFormatado}, Ivaí - PR`;
-        console.log('ℹ️ [geocode] Cidade adicionada automaticamente:', enderecoFormatado);
-    }
-    
-    // URL da API Nominatim com filtro de país (Brasil)
-    const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(enderecoFormatado)}&limit=1&countrycodes=br`;
-    
+    const enderecoFormatado = address.trim();
+    const UA = 'PROMOCITY-App (contato@promocity.com)';
+    const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(enderecoFormatado)}&limit=5&countrycodes=br`;
+
     try {
-        // Adicionar um pequeno delay para respeitar limite de requisições
-        await new Promise(resolve => setTimeout(resolve, 1000));
-        
-        const response = await fetch(url, {
-            headers: {
-                'User-Agent': 'PROMOCITY-App (contato@promocity.com)'
-            }
-        });
-        
+        // Delay mínimo para respeitar o limite de 1 req/s do Nominatim
+        await new Promise(resolve => setTimeout(resolve, 1100));
+
+        const response = await fetch(url, { headers: { 'User-Agent': UA } });
+
         if (!response.ok) {
-            console.warn('⚠️ [geocode] Erro na resposta do Nominatim:', response.status);
+            console.warn('⚠️ [geocode] Nominatim retornou:', response.status);
             return null;
         }
-        
+
         const data = await response.json();
-        
+
         if (data && data.length > 0) {
-            const resultado = {
-                lat: parseFloat(data[0].lat),
-                lon: parseFloat(data[0].lon)
-            };
-            console.log('✅ [geocode] Coordenadas encontradas:', resultado);
-            return resultado;
-        } else {
-            console.warn('⚠️ [geocode] Nenhuma coordenada encontrada para:', enderecoFormatado);
-            
-            // ===== TENTATIVA FALLBACK: Busca mais ampla =====
-            console.log('🔄 [geocode] Tentando busca mais ampla...');
-            const fallbackUrl = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(address)}&limit=5&countrycodes=br`;
-            
-            const fallbackResponse = await fetch(fallbackUrl, {
-                headers: {
-                    'User-Agent': 'PROMOCITY-App (contato@promocity.com)'
-                }
-            });
-            
-            if (fallbackResponse.ok) {
-                const fallbackData = await fallbackResponse.json();
-                if (fallbackData && fallbackData.length > 0) {
-                    // Tenta encontrar o que tem Ivaí no nome
-                    const ivaíResult = fallbackData.find(r => 
-                        r.display_name.toLowerCase().includes('ivaí')
-                    );
-                    
-                    if (ivaíResult) {
-                        const resultado = {
-                            lat: parseFloat(ivaíResult.lat),
-                            lon: parseFloat(ivaíResult.lon)
-                        };
-                        console.log('✅ [geocode] Coordenadas encontradas no fallback:', resultado);
-                        return resultado;
-                    }
-                    
-                    // Se não achar Ivaí, pega o primeiro resultado
-                    console.log('⚠️ [geocode] Nenhum resultado com Ivaí, usando o primeiro');
-                    const resultado = {
-                        lat: parseFloat(fallbackData[0].lat),
-                        lon: parseFloat(fallbackData[0].lon)
-                    };
-                    return resultado;
-                }
-            }
-            // ================================================
-            
-            return null;
+            const result = data[0];
+            return { lat: parseFloat(result.lat), lon: parseFloat(result.lon) };
         }
+
+        console.warn('⚠️ [geocode] Nenhuma coordenada encontrada para:', enderecoFormatado);
+        return null;
     } catch (error) {
         console.error('❌ [geocode] Erro na requisição:', error);
         return null;
@@ -337,70 +284,43 @@ async function geocodeAddress(address) {
 }
 
 /**
- * FUNÇÃO MELHORADA: Normaliza número de telefone para formato WhatsApp internacional
- * Converte qualquer formato para: 55 + DDD + 9 + número (13 dígitos)
+ * Normaliza número de telefone para formato WhatsApp internacional.
+ * Converte qualquer formato para: 55 + DDD (2 dígitos) + 9 + número (8 dígitos) = 13 dígitos.
+ *
+ * Regras aceitas:
+ *   13 dígitos (55DDDN...) → retorna como está se válido
+ *   11 dígitos (DDDN...)   → adiciona 55
+ *   10 dígitos (DDD + 8)   → adiciona o 9 após o DDD e o 55
+ *   Outros tamanhos        → retorna null (número incompleto; não assume DDD)
+ *
  * @param {string} phone - Número em qualquer formato
  * @returns {string|null} - Número formatado ou null se inválido
  */
 function normalizeWhatsAppNumber(phone) {
     if (!phone || typeof phone !== 'string') return null;
-    
-    // Remove tudo que não é dígito
+
     let cleaned = phone.replace(/\D/g, '');
-    
-    // Se vazio após limpeza
     if (cleaned.length === 0) return null;
-    
-    // Se começa com 55 e tem 13 dígitos, já está no formato ideal
-    if (cleaned.startsWith('55') && cleaned.length === 13) {
-        return cleaned;
-    }
-    
-    // Se tem 55 no início mas tamanho errado, remove para reprocessar
-    if (cleaned.startsWith('55')) {
+
+    // Remove código de país 55 do início para reprocessar uniformemente
+    if (cleaned.startsWith('55') && cleaned.length > 11) {
         cleaned = cleaned.substring(2);
     }
-    
-    // Agora processa o número sem o 55
-    
-    // 8 dígitos = número local antigo (sem 9, sem DDD)
-    if (cleaned.length === 8) {
-        // Assume DDD 42 (Ivaí-PR) e adiciona o 9
-        cleaned = '429' + cleaned;
-    }
-    // 9 dígitos = número com 9 mas sem DDD
-    else if (cleaned.length === 9) {
-        // Assume DDD 42 (Ivaí-PR)
-        cleaned = '42' + cleaned;
-    }
-    // 10 dígitos = DDD + número antigo (sem o 9)
-    else if (cleaned.length === 10) {
-        // Adiciona o 9 após o DDD
+
+    if (cleaned.length === 10) {
+        // DDD (2) + número sem o 9 (8) → insere o 9 após o DDD
         const ddd = cleaned.substring(0, 2);
         const number = cleaned.substring(2);
         cleaned = ddd + '9' + number;
     }
-    // 11 dígitos = DDD + 9 + número (formato correto brasileiro)
-    else if (cleaned.length === 11) {
-        // Já está correto, só adicionar o 55 depois
-        // cleaned permanece igual
-    }
-    // Qualquer outro tamanho é inválido
-    else {
-        console.warn('⚠️ Número de telefone inválido:', phone, '- Tamanho:', cleaned.length);
+
+    if (cleaned.length !== 11) {
+        // 11 dígitos = DDD (2) + 9 + número (8) é o único formato completo aceito
         return null;
     }
-    
-    // Adiciona o 55 do Brasil
+
     const finalNumber = '55' + cleaned;
-    
-    // Validação final: deve ter exatamente 13 dígitos (55 + DDD + 9 + 8 dígitos)
-    if (finalNumber.length !== 13) {
-        console.warn('⚠️ Número final inválido:', finalNumber, '- Tamanho:', finalNumber.length);
-        return null;
-    }
-    
-    return finalNumber;
+    return finalNumber.length === 13 ? finalNumber : null;
 }
 
 /**

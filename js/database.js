@@ -441,6 +441,21 @@ const db = {
     },
 
     // ==================== PROMOÇÕES ====================
+
+    /**
+     * Converte data do input datetime-local (ou string sem timezone) para ISO UTC,
+     * alinhado ao fluxo de stories — evita interpretação ambígua no Postgres (timestamptz).
+     */
+    _normalizePromotionExpiresAt(raw) {
+        if (raw == null || String(raw).trim() === '') {
+            throw new Error('Data de validade obrigatória');
+        }
+        const d = new Date(raw);
+        if (Number.isNaN(d.getTime())) {
+            throw new Error('Data de validade inválida');
+        }
+        return d.toISOString();
+    },
     
     /**
      * Busca promoções com filtros opcionais - Usando horário do servidor com margem de segurança
@@ -480,9 +495,13 @@ const db = {
             query = query.eq('category', options.category);
         }
 
-        // Filtro por busca textual
+        // Filtro por busca textual — escapa % e _ para não quebrar o padrão ilike
         if (options.search) {
-            query = query.or(`title.ilike.%${options.search}%,description.ilike.%${options.search}%`);
+            const safeSearch = String(options.search)
+                .replace(/\\/g, '\\\\')
+                .replace(/%/g, '\\%')
+                .replace(/_/g, '\\_');
+            query = query.or(`title.ilike.%${safeSearch}%,description.ilike.%${safeSearch}%`);
         }
 
         // Filtro HOT
@@ -552,6 +571,17 @@ const db = {
             throw new Error('Apenas comerciantes podem publicar promoções');
         }
 
+        // Limite de 20 promoções ativas por comerciante (anti-spam)
+        const serverTime = await this.getServerTime();
+        const { count: activeCount, error: countError } = await supabaseClient
+            .from('promotions')
+            .select('*', { count: 'exact', head: true })
+            .eq('author_id', user.id)
+            .gt('expires_at', serverTime);
+        if (!countError && activeCount >= 20) {
+            throw new Error('Limite de 20 promoções ativas atingido. Aguarde o vencimento de alguma para publicar nova.');
+        }
+
         const { data, error } = await supabaseClient
             .from('promotions')
             .insert([{
@@ -562,7 +592,7 @@ const db = {
                 old_price: promotionData.oldPrice,
                 new_price: promotionData.newPrice,
                 is_hot: promotionData.isHot || false,
-                expires_at: promotionData.expiresAt,
+                expires_at: this._normalizePromotionExpiresAt(promotionData.expiresAt),
                 category: promotionData.category,
                 likes_count: 0,
                 created_at: new Date().toISOString()
@@ -592,7 +622,7 @@ const db = {
                 old_price: updates.oldPrice,
                 new_price: updates.newPrice,
                 is_hot: updates.isHot,
-                expires_at: updates.expiresAt,
+                expires_at: this._normalizePromotionExpiresAt(updates.expiresAt),
                 category: updates.category
             })
             .eq('id', promoId)
@@ -864,6 +894,8 @@ const db = {
         if (error) throw error;
         if (!profile.favorites || profile.favorites.length === 0) return [];
 
+        const serverTime = await this.getServerTime();
+
         const { data: promotions, error: promoError } = await supabaseClient
             .from('promotions')
             .select(`
@@ -880,6 +912,7 @@ const db = {
                 )
             `)
             .in('id', profile.favorites)
+            .gt('expires_at', serverTime)
             .order('created_at', { ascending: false });
 
         if (promoError) throw promoError;
@@ -957,13 +990,17 @@ const db = {
     },
 
     /**
-     * Deleta um story
+     * Deleta um story — filtra por author_id além do RLS como defesa em profundidade.
      */
     async deleteStory(storyId) {
+        const { data: { user } } = await supabaseClient.auth.getUser();
+        if (!user) throw new Error('Usuário não autenticado');
+
         const { data, error } = await supabaseClient
             .from('stories')
             .delete()
             .eq('id', storyId)
+            .eq('author_id', user.id)
             .select();
 
         if (error) throw error;
@@ -1081,15 +1118,17 @@ const db = {
     },
 
     /**
-     * Retorna IDs de todos os usuários exceto o informado (para notificações em massa).
-     * Requer política RLS em users que permita SELECT de id para outros usuários.
+     * Retorna IDs de outros usuários para notificações em massa.
+     * Limitado a 200 IDs para evitar queries pesadas e loop longo no front.
+     * Para bases maiores, substitua por uma Edge Function com fila de envio.
      */
     async getOtherUserIds(excludeUserId) {
         const authCol = (typeof pcProfileAuthColumn === 'function' ? pcProfileAuthColumn() : 'id');
         const { data, error } = await supabaseClient
             .from(pcUsersTable())
             .select(`id, ${authCol}`)
-            .neq(authCol, excludeUserId);
+            .neq(authCol, excludeUserId)
+            .limit(200);
         if (error) {
             return [];
         }
@@ -1098,27 +1137,29 @@ const db = {
     },
 
     /**
-     * Notifica todos os outros usuários sobre novo story (chamado após publicar story).
-     * Usa chunks para não bloquear a UI com centenas de chamadas simultâneas.
-     * ATENÇÃO: não escala para bases com muitos usuários — considere usar
-     * uma Edge Function com fila para volumes acima de ~100 usuários.
+     * Notifica outros usuários sobre novo story (máx. 200 usuários).
+     * Executa em background (não bloqueia o retorno ao chamador).
+     * Para bases maiores, substitua por Edge Function com fila.
      */
     async notifyUsersAboutNewStory(authorId, authorName) {
-        const userIds = await this.getOtherUserIds(authorId);
-        if (!userIds.length) return;
-        const title = 'Novo story';
-        const message = `${authorName || 'Um comerciante'} publicou um story. Confira no início do feed!`;
-        const payload = { title, message, actionUrl: 'promocity://story/' + authorId, actionLabel: 'Ver story' };
-        // Push na barra do celular via Edge Function
-        this.sendPushToAll(title, message, 'https://wonderful-dodol-b53606.netlify.app').catch(() => {});
-        const CHUNK = 10;
-        for (let i = 0; i < userIds.length; i += CHUNK) {
-            const chunk = userIds.slice(i, i + CHUNK);
-            await Promise.all(chunk.map(uid => this.insertNotificationRpc(uid, payload).catch(() => {})));
-            if (i + CHUNK < userIds.length) {
-                await new Promise(r => setTimeout(r, 150));
+        // Dispara em background — o comerciante não espera o loop terminar
+        this._notifyInBackground(async () => {
+            const userIds = await this.getOtherUserIds(authorId);
+            if (!userIds.length) return;
+            const title = 'Novo story';
+            const message = `${authorName || 'Um comerciante'} publicou um story. Confira no início do feed!`;
+            const payload = { title, message, actionUrl: 'promocity://story/' + authorId, actionLabel: 'Ver story' };
+            const _appUrl = (typeof window !== 'undefined' && window.PROMOCITY_APP_URL) || '';
+            this.sendPushToAll(title, message, _appUrl).catch(() => {});
+            const CHUNK = 10;
+            for (let i = 0; i < userIds.length; i += CHUNK) {
+                const chunk = userIds.slice(i, i + CHUNK);
+                await Promise.all(chunk.map(uid => this.insertNotificationRpc(uid, payload).catch(() => {})));
+                if (i + CHUNK < userIds.length) {
+                    await new Promise(r => setTimeout(r, 150));
+                }
             }
-        }
+        });
     },
 
     /**
@@ -1166,35 +1207,42 @@ const db = {
     },
 
     /**
-     * Notifica todos os outros usuários sobre nova promoção (chamado após publicar promoção).
-     * Usa chunks para não bloquear a UI com centenas de chamadas simultâneas.
-     * ATENÇÃO: não escala para bases com muitos usuários — considere usar
-     * uma Edge Function com fila para volumes acima de ~100 usuários.
+     * Notifica outros usuários sobre nova promoção (máx. 200 usuários).
+     * Executa em background — não bloqueia o retorno ao chamador.
      */
     async notifyUsersAboutNewPromotion(authorId, authorName, promotionTitle, promotionId) {
-        const userIds = await this.getOtherUserIds(authorId);
-        if (!userIds.length) return;
-        const title = 'Nova promoção 🔥';
-        const message = `${authorName || 'Uma loja'} publicou: ${promotionTitle || 'Nova oferta'}`;
-        const payload = {
-            title,
-            message,
-            actionUrl: promotionId ? 'promocity://promo/' + promotionId : '',
-            actionLabel: promotionId ? 'Ver promoção' : ''
-        };
-        // Push na barra do celular via Edge Function
-        const promoUrl = promotionId
-            ? `https://wonderful-dodol-b53606.netlify.app?promo=${promotionId}`
-            : 'https://wonderful-dodol-b53606.netlify.app';
-        this.sendPushToAll(title, message, promoUrl).catch(() => {});
-        const CHUNK = 10;
-        for (let i = 0; i < userIds.length; i += CHUNK) {
-            const chunk = userIds.slice(i, i + CHUNK);
-            await Promise.all(chunk.map(uid => this.insertNotificationRpc(uid, payload).catch(() => {})));
-            if (i + CHUNK < userIds.length) {
-                await new Promise(r => setTimeout(r, 150));
+        this._notifyInBackground(async () => {
+            const userIds = await this.getOtherUserIds(authorId);
+            if (!userIds.length) return;
+            const title = 'Nova promoção 🔥';
+            const message = `${authorName || 'Uma loja'} publicou: ${promotionTitle || 'Nova oferta'}`;
+            const payload = {
+                title,
+                message,
+                actionUrl: promotionId ? 'promocity://promo/' + promotionId : '',
+                actionLabel: promotionId ? 'Ver promoção' : ''
+            };
+            const _appBaseUrl = (typeof window !== 'undefined' && window.PROMOCITY_APP_URL) || '';
+            const promoUrl = promotionId ? `${_appBaseUrl}?promo=${promotionId}` : _appBaseUrl;
+            this.sendPushToAll(title, message, promoUrl).catch(() => {});
+            const CHUNK = 10;
+            for (let i = 0; i < userIds.length; i += CHUNK) {
+                const chunk = userIds.slice(i, i + CHUNK);
+                await Promise.all(chunk.map(uid => this.insertNotificationRpc(uid, payload).catch(() => {})));
+                if (i + CHUNK < userIds.length) {
+                    await new Promise(r => setTimeout(r, 150));
+                }
             }
-        }
+        });
+    },
+
+    /**
+     * Executa uma função assíncrona em background (sem await no chamador).
+     * Erros são capturados silenciosamente para não impactar o fluxo principal.
+     * @param {Function} fn - Função async a executar
+     */
+    _notifyInBackground(fn) {
+        Promise.resolve().then(() => fn()).catch(() => {});
     },
 
     // ==================== ENTREGAS E MOTOBOYS ====================
@@ -1423,7 +1471,9 @@ const db = {
     },
 
     /**
-     * Atualiza status da entrega (motoboy: picked_up, in_delivery, delivered)
+     * Atualiza status da entrega (motoboy: picked_up, in_delivery, delivered).
+     * Quando entrega é marcada como "delivered", limpa a localização do motoboy no perfil
+     * para não aparecer no mapa com posição desatualizada da entrega anterior.
      */
     async updateDeliveryStatus(deliveryId, status) {
         const { data: { user } } = await supabaseClient.auth.getUser();
@@ -1439,6 +1489,20 @@ const db = {
 
         if (error) throw error;
         if (!data) throw new Error('Entrega não encontrada');
+
+        // Limpa coordenadas do motoboy ao finalizar a entrega
+        if (status === 'delivered') {
+            try {
+                const authCol = (typeof pcProfileAuthColumn === 'function' ? pcProfileAuthColumn() : 'id');
+                await supabaseClient
+                    .from(pcUsersTable())
+                    .update({ motoboy_lat: null, motoboy_lng: null, motoboy_updated_at: null })
+                    .eq(authCol, user.id);
+            } catch (_) {
+                // Não crítico — falha silenciosa para não bloquear o retorno do status
+            }
+        }
+
         return data;
     },
 
@@ -1780,10 +1844,22 @@ const db = {
     // ==================== UPLOADS ====================
     
     /**
-     * Upload de imagem para Storage
+     * Upload de imagem para Storage.
+     * Valida tipo MIME antes de enviar; rejeita arquivos que não sejam imagens reais.
      * No mobile, file.name pode ser vazio ou sem extensão; usa tipo MIME como fallback.
      */
     async uploadImage(file, bucket, folder = '') {
+        // Whitelist de tipos MIME aceitos
+        const ALLOWED_MIME_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/jpg'];
+        if (file && file.type && !ALLOWED_MIME_TYPES.includes(file.type.toLowerCase())) {
+            throw new Error(`Tipo de arquivo não permitido: ${file.type}. Envie apenas imagens (JPG, PNG, WEBP, GIF).`);
+        }
+        // Rejeita arquivos acima de 10 MB antes do upload (mesmo que a compressão ocorra antes)
+        const MAX_BYTES = 10 * 1024 * 1024;
+        if (file && file.size > MAX_BYTES) {
+            throw new Error('Imagem muito grande. O tamanho máximo permitido é 10 MB.');
+        }
+
         let ext = 'jpg';
         if (file.name && typeof file.name === 'string') {
             const parts = file.name.split('.');

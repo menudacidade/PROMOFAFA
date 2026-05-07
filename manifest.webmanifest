@@ -1,23 +1,35 @@
 {
   "name": "PROMOCITY - Ivaí-PR",
   "short_name": "Promocity",
+  "description": "Descubra promoções e ofertas locais de Ivaí-PR. Restaurantes, lojas, serviços e muito mais.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#1d4ed8",
   "theme_color": "#1d4ed8",
   "orientation": "portrait-primary",
+  "lang": "pt-BR",
+  "categories": ["shopping", "food", "lifestyle"],
   "icons": [
     {
-      "src": "imagem/promologo.png",
+      "src": "imagem/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "imagem/promologo.png",
+      "src": "imagem/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "maskable"
+      "purpose": "any maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "imagem/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Feed de promoções de Ivaí-PR"
     }
   ]
 }

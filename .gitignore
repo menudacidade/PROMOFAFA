@@ -1,26 +1,40 @@
-# Dependências Node.js
-node_modules/
-package-lock.json
-yarn.lock
+# =============================================================
+# .GITIGNORE — PROMOCITY Ivaí-PR
+# =============================================================
 
-# Logs do editor
-.cursor/
-.vscode/
-*.code-workspace
+# ----- CREDENCIAIS (NUNCA subir ao GitHub) -----
+# js/env.js é gerado automaticamente pelo build.js no Netlify
+js/env.js
+# js/env.local.js contém credenciais de desenvolvimento local
+js/env.local.js
 
-# Arquivos de sistema
-.DS_Store
-Thumbs.db
-desktop.ini
-*.log
-
-# Variáveis de ambiente (nunca subir ao GitHub)
+# ----- VARIÁVEIS DE AMBIENTE -----
 .env
 .env.local
 .env.production
 .env.*
 
-# Arquivos temporários
+# ----- FERRAMENTA DE GERAÇÃO DE ÍCONES -----
+# (utilitário de uso único, não precisa ir ao repositório)
+gerar-icones.html
+
+# ----- DEPENDÊNCIAS NODE -----
+node_modules/
+package-lock.json
+yarn.lock
+
+# ----- EDITORES -----
+.cursor/
+.vscode/
+*.code-workspace
+
+# ----- SISTEMA OPERACIONAL -----
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ----- TEMPORÁRIOS -----
+*.log
 *.tmp
 *.bak
 *.swp

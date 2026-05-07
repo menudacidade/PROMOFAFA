@@ -7419,3 +7419,254 @@ a.merchant-store-link:hover {
     text-overflow: ellipsis;
     white-space: nowrap;
 }
+
+/* ==========================================================================
+   BANNER DE INSTALAÇÃO PARA iOS
+   ========================================================================== */
+
+.ios-install-banner {
+    margin-top: 0.75rem;
+    background: #f0f9ff;
+    border: 1.5px solid #bae6fd;
+    border-radius: 0.85rem;
+    padding: 0.75rem 1rem;
+    animation: slideDown 0.3s ease;
+}
+
+.ios-install-inner {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.ios-install-icon {
+    font-size: 1.5rem;
+    color: #0284c7;
+    flex-shrink: 0;
+}
+
+.ios-install-text {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    font-size: 0.82rem;
+    color: #0c4a6e;
+    flex: 1;
+    line-height: 1.45;
+}
+
+.ios-install-text strong {
+    font-size: 0.88rem;
+}
+
+.ios-install-close {
+    flex-shrink: 0;
+    color: #64748b;
+}
+
+@keyframes slideDown {
+    from { opacity: 0; transform: translateY(-8px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ==========================================================================
+   CONSENTIMENTO LGPD — CHECKBOX NO CADASTRO
+   ========================================================================== */
+
+.consent-group {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.6rem;
+    margin: 0.25rem 0 1rem;
+    padding: 0.75rem;
+    background: #f0f9ff;
+    border: 1.5px solid #bae6fd;
+    border-radius: var(--radius-md);
+}
+
+.consent-group input[type="checkbox"] {
+    flex-shrink: 0;
+    width: 1.1rem;
+    height: 1.1rem;
+    margin-top: 0.15rem;
+    accent-color: var(--primary);
+    cursor: pointer;
+}
+
+.consent-group label {
+    font-size: 0.82rem;
+    color: #374151;
+    line-height: 1.5;
+    cursor: pointer;
+}
+
+.consent-link {
+    color: var(--primary);
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-color: transparent;
+    transition: text-decoration-color 0.15s;
+}
+
+.consent-link:hover {
+    text-decoration-color: var(--primary);
+}
+
+/* Links de privacidade no rodapé das telas de auth */
+.auth-links-lgpd {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    margin-top: 0.75rem;
+    font-size: 0.75rem;
+    color: #9ca3af;
+}
+
+.lgpd-link {
+    color: #6b7280;
+    text-decoration: none;
+    transition: color 0.15s;
+}
+
+.lgpd-link:hover {
+    color: var(--primary);
+    text-decoration: underline;
+}
+
+/* ==========================================================================
+   MODAL LGPD — POLÍTICA DE PRIVACIDADE E TERMOS DE USO
+   ========================================================================== */
+
+.modal-legal {
+    max-height: 90vh;
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    overflow: hidden;
+    max-width: 540px;
+    width: calc(100% - 2rem);
+    margin: auto;
+}
+
+.modal-legal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.75rem 1rem;
+    border-bottom: 1.5px solid var(--border-color);
+    flex-shrink: 0;
+    background: #fff;
+}
+
+.legal-tabs {
+    display: flex;
+    gap: 0.25rem;
+}
+
+.legal-tab {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.45rem 0.85rem;
+    border: 1.5px solid var(--border-color);
+    border-radius: 999px;
+    background: transparent;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all 0.15s;
+}
+
+.legal-tab--active {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #fff;
+}
+
+.legal-panel {
+    flex: 1;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.legal-content {
+    padding: 1.25rem 1.25rem 2rem;
+    font-size: 0.87rem;
+    color: #374151;
+    line-height: 1.65;
+}
+
+.legal-content h2 {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: #111827;
+    margin: 0 0 0.25rem;
+}
+
+.legal-content h3 {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: #1f2937;
+    margin: 1.25rem 0 0.35rem;
+}
+
+.legal-content p {
+    margin: 0 0 0.5rem;
+}
+
+.legal-content ul {
+    margin: 0.25rem 0 0.5rem 1.25rem;
+    padding: 0;
+}
+
+.legal-content ul li {
+    margin-bottom: 0.3rem;
+}
+
+.legal-content a {
+    color: var(--primary);
+    text-decoration: underline;
+}
+
+.legal-updated {
+    font-size: 0.75rem;
+    color: #9ca3af;
+    margin-bottom: 1rem !important;
+}
+
+.legal-content code {
+    background: #f3f4f6;
+    border-radius: 4px;
+    padding: 0.1em 0.35em;
+    font-size: 0.82em;
+    font-family: monospace;
+}
+
+/* Modal de exclusão de conta */
+.modal-delete-account {
+    max-width: 420px;
+    width: calc(100% - 2rem);
+    margin: auto;
+}
+
+.btn-danger {
+    background: #dc2626;
+    color: #fff;
+    border: none;
+    border-radius: var(--radius-md);
+    padding: 0.75rem 1.25rem;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    transition: background 0.15s;
+}
+
+.btn-danger:hover {
+    background: #b91c1c;
+}

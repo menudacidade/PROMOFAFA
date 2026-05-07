@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://wonderful-dodol-b53606.netlify.app/sitemap.xml

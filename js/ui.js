@@ -858,11 +858,40 @@ const ui = {
         }
 
         const hotPromos = promotions.filter(p => p.is_hot);
-        console.log('[renderFeed] promos HOT:', hotPromos.length,
-            hotPromos.map(p => ({ id: p.id, expires_at: p.expires_at })));
+        if (window.PROMOCITY_DEBUG) {
+            console.log('[renderFeed] promos HOT:', hotPromos.length,
+                hotPromos.map(p => ({ id: p.id, expires_at: p.expires_at })));
+        }
 
         const html = promotions.map(promo => this.createPromoCard(promo)).join('');
         container.innerHTML = html;
+        this.startCountdownManager();
+    },
+
+    /**
+     * Acrescenta promoções ao feed existente sem recriar os cards já renderizados.
+     * Usado pelo scroll infinito (app.loadMorePromotions).
+     */
+    appendFeed(promotions) {
+        const container = this.elements.feed;
+        if (!container || !promotions || promotions.length === 0) return;
+
+        // Remove sentinela antes de inserir — será re-adicionado pelo app após o append
+        const sentinel = document.getElementById('feed-load-more-sentinel');
+
+        const fragment = document.createDocumentFragment();
+        promotions.forEach(promo => {
+            const wrapper = document.createElement('div');
+            wrapper.innerHTML = this.createPromoCard(promo);
+            while (wrapper.firstChild) {
+                fragment.appendChild(wrapper.firstChild);
+            }
+        });
+        container.appendChild(fragment);
+
+        // Reinsere o sentinela ao final, após os novos cards
+        if (sentinel) container.appendChild(sentinel);
+
         this.startCountdownManager();
     },
 
@@ -874,33 +903,42 @@ const ui = {
         const safeUrl = (url, fallback = '') => (
             utils.sanitizeUrl ? utils.sanitizeUrl(url, { fallback, allowDataImage: true }) : (url || fallback)
         );
+        const author = promo.author && typeof promo.author === 'object'
+            ? promo.author
+            : {
+                id: promo.author_id,
+                name: '',
+                avatar_url: null,
+                business_name: null,
+                phone: null
+            };
         const isHot = promo.is_hot;
         const discount = promo.old_price ? 
             Math.round(((promo.old_price - promo.new_price) / promo.old_price) * 100) : 0;
 
-        const avatarUrlRaw = promo.author.avatar_url 
-            ? promo.author.avatar_url 
+        const avatarUrlRaw = author.avatar_url
+            ? author.avatar_url
             : 'data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'40\' height=\'40\' viewBox=\'0 0 40 40\'%3E%3Crect width=\'40\' height=\'40\' fill=\'%23333\'/%3E%3C/svg%3E';
         const avatarUrl = safeUrl(avatarUrlRaw, 'data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'40\' height=\'40\' viewBox=\'0 0 40 40\'%3E%3Crect width=\'40\' height=\'40\' fill=\'%23333\'/%3E%3C/svg%3E');
 
         const placeholderImage = 'data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'400\' height=\'300\' viewBox=\'0 0 400 300\'%3E%3Crect width=\'400\' height=\'300\' fill=\'%23cccccc\'/%3E%3Ctext x=\'50%25\' y=\'50%25\' text-anchor=\'middle\' dy=\'.3em\' fill=\'%23999\' font-size=\'24\' font-family=\'Arial\'%3EImagem não disponível%3C/text%3E%3C/svg%3E';
         const promoImage = safeUrl(promo.image_url, placeholderImage);
 
-        const isAuthor = auth.currentUser && auth.currentUser.id === promo.author.id;
+        const isAuthor = auth.currentUser && author.id != null && auth.currentUser.id === author.id;
         // JSON.stringify produz "string" com aspas duplas. Dentro de onclick="..."
         // (também aspas duplas), essas aspas internas terminam o atributo prematuramente,
         // causando "Unexpected end of input". &quot; é decodificado para " pelo HTML parser
         // antes da execução do JS, tornando o onclick sintaticamente correto.
         const promoIdJs = JSON.stringify(String(promo.id ?? '')).replace(/"/g, '&quot;');
         const promoIdAttr = esc(String(promo.id ?? ''));
-        const authorIdJs = JSON.stringify(String(promo.author.id ?? '')).replace(/"/g, '&quot;');
-        const safeAuthorName = esc(promo.author.business_name || promo.author.name || '');
+        const authorIdJs = JSON.stringify(String(author.id ?? '')).replace(/"/g, '&quot;');
+        const safeAuthorName = esc(author.business_name || author.name || '');
         const safeTitle = esc(promo.title || '');
         const safeDescription = esc(promo.description || '');
         const safeCreatedAt = esc(utils.formatRelativeTime(promo.created_at));
 
         // Botão WhatsApp para a promoção
-        const whatsappNumber = utils.normalizeWhatsAppNumber(promo.author?.phone || '');
+        const whatsappNumber = utils.normalizeWhatsAppNumber(author.phone || '');
         let whatsappLink = '';
         if (whatsappNumber) {
             const message = encodeURIComponent(`Olá! Vi sua promoção "${promo.title}" no PROMOCITY e me interessei. Ainda está disponível?`);
@@ -931,6 +969,7 @@ const ui = {
                     <div class="promo-author" onclick="app.loadProfileByAuthor(${authorIdJs})" style="cursor: pointer;">
                         <img src="${avatarUrl}" 
                              alt="${safeAuthorName}" class="author-avatar"
+                             loading="lazy"
                              onerror="this.src='data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'40\' height=\'40\' viewBox=\'0 0 40 40\'%3E%3Crect width=\'40\' height=\'40\' fill=\'%23333\'/%3E%3C/svg%3E'">
                         <div class="author-info">
                             <h4>${safeAuthorName}</h4>
@@ -1375,6 +1414,11 @@ const ui = {
                             <span class="profile-menu-item-label">Editar perfil</span>
                             <i class="fas fa-chevron-right profile-menu-item-arrow"></i>
                         </button>
+                        <button type="button" class="profile-menu-item" onclick="app.openCitySettings()">
+                            <span class="profile-menu-item-icon"><i class="fas fa-map-marker-alt"></i></span>
+                            <span class="profile-menu-item-label">Definir cidade</span>
+                            <i class="fas fa-chevron-right profile-menu-item-arrow"></i>
+                        </button>
                 `;
 
                 // Grupo: Negócio (comerciante)
@@ -1452,9 +1496,14 @@ const ui = {
                     `;
                 }
 
-                // Sair da conta (grupo Conta, item de destaque)
+                // Sair da conta e LGPD (grupo Sessão)
                 html += `
                         <div class="profile-menu-group-title">Sessão</div>
+                        <button type="button" class="profile-menu-item" onclick="typeof _openDeleteAccountModal==='function'&&_openDeleteAccountModal()">
+                            <span class="profile-menu-item-icon" style="color:#dc2626;"><i class="fas fa-trash-can"></i></span>
+                            <span class="profile-menu-item-label" style="color:#dc2626;">Solicitar exclusão da conta</span>
+                            <i class="fas fa-chevron-right profile-menu-item-arrow"></i>
+                        </button>
                         <button type="button" class="profile-menu-item profile-menu-item-danger" onclick="app.logout()">
                             <span class="profile-menu-item-icon"><i class="fas fa-sign-out-alt"></i></span>
                             <span class="profile-menu-item-label">Sair da conta</span>
@@ -1714,7 +1763,8 @@ const ui = {
                 <div class="map-promo-item" data-promo-id="${promo.id}" onclick="app.openPromoFromMap('${promo.id}')">
                     <img src="${imageUrl}" 
                          alt="${promo.title}" 
-                         class="map-promo-image" 
+                         class="map-promo-image"
+                         loading="lazy"
                          onerror="this.src='data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'70\' height=\'70\' viewBox=\'0 0 70 70\'%3E%3Crect width=\'70\' height=\'70\' fill=\'%23cccccc\'/%3E%3Ctext x=\'35\' y=\'35\' text-anchor=\'middle\' dy=\'.3em\' fill=\'%23999\' font-size=\'12\' font-family=\'Arial\'%3E📷%3C/text%3E%3C/svg%3E'">
                     <div class="map-promo-info">
                         <h4>${promo.title}</h4>
@@ -1757,7 +1807,7 @@ const ui = {
         const price = utils.formatCurrency(promo.new_price);
         summaryEl.innerHTML = `
             <div class="delivery-promo-summary">
-                <img src="${promo.image_url || ''}" alt="${promo.title}" onerror="this.style.display='none'">
+                <img src="${promo.image_url || ''}" alt="${promo.title}" loading="lazy" onerror="this.style.display='none'">
                 <div>
                     <strong>${promo.title}</strong>
                     <p>${price}</p>

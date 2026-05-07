@@ -1,0 +1,81 @@
+# =============================================================
+# NETLIFY.TOML — PROMOCITY Ivaí-PR
+# =============================================================
+
+[build]
+  # Gera js/env.js com as credenciais a partir das variáveis
+  # de ambiente definidas no painel do Netlify.
+  command = "node build.js"
+  publish  = "."
+
+# -------------------------------------------------------------
+# REDIRECTS
+# Arquivos físicos reais (reset-password.html, manifest, sw.js,
+# imagens, css, js) têm prioridade automática sobre redirects.
+# A regra catch-all abaixo trata deep links e rotas do SPA.
+# -------------------------------------------------------------
+
+# Força o reset-password.html a servir o arquivo real
+[[redirects]]
+  from   = "/reset-password.html"
+  to     = "/reset-password.html"
+  status = 200
+
+# SPA catch-all — qualquer rota não encontrada volta ao index
+[[redirects]]
+  from   = "/*"
+  to     = "/index.html"
+  status = 200
+
+# -------------------------------------------------------------
+# HEADERS DE SEGURANÇA
+# -------------------------------------------------------------
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options        = "DENY"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy        = "strict-origin-when-cross-origin"
+    Permissions-Policy     = "geolocation=(self), camera=(self), microphone=()"
+    Content-Security-Policy = """
+      default-src 'self';
+      script-src  'self' 'unsafe-inline'
+                  https://cdn.jsdelivr.net
+                  https://unpkg.com
+                  https://cdnjs.cloudflare.com;
+      style-src   'self' 'unsafe-inline'
+                  https://fonts.googleapis.com
+                  https://cdnjs.cloudflare.com
+                  https://unpkg.com;
+      font-src    'self'
+                  https://fonts.gstatic.com
+                  https://cdnjs.cloudflare.com;
+      img-src     'self' data: blob:
+                  https://*.supabase.co
+                  https://*.tile.openstreetmap.org
+                  https://*.tile.opentopomap.org
+                  https://wonderful-dodol-b53606.netlify.app;
+      connect-src 'self'
+                  https://*.supabase.co
+                  wss://*.supabase.co
+                  https://nominatim.openstreetmap.org;
+      worker-src  'self' blob:;
+      frame-ancestors 'none';
+    """
+
+# Cache longo para assets versionados (js?v=..., css?v=...)
+[[headers]]
+  for = "/js/*.js"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/css/*.css"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+# Service Worker nunca deve ser cacheado pelo browser
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache, no-store, must-revalidate"

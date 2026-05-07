@@ -376,16 +376,43 @@ const addressManager = {
      * @returns {Array} Promotions filtradas (ou a lista original se sem cidade)
      */
     applyFeedFilter(promotions) {
+        if (!Array.isArray(promotions)) return [];
         const pref = this.getCityPreference();
         if (!pref || typeof pref.lat !== 'number' || typeof pref.lng !== 'number') {
-            return promotions; // filtro desativado: retorna tudo
+            return promotions;
         }
+        const uid =
+            typeof auth !== 'undefined' && auth.currentUser ? auth.currentUser.id : null;
         const result = this.filterPromotionsByCity(promotions, pref.lat, pref.lng);
-        console.log(
-            `🏙️ [address] Filtro de cidade ativo: ${pref.city}-${pref.state}`,
-            `| ${result.length}/${promotions.length} promoções dentro de ${this._DEFAULT_RADIUS_KM}km`
-        );
-        return result;
+
+        // Sempre mostrar as próprias promoções no feed, mesmo fora do raio
+        // (o comerciante precisa ver o que publicou; o filtro geográfico é para o restante)
+        let merged = result;
+        if (uid) {
+            const inResult = new Set(result.map((p) => String(p.id)));
+            const mineOutside = promotions.filter((p) => {
+                const aid = p.author_id ?? p.author?.id;
+                if (aid == null || String(aid) !== String(uid)) return false;
+                return !inResult.has(String(p.id));
+            });
+            if (mineOutside.length > 0) {
+                merged = [...mineOutside, ...result];
+                if (typeof window !== 'undefined' && window.PROMOCITY_DEBUG) {
+                    console.log(
+                        `🏙️ [address] Filtro: ${pref.city}-${pref.state} | ${result.length}/${promotions.length} no raio; ` +
+                            `+${mineOutside.length} sua(s) fora do raio (sempre visível)`
+                    );
+                }
+            }
+        }
+
+        if (typeof window !== 'undefined' && window.PROMOCITY_DEBUG && merged === result) {
+            console.log(
+                `🏙️ [address] Filtro de cidade ativo: ${pref.city}-${pref.state}`,
+                `| ${result.length}/${promotions.length} promoções dentro de ${this._DEFAULT_RADIUS_KM}km`
+            );
+        }
+        return merged;
     },
 
     /**
@@ -441,6 +468,9 @@ const addressManager = {
      * Elemento: <span id="city-display-label"> no HTML.
      */
     updateCityDisplay() {
+        const bar = document.getElementById('city-filter-bar');
+        if (bar) bar.classList.remove('hidden');
+
         const el = document.getElementById('city-display-label');
         if (!el) return;
         const pref = this.getCityPreference();

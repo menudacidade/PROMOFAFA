@@ -4,9 +4,18 @@
  * VERSÃO CORRIGIDA - Com função para carregar perfil de autor e horário do servidor
  */
 
-// ⚠️ CONFIGURAÇÃO OBRIGATÓRIA
-const SUPABASE_URL = 'https://oaxeiiuxkcsdxxzsyvyj.supabase.co';
-const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9heGVpaXV4a2NzZHh4enN5dnlqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzE2OTQ1ODAsImV4cCI6MjA4NzI3MDU4MH0.35BvFJIkTFVgUCv2epGcPJyoVlJr40P3pNLHfs1AOpc';
+// Credenciais injetadas em produção via js/env.js (gerado pelo build.js do Netlify).
+// Em desenvolvimento local, crie js/env.local.js a partir de js/env.local.example.js.
+const SUPABASE_URL      = (window.__env && window.__env.SUPABASE_URL)      || '';
+const SUPABASE_ANON_KEY = (window.__env && window.__env.SUPABASE_ANON_KEY) || '';
+
+if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
+    console.error(
+        '❌ Credenciais Supabase não encontradas.\n' +
+        '   Em produção: defina SUPABASE_URL e SUPABASE_ANON_KEY no Netlify.\n' +
+        '   Em desenvolvimento: crie js/env.local.js a partir de js/env.local.example.js.'
+    );
+}
 
 /**
  * Nome da tabela de perfil no schema public (padrão: users).
@@ -315,7 +324,7 @@ try {
         // feed e notificações usam fetch + polling (ver app.js).
     });
     
-    if (window.PROMOCITY_DEBUG) console.log('✅ Supabase inicializado com sucesso');;
+    if (window.PROMOCITY_DEBUG) console.log('✅ Supabase inicializado com sucesso');
 } catch (error) {
     console.error('❌ Erro ao inicializar Supabase:', error);
     throw new Error('Falha na conexão com Supabase. Verifique as credenciais.');

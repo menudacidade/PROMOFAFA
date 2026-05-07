@@ -212,73 +212,182 @@ const app = {
 
     /**
      * Carrega dados iniciais (feed e stories)
+     * Se outra carga estiver em andamento, agenda uma segunda execução (evita
+     * publicar com sucesso e o feed não atualizar porque o segundo loadInitialData
+     * retornou cedo).
      */
     async loadInitialData() {
-        if (this._loadingInitialData) return;
-        this._loadingInitialData = true;
+        if (this._loadingInitialData) {
+            this._pendingLoadInitialData = true;
+            return;
+        }
 
-        try {
-            const [storiesResult, promotionsResult] = await Promise.allSettled([
-                db.getActiveStories(),
-                db.getPromotions({ limit: 20 })
-            ]);
+        do {
+            this._pendingLoadInitialData = false;
+            this._loadingInitialData = true;
 
-            // Stories são opcionais — falha silenciosa para não bloquear o feed
-            const stories = storiesResult.status === 'fulfilled' ? storiesResult.value : [];
-            if (storiesResult.status === 'rejected') {
-                console.warn('Stories indisponíveis:', storiesResult.reason?.message || storiesResult.reason);
-            }
-
-            // Promoções são essenciais — reporta erro se falhar
-            if (promotionsResult.status === 'rejected') {
-                console.error('Erro ao carregar promoções:', promotionsResult.reason);
-                ui.showToast('Erro ao carregar feed', 'error');
-                ui.renderStories(stories);
-                return;
-            }
-            const promotions = addressManager.applyFeedFilter(promotionsResult.value);
-
-            this.state.stories = stories;
-            this.state.promotions = promotions;
-
-            const promoIds = (promotions || []).map(p => p.id);
-            let commentCounts = {};
-            let likedIds = [];
+            // Reseta paginação sempre que o feed é recarregado do zero
+            this._feedPage = 0;
+            this._feedHasMore = true;
 
             try {
-                if (promoIds.length) {
-                    [commentCounts, likedIds] = await Promise.all([
-                        db.getCommentCounts(promoIds).catch(() => ({})),
-                        db.getUserLikedPromoIds(promoIds).catch(() => [])
-                    ]);
+                const [storiesResult, promotionsResult] = await Promise.allSettled([
+                    db.getActiveStories(),
+                    db.getPromotions({ limit: 20, offset: 0 })
+                ]);
+
+                // Stories são opcionais — falha silenciosa para não bloquear o feed
+                const stories = storiesResult.status === 'fulfilled' ? storiesResult.value : [];
+                if (storiesResult.status === 'rejected') {
+                    console.warn('Stories indisponíveis:', storiesResult.reason?.message || storiesResult.reason);
                 }
-            } catch (e) {
-                console.warn('Erro ao carregar contagens:', e?.message || e);
+
+                // Promoções são essenciais — reporta erro se falhar
+                if (promotionsResult.status === 'rejected') {
+                    console.error('Erro ao carregar promoções:', promotionsResult.reason);
+                    ui.showToast('Erro ao carregar feed', 'error');
+                    ui.renderStories(stories);
+                    return;
+                }
+                const promotions = addressManager.applyFeedFilter(promotionsResult.value);
+
+                this.state.stories = stories;
+                this.state.promotions = promotions;
+
+                // Se retornou menos de 20, não há mais páginas
+                this._feedHasMore = promotionsResult.value.length >= 20;
+                this._feedPage = 1;
+
+                const promoIds = (promotions || []).map(p => p.id);
+                let commentCounts = {};
+                let likedIds = [];
+
+                try {
+                    if (promoIds.length) {
+                        [commentCounts, likedIds] = await Promise.all([
+                            db.getCommentCounts(promoIds).catch(() => ({})),
+                            db.getUserLikedPromoIds(promoIds).catch(() => [])
+                        ]);
+                    }
+                } catch (e) {
+                    console.warn('Erro ao carregar contagens:', e?.message || e);
+                }
+
+                const likedSet = new Set(likedIds.map(id => String(id)));
+                const userFavorites = new Set(
+                    (auth.currentUser?.profile?.favorites || []).map(f => String(f))
+                );
+
+                promotions.forEach(p => {
+                    p.comments_count = commentCounts[p.id] ?? 0;
+                    p.isLiked = likedSet.has(String(p.id));
+                    p.isFavorited = userFavorites.has(String(p.id));
+                });
+
+                ui.renderStories(stories);
+                ui.renderFeed(promotions);
+
+                // Ativa scroll infinito no feed (carrega mais promoções ao chegar ao fim)
+                this._setupFeedInfiniteScroll();
+
+                // Carrega e renderiza a seção "Lojas parceiras" de forma assíncrona e não-bloqueante
+                db.getAllMerchantProfiles().then(merchants => {
+                    ui.renderPartnerStores(merchants);
+                }).catch(err => {
+                    console.warn('[LojasParceiras] Erro ao renderizar:', err?.message || err);
+                });
+            } finally {
+                this._loadingInitialData = false;
             }
+        } while (this._pendingLoadInitialData);
+    },
+
+    /**
+     * Carrega a próxima página de promoções e acrescenta ao feed existente.
+     * Chamado pelo scroll infinito quando o usuário chega ao fim da lista.
+     */
+    async loadMorePromotions() {
+        if (!this._feedHasMore || this._loadingMoreFeed) return;
+        this._loadingMoreFeed = true;
+
+        const PAGE_SIZE = 20;
+        const offset = (this._feedPage || 1) * PAGE_SIZE;
+
+        try {
+            const raw = await db.getPromotions({ limit: PAGE_SIZE, offset });
+            const more = addressManager.applyFeedFilter(raw);
+
+            if (!more || more.length === 0) {
+                this._feedHasMore = false;
+                this._removeFeedLoadMoreTrigger();
+                return;
+            }
+
+            // Marca likes e favoritos para os novos cards
+            const promoIds = more.map(p => p.id);
+            let commentCounts = {};
+            let likedIds = [];
+            try {
+                [commentCounts, likedIds] = await Promise.all([
+                    db.getCommentCounts(promoIds).catch(() => ({})),
+                    db.getUserLikedPromoIds(promoIds).catch(() => [])
+                ]);
+            } catch (_) {}
 
             const likedSet = new Set(likedIds.map(id => String(id)));
             const userFavorites = new Set(
                 (auth.currentUser?.profile?.favorites || []).map(f => String(f))
             );
-
-            promotions.forEach(p => {
+            more.forEach(p => {
                 p.comments_count = commentCounts[p.id] ?? 0;
                 p.isLiked = likedSet.has(String(p.id));
                 p.isFavorited = userFavorites.has(String(p.id));
             });
 
-            ui.renderStories(stories);
-            ui.renderFeed(promotions);
+            this.state.promotions = [...(this.state.promotions || []), ...more];
+            this._feedPage = (this._feedPage || 1) + 1;
+            this._feedHasMore = raw.length >= PAGE_SIZE;
 
-            // Carrega e renderiza a seção "Lojas parceiras" de forma assíncrona e não-bloqueante
-            db.getAllMerchantProfiles().then(merchants => {
-                ui.renderPartnerStores(merchants);
-            }).catch(err => {
-                console.warn('[LojasParceiras] Erro ao renderizar:', err?.message || err);
-            });
+            if (typeof ui.appendFeed === 'function') {
+                ui.appendFeed(more);
+            }
+
+            if (!this._feedHasMore) {
+                this._removeFeedLoadMoreTrigger();
+            }
+        } catch (e) {
+            console.warn('[feed] Erro ao carregar mais promoções:', e?.message || e);
         } finally {
-            this._loadingInitialData = false;
+            this._loadingMoreFeed = false;
         }
+    },
+
+    /** Remove o sentinela de scroll infinito do feed */
+    _removeFeedLoadMoreTrigger() {
+        document.getElementById('feed-load-more-sentinel')?.remove();
+    },
+
+    /** Configura o IntersectionObserver para scroll infinito do feed */
+    _setupFeedInfiniteScroll() {
+        const existing = document.getElementById('feed-load-more-sentinel');
+        if (existing) existing.remove();
+
+        const sentinel = document.createElement('div');
+        sentinel.id = 'feed-load-more-sentinel';
+        sentinel.style.cssText = 'height:1px;margin:0;padding:0;';
+        document.getElementById('feed-list')?.appendChild(sentinel);
+
+        if (this._feedScrollObserver) {
+            this._feedScrollObserver.disconnect();
+        }
+
+        this._feedScrollObserver = new IntersectionObserver((entries) => {
+            if (entries[0]?.isIntersecting && this._feedHasMore && !this._loadingMoreFeed) {
+                this.loadMorePromotions();
+            }
+        }, { rootMargin: '200px' });
+
+        this._feedScrollObserver.observe(sentinel);
     },
 
     /**
@@ -491,6 +600,11 @@ const app = {
         });
         this._syncRegisterCooldownUi();
 
+        // Recarrega o feed quando a cidade muda (salva no cadastro ou atualizada no perfil)
+        document.addEventListener('promocity:cityChanged', () => {
+            this.loadInitialData();
+        });
+
         // Sino de notificações
         document.getElementById('btn-notifications')?.addEventListener('click', async () => {
             if (!auth.isAuthenticated()) {
@@ -535,21 +649,91 @@ const app = {
             ui.navigateTo('login');
         });
 
-        // Login/Cadastro social (OAuth) — Google, Facebook, Apple
-        // Os mesmos botões funcionam para login E criação de conta (Supabase cria automaticamente)
-        ['google', 'facebook', 'apple'].forEach((provider) => {
-            const handler = async () => {
-                ui.showLoading(true);
-                const result = await auth.loginWithOAuth(provider);
-                if (!result.success) {
-                    ui.showLoading(false);
-                    ui.showToast(result.error || `Erro ao continuar com ${provider}`, 'error');
-                }
-                // Se sucesso: o navegador redireciona ao provedor — loading permanece até o redirect
-            };
-            document.getElementById(`btn-login-${provider}`)?.addEventListener('click', handler);
-            document.getElementById(`btn-register-${provider}`)?.addEventListener('click', handler);
+        // Login/Cadastro social (OAuth) — somente Google
+        const _googleOAuthHandler = async () => {
+            ui.showLoading(true);
+            const result = await auth.loginWithOAuth('google');
+            if (!result.success) {
+                ui.showLoading(false);
+                ui.showToast(result.error || 'Erro ao continuar com Google', 'error');
+            }
+            // Se sucesso: o navegador redireciona ao Google — loading permanece até o redirect
+        };
+        document.getElementById('btn-login-google')?.addEventListener('click', _googleOAuthHandler);
+        document.getElementById('btn-register-google')?.addEventListener('click', _googleOAuthHandler);
+
+        // ===== LGPD: Modal de Política de Privacidade e Termos de Uso =====
+        const _openLegalModal = (tab) => {
+            const modal = document.getElementById('legal-modal');
+            if (!modal) return;
+            modal.classList.remove('hidden');
+            const tabPrivacy = document.getElementById('tab-privacy');
+            const tabTerms   = document.getElementById('tab-terms');
+            const panelPrivacy = document.getElementById('legal-panel-privacy');
+            const panelTerms   = document.getElementById('legal-panel-terms');
+            if (tab === 'terms') {
+                tabPrivacy?.classList.remove('legal-tab--active');
+                tabTerms?.classList.add('legal-tab--active');
+                panelPrivacy?.classList.add('hidden');
+                panelTerms?.classList.remove('hidden');
+            } else {
+                tabPrivacy?.classList.add('legal-tab--active');
+                tabTerms?.classList.remove('legal-tab--active');
+                panelPrivacy?.classList.remove('hidden');
+                panelTerms?.classList.add('hidden');
+            }
+        };
+        const _closeLegalModal = () => document.getElementById('legal-modal')?.classList.add('hidden');
+
+        // Botões que abrem o modal (de várias origens)
+        ['show-privacy-from-login', 'show-privacy-from-register', 'show-privacy-from-register-footer'].forEach(id => {
+            document.getElementById(id)?.addEventListener('click', (e) => { e.preventDefault(); _openLegalModal('privacy'); });
         });
+        ['show-terms-from-login', 'show-terms-from-register', 'show-terms-from-register-footer'].forEach(id => {
+            document.getElementById(id)?.addEventListener('click', (e) => { e.preventDefault(); _openLegalModal('terms'); });
+        });
+        document.getElementById('legal-modal-close')?.addEventListener('click', _closeLegalModal);
+        document.getElementById('legal-modal')?.addEventListener('click', (e) => {
+            if (e.target === document.getElementById('legal-modal')) _closeLegalModal();
+        });
+
+        // Troca de abas dentro do modal
+        document.getElementById('tab-privacy')?.addEventListener('click', () => _openLegalModal('privacy'));
+        document.getElementById('tab-terms')?.addEventListener('click', () => _openLegalModal('terms'));
+
+        // ===== LGPD: Solicitar exclusão de conta =====
+        const _openDeleteAccountModal = () => {
+            if (!auth.isAuthenticated()) {
+                ui.showToast('Faça login para gerenciar sua conta', 'warning');
+                return;
+            }
+            document.getElementById('delete-account-modal')?.classList.remove('hidden');
+        };
+        const _closeDeleteAccountModal = () => document.getElementById('delete-account-modal')?.classList.add('hidden');
+
+        document.getElementById('delete-account-modal-close')?.addEventListener('click', _closeDeleteAccountModal);
+        document.getElementById('delete-account-cancel')?.addEventListener('click', _closeDeleteAccountModal);
+        document.getElementById('delete-account-modal')?.addEventListener('click', (e) => {
+            if (e.target === document.getElementById('delete-account-modal')) _closeDeleteAccountModal();
+        });
+        document.getElementById('delete-account-confirm')?.addEventListener('click', async () => {
+            const btn = document.getElementById('delete-account-confirm');
+            if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processando...'; }
+            try {
+                await supabaseClient.auth.updateUser({
+                    data: { deletion_requested_at: new Date().toISOString() }
+                });
+                _closeDeleteAccountModal();
+                ui.showToast('Pedido registrado. Seus dados serão excluídos em até 30 dias.', 'success');
+                setTimeout(() => auth.logout().then(() => ui.navigateTo('login')), 2500);
+            } catch (err) {
+                ui.showToast('Erro ao registrar pedido. Tente novamente.', 'error');
+                if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-trash"></i> Confirmar exclusão da conta'; }
+            }
+        });
+
+        // Expõe para uso a partir do perfil
+        window._openDeleteAccountModal = _openDeleteAccountModal;
 
         // Upload de imagem preview
         const imageUpload = document.getElementById('image-upload-area');
@@ -1009,6 +1193,7 @@ const app = {
             label: isMerchant ? 'Dados da loja e contato' : 'Informações do perfil'
         });
         items.push({ action: 'edit_profile', icon: 'fa-pen-to-square', label: 'Editar perfil' });
+        items.push({ action: 'city_settings', icon: 'fa-map-marker-alt', label: 'Definir cidade' });
 
         if (isMerchant) {
             items.push({ action: 'publish_promo', icon: 'fa-plus-circle', label: 'Publicar promoção' });
@@ -1066,6 +1251,10 @@ const app = {
         }
         if (action === 'edit_profile') {
             this.editProfile();
+            return;
+        }
+        if (action === 'city_settings') {
+            this.openCitySettings();
             return;
         }
         if (action === 'publish_promo') {
@@ -1140,6 +1329,7 @@ const app = {
                 // O Supabase v2 re-entrega SIGNED_IN assincronamente ao registrar o listener
                 // quando já existe sessão ativa. Nesse caso, init() já agendou loadInitialData()
                 // via _initialSessionHandled — pulamos aqui para evitar execução dupla.
+                const wasInitialSessionHandled = this._initialSessionHandled;
                 if (this._initialSessionHandled) {
                     this._initialSessionHandled = false;
                 } else {
@@ -1186,6 +1376,14 @@ const app = {
     _getRegisterSubmitButton() {
         const registerForm = document.getElementById('register-form');
         return registerForm?.querySelector('button[type="submit"]') || null;
+    },
+
+    openCitySettings() {
+        if (typeof addressManager === 'undefined') {
+            ui.showToast('Configuração de cidade indisponível no momento.', 'warning');
+            return;
+        }
+        addressManager.openCityModal();
     },
 
     _getRegisterCooldownRemainingMs() {
@@ -1270,6 +1468,7 @@ const app = {
         const input = document.getElementById('recover-email-input');
         const feedback = document.getElementById('recover-feedback');
         const btn = document.getElementById('recover-submit-btn');
+        const oauthNotice = document.getElementById('recover-oauth-notice');
         if (!modal) return;
         if (input) {
             // Pré-preenche com o email digitado na tela de login
@@ -1279,6 +1478,16 @@ const app = {
         }
         if (feedback) { feedback.textContent = ''; feedback.className = 'city-feedback'; }
         if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-paper-plane"></i> Enviar link'; }
+
+        // Exibe aviso se o usuário logado usou apenas OAuth (não tem senha)
+        if (oauthNotice) {
+            const user = auth.currentUser;
+            const identities = user?.identities || [];
+            const hasOnlyOAuth = identities.length > 0 &&
+                identities.every(id => id.provider !== 'email');
+            oauthNotice.style.display = hasOnlyOAuth ? 'block' : 'none';
+        }
+
         modal.classList.remove('hidden');
         setTimeout(() => input?.focus(), 100);
     },
@@ -1401,6 +1610,11 @@ const app = {
         const file = fileInput.files[0];
         if (!file) {
             ui.showToast('Selecione uma imagem para o story', 'warning');
+            return;
+        }
+
+        if (file.size > 20 * 1024 * 1024) {
+            ui.showToast('Imagem muito grande. Use uma imagem menor que 20MB.', 'warning');
             return;
         }
 
@@ -1785,6 +1999,11 @@ const app = {
         } else {
             if (!file) {
                 ui.showToast('Adicione uma imagem', 'warning');
+                return;
+            }
+
+            if (file.size > 20 * 1024 * 1024) {
+                ui.showToast('Imagem muito grande. Use uma imagem menor que 20MB.', 'warning');
                 return;
             }
 
@@ -3272,7 +3491,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     // ────────────────────────────────────────────────────────────────────────
 
-    // Captura do evento de instalação (PWA)
+    // Captura do evento de instalação (PWA — Android/Chrome/Edge)
     window.addEventListener('beforeinstallprompt', (e) => {
         e.preventDefault();
         app.state.deferredInstallPrompt = e;
@@ -3286,12 +3505,33 @@ document.addEventListener('DOMContentLoaded', () => {
         app.state.deferredInstallPrompt = null;
     });
 
+    // Exibe banner de instalação para iOS (Safari não dispara beforeinstallprompt)
+    (function setupIosInstallBanner() {
+        const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+        const isInStandaloneMode = window.navigator.standalone === true;
+        const dismissed = localStorage.getItem('promocity_ios_banner_dismissed');
+        const banner = document.getElementById('ios-install-banner');
+        if (!banner) return;
+        if (isIos && !isInStandaloneMode && !dismissed) {
+            banner.classList.remove('hidden');
+        }
+        document.getElementById('ios-install-close')?.addEventListener('click', () => {
+            banner.classList.add('hidden');
+            try { localStorage.setItem('promocity_ios_banner_dismissed', '1'); } catch (_) {}
+        });
+    })();
+
     app.init();
 });
 
 // ==========================================
 // CHATBOT DE SUPORTE - PROMOCITY
 // ==========================================
+function _safeChatHtml(str) {
+    const d = document.createElement('div');
+    d.textContent = str;
+    return d.innerHTML;
+}
 function criarChat() {
     if (document.getElementById('chatWindow')) return;
     
@@ -3299,8 +3539,8 @@ function criarChat() {
         <div class="chat-window hidden" id="chatWindow">
             <div class="chat-header">
                 <div class="chat-header-text">
-                    <span class="chat-header-title">Assistente PROMOCITY</span>
-                    <span class="chat-header-sub">Guia rápido · respostas instantâneas</span>
+                    <span class="chat-header-title">Ajuda — PROMOCITY</span>
+                    <span class="chat-header-sub">Guia rápido · navegação pelo app</span>
                 </div>
                 <button type="button" onclick="fecharChat()" aria-label="Fechar"><i class="fas fa-times"></i></button>
             </div>
@@ -3572,7 +3812,7 @@ function responder(perguntaId) {
     }
     else if (perguntaId === 'geral3') {
         pergunta = "🐛 Reportar problema";
-        resposta = "Use este chat de suporte ou envie um email para [coloque aqui o email de suporte]. Toda sugestão é bem-vinda!";
+        resposta = "Use este chat de suporte. Toda sugestão e feedback é bem-vindo!";
     }
     else if (perguntaId === 'geral4') {
         pergunta = "🔒 Segurança dos dados";
@@ -3580,7 +3820,7 @@ function responder(perguntaId) {
     }
     else if (perguntaId === 'geral5') {
         pergunta = "📞 Contato suporte";
-        resposta = "Você já está no canal certo! Use este chat ou nos chame no Instagram @promocity ou email suporte@promocity.com";
+        resposta = "Você já está no canal certo! Use este chat para tirar dúvidas e enviar sugestões.";
     }
     else if (perguntaId === 'geral6') {
         pergunta = "🤝 Convidar amigos";
@@ -3590,11 +3830,11 @@ function responder(perguntaId) {
     chatMessages.innerHTML += `
         <div class="message user">
             <i class="fas fa-user"></i>
-            <span>${pergunta}</span>
+            <span>${_safeChatHtml(pergunta)}</span>
         </div>
         <div class="message bot">
             <i class="fas fa-headset"></i>
-            <span>${resposta}</span>
+            <span>${_safeChatHtml(resposta)}</span>
         </div>
     `;
     

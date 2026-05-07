@@ -5,14 +5,35 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>PROMOCITY - Ivaí-PR</title>
     <!-- Ícone do app (favicon) -->
-    <link rel="icon" type="image/png" href="imagem/promologo.png">
-    <link rel="shortcut icon" type="image/png" href="imagem/promologo.png">
-    <link rel="apple-touch-icon" href="imagem/promologo.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="imagem/icon-192.png">
+    <link rel="shortcut icon" type="image/png" href="imagem/icon-192.png">
+    <link rel="apple-touch-icon" sizes="192x192" href="imagem/icon-192.png">
     <!-- Manifesto PWA -->
     <link rel="manifest" href="manifest.webmanifest">
     <meta name="theme-color" content="#1d4ed8">
+    <meta name="description" content="Descubra promoções e ofertas locais de Ivaí-PR. Restaurantes, lojas, serviços e muito mais com o PROMOCITY.">
+    <!-- Open Graph — preview rico ao compartilhar no WhatsApp, Facebook, Telegram -->
+    <meta property="og:type"        content="website">
+    <meta property="og:url"         content="https://wonderful-dodol-b53606.netlify.app">
+    <meta property="og:title"       content="PROMOCITY - Ivaí-PR">
+    <meta property="og:description" content="Descubra promoções e ofertas locais de Ivaí-PR. Restaurantes, lojas, serviços e muito mais.">
+    <meta property="og:image"       content="https://wonderful-dodol-b53606.netlify.app/imagem/icon-512.png">
+    <meta property="og:image:width"  content="512">
+    <meta property="og:image:height" content="512">
+    <meta property="og:locale"      content="pt_BR">
+    <meta property="og:site_name"   content="PROMOCITY">
+    <!-- Twitter Card -->
+    <meta name="twitter:card"        content="summary">
+    <meta name="twitter:title"       content="PROMOCITY - Ivaí-PR">
+    <meta name="twitter:description" content="Descubra promoções e ofertas locais de Ivaí-PR.">
+    <meta name="twitter:image"       content="https://wonderful-dodol-b53606.netlify.app/imagem/icon-512.png">
+    <!-- Preload fonte crítica (elimina FOUT — flash de texto sem estilo) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+    <link rel="preconnect" href="https://unpkg.com" crossorigin>
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- Leaflet CSS -->
@@ -78,10 +99,10 @@
     <section id="login-screen" class="screen auth-screen">
         <div class="auth-container">
             <div class="logo">
-                <img src="imagem/promoicone.svg" alt="PROMOCITY - Ivaí-PR" class="logo-image">
+                <img src="imagem/promologo.png" alt="PROMOCITY - Ivaí-PR" class="logo-image">
                 <p>Ivaí-PR</p>
             </div>
-            
+
             <form id="login-form" class="auth-form">
                 <div class="input-group">
                     <i class="fas fa-envelope"></i>
@@ -112,27 +133,34 @@
                     </svg>
                     <span>Google</span>
                 </button>
-                <button type="button" id="btn-login-facebook" class="btn-oauth btn-oauth-facebook" aria-label="Entrar com Facebook">
-                    <svg class="oauth-icon" viewBox="0 0 24 24" aria-hidden="true">
-                        <path fill="#1877F2" d="M24 12.073C24 5.405 18.627 0 12 0S0 5.405 0 12.073C0 18.1 4.388 23.094 10.125 24v-8.437H7.078v-3.49h3.047V9.41c0-3.025 1.792-4.697 4.533-4.697 1.312 0 2.686.236 2.686.236v2.97h-1.513c-1.491 0-1.956.93-1.956 1.886v2.268h3.328l-.532 3.49h-2.796V24C19.612 23.094 24 18.1 24 12.073z"/>
-                    </svg>
-                    <span>Facebook</span>
-                </button>
-                <button type="button" id="btn-login-apple" class="btn-oauth btn-oauth-apple" aria-label="Entrar com Apple">
-                    <svg class="oauth-icon" viewBox="0 0 24 24" aria-hidden="true">
-                        <path fill="currentColor" d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.8-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/>
-                    </svg>
-                    <span>Apple</span>
-                </button>
             </div>
 
             <button id="install-app-btn" class="btn btn-secondary btn-block hidden" style="margin-top: 0.75rem;">
                 <i class="fas fa-download"></i> Instalar app no dispositivo
             </button>
 
+            <!-- Banner de instalação para iOS (Safari não suporta beforeinstallprompt) -->
+            <div id="ios-install-banner" class="ios-install-banner hidden">
+                <div class="ios-install-inner">
+                    <i class="fas fa-mobile-screen-button ios-install-icon"></i>
+                    <div class="ios-install-text">
+                        <strong>Instalar no iPhone/iPad</strong>
+                        <span>Toque em <i class="fas fa-arrow-up-from-bracket"></i> e depois em <strong>"Adicionar à tela de início"</strong></span>
+                    </div>
+                    <button type="button" id="ios-install-close" class="icon-btn ios-install-close" aria-label="Fechar">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            </div>
+
             <div class="auth-links">
                 <a href="#" id="show-register">Criar conta</a>
                 <a href="#" id="show-recover">Esqueci a senha</a>
+            </div>
+            <div class="auth-links-lgpd">
+                <a href="#" class="lgpd-link" id="show-privacy-from-login">Política de Privacidade</a>
+                <span>·</span>
+                <a href="#" class="lgpd-link" id="show-terms-from-login">Termos de Uso</a>
             </div>
         </div>
     </section>
@@ -141,7 +169,7 @@
     <section id="register-screen" class="screen auth-screen hidden">
         <div class="auth-container">
             <div class="logo">
-                <img src="imagem/promoicone.svg" alt="PROMOCITY - Ivaí-PR" class="logo-image">
+                <img src="imagem/promologo.png" alt="PROMOCITY - Ivaí-PR" class="logo-image">
                 <h1>Criar Conta</h1>
             </div>
 
@@ -156,18 +184,6 @@
                         <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
                     </svg>
                     <span>Google</span>
-                </button>
-                <button type="button" id="btn-register-facebook" class="btn-oauth btn-oauth-facebook" aria-label="Cadastrar com Facebook">
-                    <svg class="oauth-icon" viewBox="0 0 24 24" aria-hidden="true">
-                        <path fill="#1877F2" d="M24 12.073C24 5.405 18.627 0 12 0S0 5.405 0 12.073C0 18.1 4.388 23.094 10.125 24v-8.437H7.078v-3.49h3.047V9.41c0-3.025 1.792-4.697 4.533-4.697 1.312 0 2.686.236 2.686.236v2.97h-1.513c-1.491 0-1.956.93-1.956 1.886v2.268h3.328l-.532 3.49h-2.796V24C19.612 23.094 24 18.1 24 12.073z"/>
-                    </svg>
-                    <span>Facebook</span>
-                </button>
-                <button type="button" id="btn-register-apple" class="btn-oauth btn-oauth-apple" aria-label="Cadastrar com Apple">
-                    <svg class="oauth-icon" viewBox="0 0 24 24" aria-hidden="true">
-                        <path fill="currentColor" d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.8-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/>
-                    </svg>
-                    <span>Apple</span>
                 </button>
             </div>
 
@@ -197,10 +213,23 @@
                 </div>
                 <div class="input-group">
                     <i class="fas fa-location-dot"></i>
-                    <input type="text" id="register-cep" placeholder="CEP (opcional)" inputmode="numeric" maxlength="9" autocomplete="postal-code">
+                    <input type="text" id="register-cep" placeholder="Seu CEP (para ver promoções perto de você)" inputmode="numeric" maxlength="9" autocomplete="postal-code">
                 </div>
+                <p style="font-size:0.78rem;color:#6b7280;margin:-0.5rem 0 0.75rem;padding:0 0.25rem;line-height:1.4;">
+                    <i class="fas fa-circle-info" style="color:#3b82f6;"></i>
+                    Informe seu CEP para exibir promoções da sua região.
+                </p>
 
-                <!-- Removidos os campos extras para comerciante -->
+                <div class="consent-group">
+                    <input type="checkbox" id="register-consent" required>
+                    <label for="register-consent">
+                        Li e concordo com os
+                        <a href="#" class="consent-link" id="show-terms-from-register">Termos de Uso</a>
+                        e a
+                        <a href="#" class="consent-link" id="show-privacy-from-register">Política de Privacidade</a>,
+                        incluindo a coleta dos dados informados acima.
+                    </label>
+                </div>
 
                 <button type="submit" class="btn btn-primary">
                     <i class="fas fa-user-plus"></i> Cadastrar
@@ -209,6 +238,11 @@
 
             <div class="auth-links">
                 <a href="#" id="show-login">Já tenho conta</a>
+            </div>
+            <div class="auth-links-lgpd">
+                <a href="#" class="lgpd-link" id="show-privacy-from-register-footer">Política de Privacidade</a>
+                <span>·</span>
+                <a href="#" class="lgpd-link" id="show-terms-from-register-footer">Termos de Uso</a>
             </div>
         </div>
     </section>
@@ -231,7 +265,9 @@
                         <i class="fas fa-bell"></i>
                         <span id="notifications-badge" class="notifications-badge hidden">0</span>
                     </button>
-                    <button id="btn-chat" class="icon-btn">🤖</button>
+                    <button id="btn-chat" class="icon-btn" title="Ajuda e suporte" aria-label="Abrir guia de ajuda">
+                        <i class="fas fa-circle-question"></i>
+                    </button>
                 </div>
             </div>
         </header>
@@ -986,6 +1022,53 @@
 
     <!-- Botão flutuante do mapa removido: mapa está no rodapé -->
 
+    <!-- MODAL CONFIGURAÇÃO DE CIDADE (address.js) -->
+    <div id="city-setup-modal" class="modal-overlay hidden" aria-modal="true" role="dialog" aria-labelledby="city-modal-title">
+        <div class="modal-content modal-city-setup">
+
+            <div class="modal-city-header">
+                <div class="modal-city-icon-wrap">
+                    <i class="fas fa-map-marker-alt modal-city-icon"></i>
+                </div>
+                <button type="button" class="icon-btn modal-city-close" id="city-setup-close" aria-label="Fechar">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+            <div class="modal-city-body">
+                <h3 class="modal-city-title" id="city-modal-title">Qual é a sua cidade?</h3>
+                <p class="modal-city-desc">
+                    Digite seu CEP para ver as promoções mais perto de você.
+                </p>
+
+                <form id="city-setup-form" class="auth-form" novalidate>
+                    <div class="input-group">
+                        <i class="fas fa-location-dot"></i>
+                        <input
+                            type="text"
+                            id="city-cep-input"
+                            placeholder="00000-000"
+                            inputmode="numeric"
+                            maxlength="9"
+                            autocomplete="postal-code"
+                            required
+                        >
+                    </div>
+
+                    <div id="city-setup-feedback" class="city-feedback" aria-live="polite" aria-atomic="true"></div>
+
+                    <button type="submit" class="btn btn-primary btn-block" id="city-setup-submit">
+                        <i class="fas fa-map-marker-alt"></i> Confirmar cidade
+                    </button>
+                </form>
+
+                <button type="button" class="btn-city-skip" id="city-setup-skip">
+                    Pular por agora
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- MODAL RECUPERAÇÃO DE SENHA -->
     <div id="recover-password-modal" class="modal-overlay hidden" aria-modal="true" role="dialog" aria-labelledby="recover-modal-title">
         <div class="modal-content modal-city-setup">
@@ -1002,6 +1085,10 @@
                 <p class="modal-city-desc">
                     Digite seu e-mail e enviaremos um link para você criar uma nova senha.
                 </p>
+                <div class="recover-oauth-notice" id="recover-oauth-notice" style="display:none; background:#fffbeb; border:1px solid #fde68a; border-radius:0.6rem; padding:0.65rem 0.9rem; margin-bottom:0.75rem; font-size:0.82rem; color:#92400e; line-height:1.5;">
+                    <i class="fas fa-triangle-exclamation" style="margin-right:0.35rem;"></i>
+                    Se você entrou com <strong>Google</strong>, não é possível recuperar senha por e-mail. Use o botão do Google que usou para criar a conta.
+                </div>
                 <form id="recover-password-form" class="auth-form" novalidate>
                     <div class="input-group">
                         <i class="fas fa-envelope"></i>
@@ -1027,6 +1114,148 @@
     </div>
 
 
+    <!-- MODAL: POLÍTICA DE PRIVACIDADE E TERMOS DE USO -->
+    <div id="legal-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="legal-modal-title">
+        <div class="modal-content modal-legal">
+            <div class="modal-legal-header">
+                <div class="legal-tabs" role="tablist">
+                    <button type="button" class="legal-tab legal-tab--active" id="tab-privacy" role="tab" aria-selected="true">
+                        <i class="fas fa-shield-halved"></i> Privacidade
+                    </button>
+                    <button type="button" class="legal-tab" id="tab-terms" role="tab" aria-selected="false">
+                        <i class="fas fa-file-contract"></i> Termos de Uso
+                    </button>
+                </div>
+                <button type="button" class="icon-btn" id="legal-modal-close" aria-label="Fechar">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+            <!-- Política de Privacidade -->
+            <div id="legal-panel-privacy" class="legal-panel" role="tabpanel">
+                <div class="legal-content">
+                    <h2 id="legal-modal-title">Política de Privacidade</h2>
+                    <p class="legal-updated">Última atualização: maio de 2026</p>
+
+                    <h3>1. Quem somos</h3>
+                    <p>O PROMOCITY é um aplicativo de divulgação de promoções locais operado de forma independente em Ivaí-PR. Para dúvidas sobre privacidade, entre em contato pelo WhatsApp informado no perfil do app.</p>
+
+                    <h3>2. Dados que coletamos</h3>
+                    <ul>
+                        <li><strong>Conta:</strong> nome, e-mail, telefone (WhatsApp) e CEP, fornecidos voluntariamente no cadastro.</li>
+                        <li><strong>Perfil comerciante:</strong> nome do negócio, categoria, endereço e link da loja.</li>
+                        <li><strong>Localização:</strong> coordenadas GPS, somente quando você autoriza explicitamente o navegador.</li>
+                        <li><strong>Conteúdo publicado:</strong> fotos e texto de promoções e stories enviados por comerciantes.</li>
+                        <li><strong>Uso do app:</strong> dados de acesso gerados automaticamente pelo Supabase (provedor de banco de dados).</li>
+                    </ul>
+
+                    <h3>3. Para que usamos os dados</h3>
+                    <ul>
+                        <li>Identificar sua conta e personalizar sua experiência.</li>
+                        <li>Exibir promoções próximas à sua localização (CEP ou GPS).</li>
+                        <li>Permitir que comerciantes publiquem e gerenciem promoções.</li>
+                        <li>Enviar notificações sobre pedidos e status de entregas.</li>
+                    </ul>
+
+                    <h3>4. Compartilhamento</h3>
+                    <p>Seus dados <strong>não são vendidos</strong> a terceiros. O único fornecedor externo é o <strong>Supabase</strong> (banco de dados e autenticação), que processa dados conforme sua própria política de privacidade (<a href="https://supabase.com/privacy" target="_blank" rel="noopener">supabase.com/privacy</a>). O login com Google é processado diretamente pela Google LLC.</p>
+
+                    <h3>5. Retenção dos dados</h3>
+                    <p>Seus dados são mantidos enquanto sua conta estiver ativa. Após a exclusão da conta, os dados são removidos em até 30 dias, exceto quando a lei exigir retenção por prazo maior.</p>
+
+                    <h3>6. Seus direitos (LGPD — Lei 13.709/2018)</h3>
+                    <p>Você tem direito a: <strong>acessar</strong>, <strong>corrigir</strong>, <strong>excluir</strong>, <strong>portar</strong> e <strong>revogar o consentimento</strong> sobre seus dados a qualquer momento. Para exercer qualquer desses direitos, acesse <em>Perfil → Solicitar exclusão da conta</em> ou entre em contato pelo WhatsApp do suporte.</p>
+
+                    <h3>7. Cookies e armazenamento local</h3>
+                    <p>O app usa o <code>localStorage</code> do navegador para manter sua sessão ativa e preferências locais (como cidade selecionada). Não usamos cookies de rastreamento de terceiros.</p>
+
+                    <h3>8. Segurança</h3>
+                    <p>Os dados são transmitidos via HTTPS e armazenados com criptografia em repouso pelo Supabase. O acesso é controlado por Row Level Security (RLS) no banco de dados.</p>
+
+                    <h3>9. Menores de idade</h3>
+                    <p>O PROMOCITY não é destinado a menores de 13 anos. Se você é responsável por um menor que criou uma conta, entre em contato para que possamos excluir os dados.</p>
+
+                    <h3>10. Alterações nesta política</h3>
+                    <p>Avisaremos sobre mudanças relevantes por notificação no app. O uso continuado após a alteração implica aceitação da nova versão.</p>
+                </div>
+            </div>
+
+            <!-- Termos de Uso -->
+            <div id="legal-panel-terms" class="legal-panel hidden" role="tabpanel">
+                <div class="legal-content">
+                    <h2>Termos de Uso</h2>
+                    <p class="legal-updated">Última atualização: maio de 2026</p>
+
+                    <h3>1. Aceitação</h3>
+                    <p>Ao criar uma conta ou usar o PROMOCITY, você concorda com estes Termos. Se não concordar, não utilize o app.</p>
+
+                    <h3>2. O que é o PROMOCITY</h3>
+                    <p>O PROMOCITY é uma plataforma gratuita que conecta consumidores e comerciantes locais de Ivaí-PR por meio de promoções, stories e sistema de entregas. O app não realiza transações financeiras — o pagamento ocorre diretamente entre cliente e comerciante.</p>
+
+                    <h3>3. Cadastro e conta</h3>
+                    <ul>
+                        <li>Você deve fornecer informações verdadeiras no cadastro.</li>
+                        <li>É proibido criar contas falsas ou em nome de terceiros sem autorização.</li>
+                        <li>Você é responsável por manter a segurança da sua senha.</li>
+                        <li>É permitida apenas uma conta por pessoa.</li>
+                    </ul>
+
+                    <h3>4. Regras de uso</h3>
+                    <p>É expressamente proibido:</p>
+                    <ul>
+                        <li>Publicar conteúdo falso, enganoso ou fraudulento.</li>
+                        <li>Publicar spam ou promoções repetidas com intuito de saturar o feed.</li>
+                        <li>Publicar conteúdo adulto, violento ou discriminatório.</li>
+                        <li>Usar o app para fins ilegais ou que violem direitos de terceiros.</li>
+                        <li>Tentar acessar dados de outros usuários de forma indevida.</li>
+                    </ul>
+
+                    <h3>5. Conteúdo publicado</h3>
+                    <p>Comerciantes são integralmente responsáveis pela veracidade das promoções que publicam. O PROMOCITY não verifica nem garante as ofertas anunciadas. Consumidores devem confirmar a validade das promoções diretamente com o estabelecimento.</p>
+
+                    <h3>6. Sistema de entregas</h3>
+                    <p>O módulo de entregas é um facilitador de contato entre cliente, comerciante e entregador. O PROMOCITY não é responsável por atrasos, danos ou problemas na entrega. Motoboys que usam o app são autônomos e não têm vínculo empregatício com o PROMOCITY.</p>
+
+                    <h3>7. Suspensão e exclusão</h3>
+                    <p>Podemos suspender ou excluir contas que violem estes Termos, sem aviso prévio em casos graves. O usuário pode solicitar a exclusão da própria conta a qualquer momento em <em>Perfil → Solicitar exclusão da conta</em>.</p>
+
+                    <h3>8. Limitação de responsabilidade</h3>
+                    <p>O PROMOCITY é oferecido "como está", sem garantias de disponibilidade ininterrupta. Não nos responsabilizamos por perdas decorrentes do uso ou da indisponibilidade do app.</p>
+
+                    <h3>9. Lei aplicável</h3>
+                    <p>Estes Termos são regidos pelas leis brasileiras, especialmente o Código de Defesa do Consumidor (Lei 8.078/90), o Marco Civil da Internet (Lei 12.965/14) e a LGPD (Lei 13.709/18). Fica eleito o foro da Comarca de Ivaiporã-PR para resolução de conflitos.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: SOLICITAR EXCLUSÃO DE CONTA -->
+    <div id="delete-account-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+        <div class="modal-content modal-delete-account">
+            <div class="modal-notifications-header">
+                <div class="notif-header-left">
+                    <span class="notif-header-icon" style="color:#dc2626;"><i class="fas fa-triangle-exclamation"></i></span>
+                    <h3>Excluir minha conta</h3>
+                </div>
+                <button type="button" class="icon-btn" id="delete-account-modal-close" aria-label="Fechar">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="legal-content" style="padding:1.25rem;">
+                <p style="color:#374151;line-height:1.6;">Ao confirmar, seu pedido de exclusão será registrado. Seus dados serão removidos permanentemente em até <strong>30 dias</strong>, conforme a LGPD.</p>
+                <p style="color:#374151;line-height:1.6;margin-top:0.75rem;">Esta ação não pode ser desfeita. Promoções e conteúdos publicados também serão excluídos.</p>
+                <div style="margin-top:1.5rem;display:flex;flex-direction:column;gap:0.75rem;">
+                    <button type="button" class="btn btn-danger" id="delete-account-confirm">
+                        <i class="fas fa-trash"></i> Confirmar exclusão da conta
+                    </button>
+                    <button type="button" class="btn btn-secondary" id="delete-account-cancel">
+                        Cancelar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Desregistra Service Workers legados do OneSignal -->
     <script>
     if ('serviceWorker' in navigator) {
@@ -1041,18 +1270,25 @@
     </script>
 
     <!-- SCRIPTS - UMA ÚNICA VEZ CADA -->
+    <!-- URL pública do app — altere aqui ao mudar de domínio -->
+    <script>window.PROMOCITY_APP_URL = 'https://wonderful-dodol-b53606.netlify.app';</script>
+    <!-- Logs de diagnóstico (Supabase, botão +, etc.): defina false em produção se quiser console limpo -->
+    <script>window.PROMOCITY_DEBUG = false;</script>
     <script src="js/utils.js?v=20260408"></script>
+    <!-- Credenciais Supabase: gerado pelo build.js no Netlify (produção)
+         ou criado manualmente em dev local a partir de js/env.local.example.js -->
+    <script src="js/env.js"></script>
     <!-- Tabela de perfil usada nos relacionamentos (author:users, etc.). Antes de js/supabase.js. -->
     <script>window.PROMOCITY_PROFILE_TABLE = 'users';</script>
     <!-- Tabela oficial de destaques (evita probe legada e 404 no boot) -->
     <script>window.PROMOCITY_HIGHLIGHTS_TABLE = 'merchant_highlights';</script>
-    <script src="js/supabase.js?v=20260408"></script>
+    <script src="js/supabase.js?v=20260508"></script>
     <script src="js/database.js?v=20260411"></script>
     <script src="js/auth.js?v=20260407a"></script>
-    <script src="js/address.js?v=20260414"></script>
+    <script src="js/address.js?v=20260419"></script>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="js/map.js?v=20260408"></script>
-    <script src="js/ui.js?v=20260407a"></script>
+    <script src="js/ui.js?v=20260419"></script>
     <script src="js/app.js?v=20260411"></script>
 </body>
 </html>
