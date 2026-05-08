@@ -148,7 +148,7 @@ const pagamento = {
       const { data, error } = await supabaseClient
         .from('users')
         .select('plano, promocoes_usadas, vitrines_usadas, destaques_usados, data_expiracao_pro')
-        .or(`id.eq.${user.id},user_id.eq.${user.id}`)
+        .eq('id', user.id)
         .maybeSingle();
 
       if (error || !data) return;
@@ -284,7 +284,7 @@ const pagamento = {
       const { data: perfil } = await supabaseClient
         .from('users')
         .select('name, email, business_name')
-        .or(`id.eq.${user.id},user_id.eq.${user.id}`)
+        .eq('id', user.id)
         .maybeSingle();
 
       const resposta = await fetch('/.netlify/functions/criar-preferencia', {
