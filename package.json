@@ -1,0 +1,9 @@
+{
+  "name": "promocity-ivai",
+  "version": "1.0.0",
+  "description": "PROMOCITY Ivaí/PR — Netlify Functions",
+  "private": true,
+  "dependencies": {
+    "@supabase/supabase-js": "^2.49.4"
+  }
+}

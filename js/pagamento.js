@@ -1,0 +1,410 @@
+/**
+ * PAGAMENTO.JS — PROMOCITY
+ * Sistema freemium completo com integração Mercado Pago.
+ *
+ * Contadores INDEPENDENTES:
+ *   promocoes_usadas  → limite 3 (gratuito) | ilimitado (Pro)
+ *   vitrines_usadas   → limite 3 (gratuito) | ilimitado (Pro)
+ *   destaques_usados  → limite 2 (gratuito) | ilimitado (Pro)
+ *
+ * O ACCESS_TOKEN do Mercado Pago NUNCA está aqui — fica apenas
+ * na Netlify Function (netlify/functions/criar-preferencia.js).
+ */
+
+// ── Constantes ──────────────────────────────────────────────────────────────
+const PRECO_PLANO_PRO      = 29.90;
+const LIMITE_PROMOCOES     = 3;
+const LIMITE_VITRINES      = 3;
+const LIMITE_DESTAQUES     = 2;
+const DIAS_AVISO_EXPIRACAO = 3;   // banner aparece N dias antes de expirar
+
+const pagamento = {
+
+  // ── Estado ────────────────────────────────────────────────────────────────
+  _planoAtual:       null,   // 'gratuito' | 'pro'
+  _expiracao:        null,   // Date | null
+  _promocoesUsadas:  0,
+  _vitrinesUsadas:   0,
+  _destaqquesUsados: 0,
+  _carregando:       false,
+  _bannerExibido:    false,
+
+  // ── Inicialização ─────────────────────────────────────────────────────────
+
+  /**
+   * Deve ser chamado após o login do comerciante.
+   * Carrega estado do plano, processa retorno de pagamento e exibe avisos.
+   */
+  async init() {
+    this._processarRetornoPagamento();
+    await this._atualizarEstadoPlano();
+    this._atualizarBadgeUI();
+    this._verificarBannerExpiracao();
+  },
+
+  // ── Verificações de limite (3 recursos independentes) ─────────────────────
+
+  /**
+   * Verifica se pode publicar promoção no feed.
+   * Abre modal de upgrade com mensagem de "promoção" se bloqueado.
+   * @returns {Promise<boolean>}
+   */
+  async podePublicar() {
+    return this._verificarLimite('verificar_limite_promocao', 'promocao');
+  },
+
+  /**
+   * Verifica se pode publicar vitrine (story).
+   * Abre modal de upgrade com mensagem de "vitrine" se bloqueado.
+   * @returns {Promise<boolean>}
+   */
+  async podePublicarVitrine() {
+    return this._verificarLimite('verificar_limite_vitrine', 'vitrine');
+  },
+
+  /**
+   * Verifica se pode adicionar produto em destaque.
+   * Abre modal de upgrade com mensagem de "destaque" se bloqueado.
+   * @returns {Promise<boolean>}
+   */
+  async podeAdicionarDestaque() {
+    return this._verificarLimite('verificar_limite_destaque', 'destaque');
+  },
+
+  /**
+   * Função interna genérica para verificar qualquer limite via RPC.
+   * @param {string} rpcNome   - nome da RPC no Supabase
+   * @param {string} motivo    - 'promocao' | 'vitrine' | 'destaque'
+   */
+  async _verificarLimite(rpcNome, motivo) {
+    try {
+      const { data: { user } } = await supabaseClient.auth.getUser();
+      if (!user) return false;
+
+      const { data, error } = await supabaseClient.rpc(rpcNome, {
+        p_user_id: user.id
+      });
+
+      if (error) {
+        // RPC ainda não existe (SQL não foi executado): libera sem bloquear
+        console.warn(`[Pagamento] RPC ${rpcNome} indisponível — liberando:`, error.message);
+        return true;
+      }
+
+      // Atualiza estado local com dados frescos do servidor
+      this._planoAtual = data?.plano || 'gratuito';
+      if (motivo === 'promocao') this._promocoesUsadas  = data?.usadas ?? 0;
+      if (motivo === 'vitrine')  this._vitrinesUsadas   = data?.usadas ?? 0;
+      if (motivo === 'destaque') this._destaqquesUsados = data?.usadas ?? 0;
+      this._atualizarBadgeUI();
+
+      if (!data?.pode) {
+        this.abrirModalUpgrade(motivo);
+        return false;
+      }
+
+      return true;
+    } catch (err) {
+      console.warn(`[Pagamento] Erro ao verificar limite (${motivo}):`, err);
+      return true; // em caso de exceção, não bloqueia o comerciante
+    }
+  },
+
+  // ── Incremento de contadores ───────────────────────────────────────────────
+
+  /** Registra publicação de promoção no feed. */
+  async registrarPublicacao() {
+    await this._incrementar('incrementar_promocao', '_promocoesUsadas');
+  },
+
+  /** Registra publicação de vitrine (story). */
+  async registrarVitrine() {
+    await this._incrementar('incrementar_vitrine', '_vitrinesUsadas');
+  },
+
+  /** Registra adição de produto em destaque. */
+  async registrarDestaque() {
+    await this._incrementar('incrementar_destaque', '_destaqquesUsados');
+  },
+
+  async _incrementar(rpcNome, campoLocal) {
+    try {
+      const { data: { user } } = await supabaseClient.auth.getUser();
+      if (!user) return;
+      await supabaseClient.rpc(rpcNome, { p_user_id: user.id });
+      this[campoLocal] = (this[campoLocal] || 0) + 1;
+    } catch (err) {
+      console.warn(`[Pagamento] Erro ao incrementar (${rpcNome}):`, err);
+    }
+  },
+
+  // ── Carregamento do estado do plano ───────────────────────────────────────
+
+  async _atualizarEstadoPlano() {
+    try {
+      const { data: { user } } = await supabaseClient.auth.getUser();
+      if (!user) return;
+
+      const { data, error } = await supabaseClient
+        .from('users')
+        .select('plano, promocoes_usadas, vitrines_usadas, destaques_usados, data_expiracao_pro')
+        .or(`id.eq.${user.id},user_id.eq.${user.id}`)
+        .maybeSingle();
+
+      if (error || !data) return;
+
+      const expirou = data.data_expiracao_pro &&
+        new Date(data.data_expiracao_pro) < new Date();
+
+      this._planoAtual       = (data.plano === 'pro' && !expirou) ? 'pro' : 'gratuito';
+      this._expiracao        = data.data_expiracao_pro ? new Date(data.data_expiracao_pro) : null;
+      this._promocoesUsadas  = data.promocoes_usadas  || 0;
+      this._vitrinesUsadas   = data.vitrines_usadas   || 0;
+      this._destaqquesUsados = data.destaques_usados  || 0;
+    } catch (err) {
+      console.warn('[Pagamento] Erro ao carregar estado do plano:', err);
+    }
+  },
+
+  // ── Modal de Upgrade ──────────────────────────────────────────────────────
+
+  /**
+   * Abre o modal de upgrade com mensagem adequada ao recurso bloqueado.
+   * @param {'promocao'|'vitrine'|'destaque'} motivo
+   */
+  abrirModalUpgrade(motivo = 'promocao') {
+    const modal = document.getElementById('modal-upgrade-pro');
+    if (!modal) {
+      console.warn('[Pagamento] Modal #modal-upgrade-pro não encontrado no HTML');
+      return;
+    }
+
+    // Textos dinâmicos por motivo
+    const textos = {
+      promocao: {
+        titulo: `Você usou suas ${LIMITE_PROMOCOES} promoções gratuitas!`,
+        sub:    'Assine o <strong>Plano Pro</strong> e publique promoções sem limite.'
+      },
+      vitrine: {
+        titulo: `Você usou suas ${LIMITE_VITRINES} vitrines gratuitas!`,
+        sub:    'Assine o <strong>Plano Pro</strong> e publique vitrines ilimitadas.'
+      },
+      destaque: {
+        titulo: `Você usou seus ${LIMITE_DESTAQUES} produtos em destaque gratuitos!`,
+        sub:    'Assine o <strong>Plano Pro</strong> e adicione quantos destaques quiser.'
+      }
+    };
+
+    const cfg = textos[motivo] || textos.promocao;
+
+    const titleEl = document.getElementById('upgrade-modal-title');
+    const subEl   = document.getElementById('upgrade-modal-subtitle');
+    if (titleEl) titleEl.textContent = cfg.titulo;
+    if (subEl)   subEl.innerHTML     = cfg.sub;
+
+    // Guarda o motivo no dataset para eventuais uso futuro
+    modal.dataset.motivo = motivo;
+
+    modal.classList.remove('hidden');
+    modal.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+  },
+
+  fecharModalUpgrade() {
+    const modal = document.getElementById('modal-upgrade-pro');
+    if (!modal) return;
+    modal.classList.add('hidden');
+    modal.setAttribute('aria-hidden', 'true');
+    document.body.style.overflow = '';
+  },
+
+  // ── Banner de aviso de expiração ──────────────────────────────────────────
+
+  /**
+   * Exibe banner fixo no topo se o plano Pro expira em ≤ DIAS_AVISO_EXPIRACAO dias.
+   */
+  _verificarBannerExpiracao() {
+    if (this._planoAtual !== 'pro' || !this._expiracao || this._bannerExibido) return;
+
+    const agora      = new Date();
+    const msRestantes = this._expiracao.getTime() - agora.getTime();
+    const diasRestantes = Math.ceil(msRestantes / (1000 * 60 * 60 * 24));
+
+    if (diasRestantes > DIAS_AVISO_EXPIRACAO || diasRestantes <= 0) return;
+
+    this._bannerExibido = true;
+
+    const banner = document.createElement('div');
+    banner.id = 'banner-expiracao-pro';
+    banner.className = 'banner-expiracao-pro';
+    banner.innerHTML = `
+      <span class="banner-exp-texto">
+        <i class="fas fa-clock"></i>
+        Seu Plano Pro expira em <strong>${diasRestantes} dia${diasRestantes > 1 ? 's' : ''}</strong>.
+        Renove para não perder o acesso.
+      </span>
+      <button type="button" class="banner-exp-btn" id="banner-exp-renovar">
+        Renovar agora
+      </button>
+      <button type="button" class="banner-exp-fechar" id="banner-exp-fechar" aria-label="Fechar aviso">
+        <i class="fas fa-times"></i>
+      </button>
+    `;
+
+    document.body.prepend(banner);
+
+    document.getElementById('banner-exp-renovar')?.addEventListener('click', () => {
+      this.iniciarCheckout();
+    });
+    document.getElementById('banner-exp-fechar')?.addEventListener('click', () => {
+      banner.remove();
+    });
+  },
+
+  // ── Checkout Mercado Pago ─────────────────────────────────────────────────
+
+  /**
+   * Cria preferência via Netlify Function e redireciona para o checkout.
+   * O ACCESS_TOKEN nunca passa pelo frontend.
+   */
+  async iniciarCheckout() {
+    if (this._carregando) return;
+    this._carregando = true;
+
+    const btnAssinar = document.getElementById('btn-assinar-pro');
+    if (btnAssinar) {
+      btnAssinar.disabled = true;
+      btnAssinar.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Aguarde...';
+    }
+
+    try {
+      const { data: { user } } = await supabaseClient.auth.getUser();
+      if (!user) throw new Error('Usuário não autenticado');
+
+      const { data: perfil } = await supabaseClient
+        .from('users')
+        .select('name, email, business_name')
+        .or(`id.eq.${user.id},user_id.eq.${user.id}`)
+        .maybeSingle();
+
+      const resposta = await fetch('/.netlify/functions/criar-preferencia', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          userId:    user.id,
+          userEmail: perfil?.email || user.email || '',
+          userName:  perfil?.business_name || perfil?.name || 'Comerciante'
+        })
+      });
+
+      if (!resposta.ok) {
+        const erro = await resposta.json().catch(() => ({}));
+        throw new Error(erro.erro || `Erro HTTP ${resposta.status}`);
+      }
+
+      const { init_point, sandbox_init_point } = await resposta.json();
+      const urlCheckout = init_point || sandbox_init_point;
+      if (!urlCheckout) throw new Error('URL de checkout não recebida');
+
+      this.fecharModalUpgrade();
+      window.location.href = urlCheckout;
+
+    } catch (err) {
+      console.error('[Pagamento] Erro ao iniciar checkout:', err);
+      if (typeof ui !== 'undefined' && ui.showToast) {
+        ui.showToast('Erro ao abrir pagamento: ' + err.message, 'error');
+      }
+    } finally {
+      this._carregando = false;
+      if (btnAssinar) {
+        btnAssinar.disabled = false;
+        btnAssinar.innerHTML =
+          '<i class="fas fa-crown"></i> Assinar Plano Pro — R$\u00a0' +
+          PRECO_PLANO_PRO.toFixed(2).replace('.', ',') + '/mês';
+      }
+    }
+  },
+
+  // ── Retorno de Pagamento ──────────────────────────────────────────────────
+
+  /**
+   * Processa os parâmetros de retorno na URL (?pagamento=sucesso|falha|pendente).
+   * Deve ser chamado cedo, antes dos outros módulos.
+   */
+  _processarRetornoPagamento() {
+    const params  = new URLSearchParams(window.location.search);
+    const status  = params.get('pagamento');
+    if (!status) return;
+
+    // Limpa URL imediatamente
+    window.history.replaceState({}, document.title, window.location.pathname);
+
+    // Aguarda 1 s para garantir que ui já carregou
+    setTimeout(async () => {
+      if (status === 'sucesso') {
+        if (typeof ui !== 'undefined') {
+          ui.showToast('🎉 Pagamento aprovado! Seu Plano Pro já está ativo.', 'success');
+        }
+        // Atualiza estado local otimisticamente
+        this._planoAtual    = 'pro';
+        this._expiracao     = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+        this._bannerExibido = false;
+        this._atualizarBadgeUI();
+        // Recarrega perfil do servidor
+        if (typeof auth !== 'undefined' && typeof auth.loadUser === 'function') {
+          try { await auth.loadUser(); } catch (_) {}
+        }
+
+      } else if (status === 'falha') {
+        if (typeof ui !== 'undefined') {
+          ui.showToast('Pagamento não aprovado. Tente novamente ou use outro método.', 'error');
+        }
+
+      } else if (status === 'pendente') {
+        if (typeof ui !== 'undefined') {
+          ui.showToast('Pagamento pendente. Assim que confirmado, seu Plano Pro será ativado!', 'warning');
+        }
+      }
+    }, 1000);
+  },
+
+  // ── Badge PRO ─────────────────────────────────────────────────────────────
+
+  /** Mostra/oculta todos os elementos .badge-pro na tela. */
+  _atualizarBadgeUI() {
+    const isPro = this._planoAtual === 'pro';
+    document.querySelectorAll('.badge-pro').forEach(el => {
+      el.style.display = isPro ? 'inline-flex' : 'none';
+    });
+  },
+
+  /** HTML do badge para o comerciante logado. */
+  getBadgeHTML() {
+    return this._planoAtual === 'pro'
+      ? '<span class="badge-pro"><i class="fas fa-star"></i> PRO</span>'
+      : '';
+  },
+
+  /** Verifica se um perfil genérico (do feed) tem plano Pro vigente. */
+  isPerfilPro(perfil) {
+    if (!perfil || perfil.plano !== 'pro') return false;
+    if (perfil.data_expiracao_pro) {
+      return new Date(perfil.data_expiracao_pro) > new Date();
+    }
+    return true;
+  },
+
+  /** HTML do badge para qualquer perfil (cards do feed, perfil de outros). */
+  getBadgeHTMLParaPerfil(perfil) {
+    return this.isPerfilPro(perfil)
+      ? '<span class="badge-pro"><i class="fas fa-star"></i> PRO</span>'
+      : '';
+  },
+
+  /** true se o comerciante logado atualmente tem plano Pro. */
+  get isPro() {
+    return this._planoAtual === 'pro';
+  }
+};
+
+window.pagamento = pagamento;

@@ -1256,6 +1256,63 @@
         </div>
     </div>
 
+    <!-- ══════════════════════════════════════════════════════════
+         MODAL UPGRADE — PLANO PRO
+         Reutilizável: mensagem muda conforme o recurso bloqueado.
+         Títulos e subtítulos são atualizados por pagamento.js
+         via abrirModalUpgrade('promocao'|'vitrine'|'destaque').
+    ══════════════════════════════════════════════════════════ -->
+    <div id="modal-upgrade-pro" class="modal-overlay hidden" aria-modal="true" role="dialog" aria-labelledby="upgrade-modal-title" aria-hidden="true">
+        <div class="modal-content modal-upgrade-pro-content">
+
+            <!-- Cabeçalho com gradiente azul -->
+            <div class="upgrade-header">
+                <div class="upgrade-icon-wrap">
+                    <i class="fas fa-crown upgrade-crown-icon"></i>
+                </div>
+                <button type="button" class="icon-btn upgrade-close-btn" id="upgrade-modal-close" aria-label="Fechar">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+            <!-- Corpo -->
+            <div class="upgrade-body">
+                <!-- Título dinâmico — alterado por pagamento.abrirModalUpgrade() -->
+                <h2 class="upgrade-title" id="upgrade-modal-title">
+                    Você usou suas 3 promoções gratuitas!
+                </h2>
+                <!-- Subtítulo dinâmico -->
+                <p class="upgrade-subtitle" id="upgrade-modal-subtitle">
+                    Assine o <strong>Plano Pro</strong> e publique promoções sem limite.
+                </p>
+
+                <!-- Lista de benefícios — sempre a mesma -->
+                <ul class="upgrade-beneficios">
+                    <li><span class="upgrade-check">✅</span> Promoções no feed <strong>ilimitadas</strong></li>
+                    <li><span class="upgrade-check">✅</span> Vitrine (stories) <strong>ilimitada</strong></li>
+                    <li><span class="upgrade-check">✅</span> Produtos em destaque <strong>ilimitados</strong></li>
+                    <li><span class="upgrade-check">✅</span> Destaque <strong>HOT 🔥</strong></li>
+                    <li><span class="upgrade-check">✅</span> Badge <strong>⭐ PRO</strong> no perfil</li>
+                </ul>
+
+                <!-- Preço -->
+                <div class="upgrade-preco-wrap">
+                    <span class="upgrade-preco">R$ 29,90</span>
+                    <span class="upgrade-periodo">/mês</span>
+                </div>
+
+                <!-- Botões -->
+                <button type="button" class="btn btn-primary btn-block upgrade-btn-assinar" id="btn-assinar-pro">
+                    <i class="fas fa-crown"></i> Assinar Plano Pro — R$&nbsp;29,90/mês
+                </button>
+                <button type="button" class="btn-city-skip" id="upgrade-modal-agora-nao">
+                    Agora não
+                </button>
+            </div>
+
+        </div>
+    </div>
+
     <!-- Desregistra Service Workers legados do OneSignal -->
     <script>
     if ('serviceWorker' in navigator) {
@@ -1289,6 +1346,7 @@
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="js/map.js?v=20260408"></script>
     <script src="js/ui.js?v=20260419"></script>
+    <script src="js/pagamento.js?v=20260508"></script>
     <script src="js/app.js?v=20260411"></script>
 </body>
 </html>

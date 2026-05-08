@@ -7670,3 +7670,246 @@ a.merchant-store-link:hover {
 .btn-danger:hover {
     background: #b91c1c;
 }
+
+/* ==========================================================================
+   MODAL UPGRADE — PLANO PRO
+   ========================================================================== */
+
+.modal-upgrade-pro-content {
+    max-width: 400px;
+    width: calc(100% - 2rem);
+    margin: auto;
+    padding: 0;
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+}
+
+.upgrade-header {
+    background: linear-gradient(135deg, #1a73e8 0%, #0d47a1 100%);
+    padding: 2rem 1.5rem 1.25rem;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    position: relative;
+}
+
+.upgrade-icon-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 60px;
+    height: 60px;
+    background: rgba(255,255,255,0.15);
+    border-radius: 50%;
+    margin: 0 auto;
+    flex: 0 0 auto;
+    margin-left: auto;
+    margin-right: auto;
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+}
+
+.upgrade-crown-icon {
+    font-size: 1.8rem;
+    color: #fbbf24;
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));
+}
+
+.upgrade-close-btn {
+    color: rgba(255,255,255,0.8);
+    margin-left: auto;
+    background: none;
+    border: none;
+    font-size: 1.1rem;
+    cursor: pointer;
+    padding: 0.25rem;
+    border-radius: 50%;
+    transition: background 0.15s, color 0.15s;
+}
+
+.upgrade-close-btn:hover {
+    background: rgba(255,255,255,0.2);
+    color: #fff;
+}
+
+.upgrade-body {
+    padding: 1.75rem 1.5rem 1.5rem;
+    text-align: center;
+}
+
+.upgrade-title {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin: 0 0 0.5rem;
+    line-height: 1.4;
+}
+
+.upgrade-subtitle {
+    font-size: 0.95rem;
+    color: var(--text-secondary);
+    margin: 0 0 1.25rem;
+}
+
+.upgrade-beneficios {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 1.5rem;
+    text-align: left;
+    background: var(--bg-secondary, #f8fafc);
+    border-radius: var(--radius-md);
+    padding: 1rem 1.25rem;
+}
+
+.upgrade-beneficios li {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-size: 0.93rem;
+    color: var(--text-primary);
+    padding: 0.35rem 0;
+    border-bottom: 1px solid var(--border-color, #e5e7eb);
+}
+
+.upgrade-beneficios li:last-child {
+    border-bottom: none;
+}
+
+.upgrade-check {
+    font-size: 1rem;
+    flex-shrink: 0;
+}
+
+.upgrade-preco-wrap {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 0.3rem;
+    margin: 0 0 1.25rem;
+}
+
+.upgrade-preco {
+    font-size: 2rem;
+    font-weight: 800;
+    color: #1a73e8;
+    line-height: 1;
+}
+
+.upgrade-periodo {
+    font-size: 0.95rem;
+    color: var(--text-secondary);
+    font-weight: 500;
+}
+
+.upgrade-btn-assinar {
+    background: linear-gradient(135deg, #1a73e8 0%, #0d47a1 100%);
+    font-size: 1rem;
+    font-weight: 700;
+    padding: 0.85rem 1rem;
+    border-radius: var(--radius-md);
+    box-shadow: 0 4px 14px rgba(26,115,232,0.35);
+    transition: opacity 0.15s, transform 0.1s;
+}
+
+.upgrade-btn-assinar:active {
+    transform: scale(0.98);
+}
+
+.upgrade-btn-assinar:disabled {
+    opacity: 0.7;
+    cursor: wait;
+}
+
+/* ==========================================================================
+   BANNER DE AVISO DE EXPIRAÇÃO DO PLANO PRO
+   Exibido 3 dias antes do plano expirar — criado dinamicamente por pagamento.js
+   ========================================================================== */
+
+.banner-expiracao-pro {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.65rem 1rem;
+    background: linear-gradient(90deg, #f59e0b 0%, #d97706 100%);
+    color: #1c1400;
+    font-size: 0.88rem;
+    font-weight: 500;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.18);
+    flex-wrap: wrap;
+}
+
+.banner-exp-texto {
+    flex: 1;
+    min-width: 0;
+    line-height: 1.4;
+}
+
+.banner-exp-texto i {
+    margin-right: 0.35rem;
+}
+
+.banner-exp-btn {
+    flex-shrink: 0;
+    background: #1c1400;
+    color: #fbbf24;
+    border: none;
+    border-radius: 999px;
+    padding: 0.35rem 0.9rem;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s;
+    white-space: nowrap;
+}
+
+.banner-exp-btn:hover {
+    background: #000;
+}
+
+.banner-exp-fechar {
+    flex-shrink: 0;
+    background: none;
+    border: none;
+    color: rgba(0,0,0,0.5);
+    cursor: pointer;
+    font-size: 1rem;
+    padding: 0.2rem;
+    border-radius: 50%;
+    transition: color 0.15s;
+    line-height: 1;
+}
+
+.banner-exp-fechar:hover {
+    color: #000;
+}
+
+/* ==========================================================================
+   BADGE PRO — exibido no perfil e nos cards de promoção
+   ========================================================================== */
+
+.badge-pro {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+    color: #78350f;
+    font-size: 0.7rem;
+    font-weight: 800;
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    box-shadow: 0 1px 4px rgba(245,158,11,0.4);
+    vertical-align: middle;
+    white-space: nowrap;
+}
+
+.badge-pro i {
+    font-size: 0.65rem;
+}

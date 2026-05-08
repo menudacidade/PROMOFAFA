@@ -13,8 +13,9 @@
 const fs   = require('fs');
 const path = require('path');
 
-const SUPABASE_URL      = process.env.SUPABASE_URL      || '';
-const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || '';
+const SUPABASE_URL         = process.env.SUPABASE_URL         || '';
+const SUPABASE_ANON_KEY    = process.env.SUPABASE_ANON_KEY    || '';
+const MP_PUBLIC_KEY        = process.env.MERCADOPAGO_PUBLIC_KEY || '';
 
 if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
   console.error('\n❌  ERRO DE BUILD: Variáveis de ambiente ausentes.');
@@ -23,10 +24,16 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
   process.exit(1);
 }
 
+if (!MP_PUBLIC_KEY) {
+  console.warn('\n⚠️   AVISO: MERCADOPAGO_PUBLIC_KEY não definida.');
+  console.warn('    O sistema de pagamento funcionará, mas adicione a variável no Netlify.\n');
+}
+
 const content = `/* Gerado automaticamente pelo build.js — NÃO edite nem commite este arquivo */
 window.__env = {
-  SUPABASE_URL:      '${SUPABASE_URL}',
-  SUPABASE_ANON_KEY: '${SUPABASE_ANON_KEY}'
+  SUPABASE_URL:           '${SUPABASE_URL}',
+  SUPABASE_ANON_KEY:      '${SUPABASE_ANON_KEY}',
+  MERCADOPAGO_PUBLIC_KEY: '${MP_PUBLIC_KEY}'
 };
 `;
 

@@ -8,6 +8,9 @@
   command = "node build.js"
   publish  = "."
 
+[functions]
+  directory = "netlify/functions"
+
 # -------------------------------------------------------------
 # REDIRECTS
 # Arquivos físicos reais (reset-password.html, manifest, sw.js,
@@ -58,7 +61,10 @@
       connect-src 'self'
                   https://*.supabase.co
                   wss://*.supabase.co
-                  https://nominatim.openstreetmap.org;
+                  https://nominatim.openstreetmap.org
+                  https://api.mercadopago.com
+                  https://www.mercadopago.com.br
+                  https://http2.mlstatic.com;
       worker-src  'self' blob:;
       frame-ancestors 'none';
     """
