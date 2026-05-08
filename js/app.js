@@ -767,6 +767,36 @@ const app = {
             });
         }
 
+        // Modal de upgrade — Plano Pro
+        const btnUpgradeClose = document.getElementById('upgrade-modal-close');
+        const btnUpgradeNao = document.getElementById('upgrade-modal-agora-nao');
+        const btnAssinarPro = document.getElementById('btn-assinar-pro');
+        const modalUpgrade = document.getElementById('modal-upgrade-pro');
+
+        if (btnUpgradeClose) {
+            btnUpgradeClose.addEventListener('click', () => {
+                if (typeof pagamento !== 'undefined') pagamento.fecharModalUpgrade();
+            });
+        }
+        if (btnUpgradeNao) {
+            btnUpgradeNao.addEventListener('click', () => {
+                if (typeof pagamento !== 'undefined') pagamento.fecharModalUpgrade();
+            });
+        }
+        if (btnAssinarPro) {
+            btnAssinarPro.addEventListener('click', () => {
+                if (typeof pagamento !== 'undefined') pagamento.iniciarCheckout();
+            });
+        }
+        // Fecha ao clicar fora do conteúdo
+        if (modalUpgrade) {
+            modalUpgrade.addEventListener('click', (e) => {
+                if (e.target === modalUpgrade) {
+                    if (typeof pagamento !== 'undefined') pagamento.fecharModalUpgrade();
+                }
+            });
+        }
+
         const highlightUpload = document.getElementById('highlight-image-upload-area');
         const highlightFileInput = document.getElementById('highlight-image');
         const highlightPreview = document.getElementById('highlight-image-preview');
@@ -1355,6 +1385,11 @@ const app = {
                 if (this._notificationsPollStart) this._notificationsPollStart();
                 // Abre promoção via deep link se o usuário veio de um link compartilhado
                 setTimeout(() => this.handleDeepLink(), 600);
+
+                // Inicializa módulo de pagamento para comerciantes
+                if (auth.isMerchant() && typeof pagamento !== 'undefined') {
+                    pagamento.init().catch(() => {});
+                }
                 
             } else if (event === 'SIGNED_OUT') {
                 if (this._notificationsPollStop) this._notificationsPollStop();
@@ -1627,6 +1662,12 @@ const app = {
             return;
         }
 
+        // Verifica limite de vitrines do plano freemium
+        if (typeof pagamento !== 'undefined') {
+            const podeVitrine = await pagamento.podePublicarVitrine();
+            if (!podeVitrine) return; // modal de upgrade já aberto por pagamento.js
+        }
+
         const storySubmitBtn = document.querySelector('#story-publish-form button[type="submit"]');
         this._storySubmitting = true;
         if (storySubmitBtn) { storySubmitBtn.disabled = true; }
@@ -1644,6 +1685,11 @@ const app = {
 
             const authorName = auth.currentUser?.profile?.business_name || auth.currentUser?.profile?.name || 'Um comerciante';
             db.notifyUsersAboutNewStory(auth.currentUser.id, authorName).catch(() => {});
+
+            // Incrementa contador de vitrines usadas
+            if (typeof pagamento !== 'undefined') {
+                pagamento.registrarVitrine().catch(() => {});
+            }
 
             ui.showToast('Story publicado com sucesso!', 'success');
 
@@ -1928,6 +1974,12 @@ const app = {
             return;
         }
 
+        // Verifica limite de destaques apenas ao criar (não ao editar)
+        if (!isEdit && typeof pagamento !== 'undefined') {
+            const podeDestaque = await pagamento.podeAdicionarDestaque();
+            if (!podeDestaque) return; // modal de upgrade já aberto por pagamento.js
+        }
+
         ui.showLoading(true);
         try {
             if (isEdit) {
@@ -1946,6 +1998,10 @@ const app = {
                     price,
                     image_url: imageUrl
                 });
+                // Incrementa contador de destaques usados
+                if (typeof pagamento !== 'undefined') {
+                    pagamento.registrarDestaque().catch(() => {});
+                }
                 ui.showToast('Destaque publicado!', 'success');
             }
             await auth.loadUser();
@@ -1988,6 +2044,16 @@ const app = {
         const publishSubmitBtn = publishForm.querySelector('button[type="submit"]');
         const fileInput = document.getElementById('promo-image');
         const file = fileInput?.files[0];
+
+        // ── VERIFICAÇÃO FREEMIUM — ANTES DE QUALQUER UPLOAD ──────────────────
+        // Feita aqui, sem spinner, para não travar o celular com carregamento
+        if (!isEditing && typeof pagamento !== 'undefined') {
+            const pode = await pagamento.podePublicar();
+            if (!pode) {
+                // Modal de upgrade já foi aberto por pagamento.podePublicar()
+                return;
+            }
+        }
 
         let imageUrl;
         if (isEditing && !file) {
@@ -2058,6 +2124,12 @@ const app = {
                 const created = await db.createPromotion(promoData);
                 const authorName = auth.currentUser?.profile?.business_name || auth.currentUser?.profile?.name || 'Uma loja';
                 db.notifyUsersAboutNewPromotion(auth.currentUser.id, authorName, promoData.title, created?.id).catch(() => {});
+
+                // Incrementa o contador de promoções usadas
+                if (typeof pagamento !== 'undefined') {
+                    pagamento.registrarPublicacao().catch(() => {});
+                }
+
                 ui.showToast('Promoção publicada!', 'success');
             }
 
