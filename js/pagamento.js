@@ -131,8 +131,13 @@ const pagamento = {
     try {
       const { data: { user } } = await supabaseClient.auth.getUser();
       if (!user) return;
-      await supabaseClient.rpc(rpcNome, { p_user_id: user.id });
-      this[campoLocal] = (this[campoLocal] || 0) + 1;
+      const { data, error } = await supabaseClient.rpc(rpcNome, { p_user_id: user.id });
+      if (error) {
+        console.error(`[Pagamento] FALHA ao incrementar (${rpcNome}):`, error.message, error);
+      } else {
+        console.log(`[Pagamento] Incrementado com sucesso (${rpcNome})`);
+        this[campoLocal] = (this[campoLocal] || 0) + 1;
+      }
     } catch (err) {
       console.warn(`[Pagamento] Erro ao incrementar (${rpcNome}):`, err);
     }
