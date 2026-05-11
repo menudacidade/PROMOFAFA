@@ -91,6 +91,18 @@ const pagamento = {
         return true;
       }
 
+      // [MP-DEBUG] Log da verificação de limite
+      console.log('[MP-DEBUG] Verificando limite', {
+        rpc: rpcNome,
+        motivo,
+        usadas: data?.usadas,
+        limite: data?.limite,
+        pode: data?.pode,
+        planoNoBanco: data?.plano,
+        planoEstadoLocal: this._planoAtual,
+        fonte: 'RPC Supabase — banco de dados'
+      });
+
       // Atualiza estado local com dados frescos do servidor
       this._planoAtual = data?.plano || 'gratuito';
       if (motivo === 'promocao') this._promocoesUsadas  = data?.usadas ?? 0;
@@ -292,7 +304,7 @@ const pagamento = {
         .eq('id', user.id)
         .maybeSingle();
 
-      const resposta = await fetch('/.netlify/functions/criar-preferencia', {
+      const resposta = await fetch('/.netlify/functions/criar-checkout-session', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -307,8 +319,20 @@ const pagamento = {
         throw new Error(erro.erro || `Erro HTTP ${resposta.status}`);
       }
 
-      const { init_point, sandbox_init_point } = await resposta.json();
-      const urlCheckout = init_point || sandbox_init_point;
+      const dados = await resposta.json();
+
+      // [MP-DEBUG] Log do retorno da Netlify Function
+      console.log('[MP-DEBUG] Resposta de criar-preferencia', {
+        checkoutUrl: dados.checkout_url,
+        initPoint: dados.init_point,
+        sandboxInitPoint: dados.sandbox_init_point,
+        preferenceId: dados.id
+      });
+
+      // checkout_url já vem com a URL correta para o ambiente (sandbox ou produção).
+      // BUG ANTERIOR: usava `init_point || sandbox_init_point`, que sempre escolhia
+      // init_point (checkout de PRODUÇÃO), quebrando testes com cartões de sandbox.
+      const urlCheckout = dados.checkout_url || dados.init_point || dados.sandbox_init_point;
       if (!urlCheckout) throw new Error('URL de checkout não recebida');
 
       this.fecharModalUpgrade();
@@ -335,10 +359,26 @@ const pagamento = {
   /**
    * Processa os parâmetros de retorno na URL (?pagamento=sucesso|falha|pendente).
    * Deve ser chamado cedo, antes dos outros módulos.
+   *
+   * Correção da race condition:
+   *   Após retorno do checkout MP com ?pagamento=sucesso, o webhook pode ainda estar
+   *   processando. Em vez de assumir sucesso otimisticamente (o que era sobrescrito
+   *   pelo próximo podePublicar()), fazemos polling do banco por até 10 segundos.
+   *   Só mostramos o toast de sucesso quando o banco confirmar plano='pro'.
    */
   _processarRetornoPagamento() {
-    const params  = new URLSearchParams(window.location.search);
-    const status  = params.get('pagamento');
+    const params = new URLSearchParams(window.location.search);
+    const status = params.get('pagamento');
+    const uidParam = params.get('uid');
+
+    // [MP-DEBUG] Log do retorno do checkout
+    console.log('[MP-DEBUG] Retornou do checkout', {
+      queryString: window.location.search,
+      pagamento: status,
+      uid: uidParam,
+      estadoAtualPlano: this._planoAtual
+    });
+
     if (!status) return;
 
     // Limpa URL imediatamente
@@ -348,17 +388,11 @@ const pagamento = {
     setTimeout(async () => {
       if (status === 'sucesso') {
         if (typeof ui !== 'undefined') {
-          ui.showToast('🎉 Pagamento aprovado! Seu Plano Pro já está ativo.', 'success');
+          ui.showToast('⏳ Verificando pagamento...', 'info');
         }
-        // Atualiza estado local otimisticamente
-        this._planoAtual    = 'pro';
-        this._expiracao     = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
-        this._bannerExibido = false;
-        this._atualizarBadgeUI();
-        // Recarrega perfil do servidor
-        if (typeof auth !== 'undefined' && typeof auth.loadUser === 'function') {
-          try { await auth.loadUser(); } catch (_) {}
-        }
+        // Polling: tenta confirmar plano='pro' no banco por até ~10s (5 tentativas × 2s)
+        // Isso resolve a race condition entre o redirect e o webhook.
+        await this._aguardarConfirmacaoBanco();
 
       } else if (status === 'falha') {
         if (typeof ui !== 'undefined') {
@@ -369,8 +403,58 @@ const pagamento = {
         if (typeof ui !== 'undefined') {
           ui.showToast('Pagamento pendente. Assim que confirmado, seu Plano Pro será ativado!', 'warning');
         }
+
+      } else if (status === 'cancelado') {
+        if (typeof ui !== 'undefined') {
+          ui.showToast('Pagamento cancelado. Você pode assinar quando quiser.', 'info');
+        }
       }
     }, 1000);
+  },
+
+  /**
+   * Faz polling do banco por até ~10 segundos aguardando o webhook
+   * atualizar plano='pro'. Resolve a race condition entre o redirect
+   * do Mercado Pago e o processamento do webhook no Netlify.
+   */
+  async _aguardarConfirmacaoBanco() {
+    const MAX_TENTATIVAS = 5;
+    const INTERVALO_MS   = 2000;
+
+    for (let tentativa = 1; tentativa <= MAX_TENTATIVAS; tentativa++) {
+      await new Promise(resolve => setTimeout(resolve, INTERVALO_MS));
+
+      await this._atualizarEstadoPlano();
+
+      // [MP-DEBUG] Log de cada tentativa de polling
+      console.log('[MP-DEBUG] Polling banco — tentativa', tentativa, {
+        planoAtual: this._planoAtual,
+        expiracao: this._expiracao
+      });
+
+      if (this._planoAtual === 'pro') {
+        // Banco confirmou: plano atualizado pelo webhook
+        this._bannerExibido = false;
+        this._atualizarBadgeUI();
+        if (typeof auth !== 'undefined' && typeof auth.loadUser === 'function') {
+          try { await auth.loadUser(); } catch (_) {}
+        }
+        if (typeof ui !== 'undefined') {
+          ui.showToast('🎉 Pagamento aprovado! Seu Plano Pro já está ativo.', 'success');
+        }
+        return;
+      }
+    }
+
+    // Timeout: webhook demorou mais do que o esperado
+    // Informa o usuário sem mostrar sucesso falso
+    console.warn('[MP-DEBUG] Timeout: banco não atualizou em', MAX_TENTATIVAS * INTERVALO_MS, 'ms');
+    if (typeof ui !== 'undefined') {
+      ui.showToast(
+        '⚠️ Pagamento em processamento. Caso não libere em alguns minutos, entre em contato.',
+        'warning'
+      );
+    }
   },
 
   // ── Badge PRO ─────────────────────────────────────────────────────────────
