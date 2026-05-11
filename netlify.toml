@@ -62,9 +62,11 @@
                   https://*.supabase.co
                   wss://*.supabase.co
                   https://nominatim.openstreetmap.org
-                  https://api.mercadopago.com
-                  https://www.mercadopago.com.br
-                  https://http2.mlstatic.com;
+                  https://api.stripe.com
+                  https://*.stripe.com
+                  https://r.stripe.com
+                  https://cdn.jsdelivr.net
+                  https://unpkg.com;
       worker-src  'self' blob:;
       frame-ancestors 'none';
     """
