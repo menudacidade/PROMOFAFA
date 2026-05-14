@@ -86,9 +86,12 @@ const pagamento = {
       });
 
       if (error) {
-        // RPC ainda não existe (SQL não foi executado): libera sem bloquear
-        console.warn(`[Pagamento] RPC ${rpcNome} indisponível — liberando:`, error.message);
-        return true;
+        // Falha fechada: se a RPC não responder, NÃO liberar publicação (evita freemium bypass).
+        console.error(`[Pagamento] RPC ${rpcNome} falhou — bloqueando:`, error.message, error);
+        if (typeof ui !== 'undefined' && ui.showToast) {
+          ui.showToast('Não foi possível verificar seu plano. Tente de novo ou atualize a página.', 'error');
+        }
+        return false;
       }
 
       // [MP-DEBUG] Log da verificação de limite
@@ -117,8 +120,11 @@ const pagamento = {
 
       return true;
     } catch (err) {
-      console.warn(`[Pagamento] Erro ao verificar limite (${motivo}):`, err);
-      return true; // em caso de exceção, não bloqueia o comerciante
+      console.error(`[Pagamento] Erro ao verificar limite (${motivo}):`, err);
+      if (typeof ui !== 'undefined' && ui.showToast) {
+        ui.showToast('Não foi possível verificar seu plano. Tente de novo.', 'error');
+      }
+      return false;
     }
   },
 

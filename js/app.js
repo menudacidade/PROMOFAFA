@@ -1663,7 +1663,11 @@ const app = {
         }
 
         // Verifica limite de vitrines do plano freemium
-        if (typeof pagamento !== 'undefined') {
+        if (auth.isMerchant()) {
+            if (typeof pagamento === 'undefined') {
+                ui.showToast('Erro ao carregar o módulo de planos. Atualize a página (Ctrl+F5).', 'error');
+                return;
+            }
             const podeVitrine = await pagamento.podePublicarVitrine();
             if (!podeVitrine) return; // modal de upgrade já aberto por pagamento.js
         }
@@ -1975,7 +1979,11 @@ const app = {
         }
 
         // Verifica limite de destaques apenas ao criar (não ao editar)
-        if (!isEdit && typeof pagamento !== 'undefined') {
+        if (!isEdit && auth.isMerchant()) {
+            if (typeof pagamento === 'undefined') {
+                ui.showToast('Erro ao carregar o módulo de planos. Atualize a página (Ctrl+F5).', 'error');
+                return;
+            }
             const podeDestaque = await pagamento.podeAdicionarDestaque();
             if (!podeDestaque) return; // modal de upgrade já aberto por pagamento.js
         }
@@ -2046,8 +2054,12 @@ const app = {
         const file = fileInput?.files[0];
 
         // ── VERIFICAÇÃO FREEMIUM — ANTES DE QUALQUER UPLOAD ──────────────────
-        // Feita aqui, sem spinner, para não travar o celular com carregamento
-        if (!isEditing && typeof pagamento !== 'undefined') {
+        // Comerciante: sempre verificar limite. Se pagamento.js não carregou, bloquear (evita bypass).
+        if (!isEditing && auth.isMerchant()) {
+            if (typeof pagamento === 'undefined') {
+                ui.showToast('Erro ao carregar o módulo de planos. Atualize a página (Ctrl+F5).', 'error');
+                return;
+            }
             const pode = await pagamento.podePublicar();
             if (!pode) {
                 // Modal de upgrade já foi aberto por pagamento.podePublicar()
