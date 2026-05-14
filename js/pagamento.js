@@ -7,8 +7,7 @@
  *   vitrines_usadas   → limite 3 (gratuito) | ilimitado (Pro)
  *   destaques_usados  → limite 2 (gratuito) | ilimitado (Pro)
  *
- * O ACCESS_TOKEN do Mercado Pago NUNCA está aqui — fica apenas
- * na Netlify Function (netlify/functions/criar-preferencia.js).
+ * Checkout: Netlify Function criar-checkout-session.js (Stripe).
  */
 
 // ── Constantes ──────────────────────────────────────────────────────────────
@@ -284,7 +283,7 @@ const pagamento = {
     });
   },
 
-  // ── Checkout Mercado Pago ─────────────────────────────────────────────────
+  // ── Checkout Stripe (Netlify Function) ────────────────────────────────────
 
   /**
    * Cria preferência via Netlify Function e redireciona para o checkout.
@@ -328,7 +327,7 @@ const pagamento = {
       const dados = await resposta.json();
 
       // [MP-DEBUG] Log do retorno da Netlify Function
-      console.log('[MP-DEBUG] Resposta de criar-preferencia', {
+      console.log('[MP-DEBUG] Resposta de criar-checkout-session', {
         checkoutUrl: dados.checkout_url,
         initPoint: dados.init_point,
         sandboxInitPoint: dados.sandbox_init_point,

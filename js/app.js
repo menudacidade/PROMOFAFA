@@ -3552,7 +3552,7 @@ window.app = app;
 document.addEventListener('DOMContentLoaded', () => {
     // ── Service Worker (cache/offline) ──────────────────────────────────────
     if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register('/sw.js', { scope: '/' })
+        navigator.serviceWorker.register('/sw.js?v=20260515', { scope: '/' })
             .then((reg) => {
                 // SW em estado waiting: ativa imediatamente
                 if (reg.waiting) {

@@ -15,7 +15,7 @@ self.addEventListener('message', (event) => {
 // Cache
 // =============================================================================
 
-const CACHE_NAME     = 'promocity-cache-v21';
+const CACHE_NAME     = 'promocity-cache-v22';
 const MAP_CACHE_NAME = 'promocity-map-tiles-v1';
 
 // Máximo de tiles do mapa em cache (cada tile ~10–30 KB)
@@ -30,8 +30,9 @@ const CORE_ASSETS = [
   './js/address.js',
   './js/map.js',
   './js/ui.js',
-  './js/pagamento.js',
-  './js/app.js',
+  // pagamento.js e app.js mudam com frequência e vêm com ?v= no index —
+  // NÃO precachear aqui: senão o SW servia versão velha (ex.: criar-preferencia 404)
+  // por causa de caches.match(..., { ignoreSearch: true }).
   './offline.html',
   './imagem/icon-192.png',
   './imagem/icon-512.png',
@@ -136,9 +137,9 @@ self.addEventListener('fetch', (event) => {
   const isExternal = url.origin !== self.location.origin;
   if (isExternal) return;
 
-  // ── Assets locais: cache-first ──
+  // Assets locais: cache-first (URL exata — respeita ?v= do index.html)
   event.respondWith(
-    caches.match(request, { ignoreSearch: true }).then((cached) => {
+    caches.match(request).then((cached) => {
       if (cached) return cached;
 
       return fetch(request)
