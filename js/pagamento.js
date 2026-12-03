@@ -5,7 +5,7 @@
  * Contadores INDEPENDENTES:
  *   promocoes_usadas  → limite 3 (gratuito) | ilimitado (Pro)
  *   vitrines_usadas   → limite 3 (gratuito) | ilimitado (Pro)
- *   destaques_usados  → limite 2 (gratuito) | ilimitado (Pro)
+ *   destaques_usados  → limite 50 produtos (gratuito, app_config) | ilimitado (Pro)
  *
  * Checkout: Netlify Function criar-checkout-session.js (Stripe).
  */
@@ -17,7 +17,7 @@
 let PRECO_PLANO_PRO        = null;   // null = preço não configurado (exibido no checkout Stripe)
 let LIMITE_PROMOCOES       = 5;
 let LIMITE_VITRINES        = 3;
-let LIMITE_DESTAQUES       = 2;
+let LIMITE_DESTAQUES       = 50; // valor real vem do banco (app_config.free_highlights)
 const DIAS_AVISO_EXPIRACAO = 3;   // banner aparece N dias antes de expirar
 
 const pagamento = {

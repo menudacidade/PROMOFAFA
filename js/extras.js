@@ -325,28 +325,25 @@
                     ? `<span class="store-card-status ${hours.open ? 'is-open' : 'is-closed'}">${hours.open ? 'Aberto' : 'Fechado'}</span>`
                     : '';
                 const isPro = window.pagamento && pagamento.isPerfilPro && pagamento.isPerfilPro(m);
-                const cover = U(m.cover_url);
                 const logo = U(m.avatar_url);
                 const initial = E((name.trim()[0] || 'L').toUpperCase());
                 const addr = m.business_address ? E(String(m.business_address).split(',')[0].trim()) : '';
                 return `
-                    <button type="button" class="store-card store-card--cover" onclick="app.loadProfileByAuthor(${J(m.id)})" aria-label="Abrir loja ${E(name)}">
-                        <span class="store-card-cover">
-                            ${cover ? `<img src="${cover}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : `<i class="fas ${catIcons[m.business_category] || 'fa-store'}" aria-hidden="true"></i>`}
+                    <button type="button" class="store-row" onclick="app.loadProfileByAuthor(${J(m.id)})" aria-label="Abrir loja ${E(name)}">
+                        <span class="store-row-logo">
+                            <span class="store-row-initial">${initial}</span>
+                            ${logo ? `<img src="${logo}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ''}
                         </span>
-                        <span class="store-card-main">
-                            <span class="store-card-logo-wrap">
-                                ${logo ? `<img class="store-card-logo" src="${logo}" alt="" loading="lazy" decoding="async" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'store-card-initial',textContent:${J(initial)}}))">` : `<span class="store-card-initial">${initial}</span>`}
+                        <span class="store-row-text">
+                            <span class="store-row-name">${E(name)}${isPro ? ' <i class="fas fa-circle-check store-card-verified" aria-label="Loja verificada"></i>' : ''}</span>
+                            <span class="store-row-meta">
+                                <i class="fas ${catIcons[m.business_category] || 'fa-store'}" aria-hidden="true"></i>
+                                <span>${E(cats[m.business_category] || 'Comércio local')}</span>
+                                ${addr ? `<span class="store-card-sep">·</span><span class="store-row-addr">${addr}</span>` : ''}
                             </span>
-                            <span class="store-card-text">
-                                <span class="store-card-name">${E(name)}${isPro ? ' <i class="fas fa-circle-check store-card-verified" aria-label="Loja verificada"></i>' : ''}</span>
-                                <span class="store-card-meta">
-                                    <span>${E(cats[m.business_category] || 'Comércio local')}</span>
-                                    ${addr ? `<span class="store-card-sep">·</span><span class="store-card-addr">${addr}</span>` : ''}
-                                </span>
-                            </span>
-                            ${status}
+                            ${status ? `<span class="store-row-status">${status}</span>` : ''}
                         </span>
+                        <i class="fas fa-chevron-right store-row-arrow" aria-hidden="true"></i>
                     </button>`;
             }).join('');
         },

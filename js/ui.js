@@ -151,6 +151,7 @@ const ui = {
      */
     navigateTo(screenName, options) {
         const historyMode = (options && options.historyMode) || 'push';
+        if (typeof this.closeProduct === 'function') this.closeProduct();
 
         Object.values(this.elements.screens).forEach(screen => {
             if (screen) screen.classList.add('hidden');
@@ -2352,6 +2353,7 @@ const ui = {
 
     _buildStoreGrid(profile, options = {}) {
         const ownerView = options.ownerView === true;
+        this._productInfo = {};
         const promos = profile.promotions || [];
         const highlights = profile.store_highlights || [];
         const ph = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Crect width='200' height='200' fill='%23eef2f7'/%3E%3C/svg%3E";
@@ -2362,6 +2364,9 @@ const ui = {
 
         const cats = profile.store_categories || [];
         this._sfState = { cat: 'all', q: '', tab: 'all' };
+        this._sfCatNames = {};
+        cats.forEach(c => { this._sfCatNames[String(c.id)] = c.name; });
+        this._sfOwnerView = ownerView;
         const highlightsBlock = this._buildHighlightsSection(highlights, ph, ownerView, cats);
         const catsRail = this._buildStoreCatsRail(cats, highlights, ownerView);
         const total = promos.length + highlights.length;
@@ -2569,15 +2574,20 @@ const ui = {
         const cartKey = this._registerCartItem('highlight:' + h.id, { title: h.title || '', price: priceNum, image: h.image_url || '' });
         const ownerBar = ownerView
             ? `<div class="highlight-owner-actions">
-                    <button type="button" class="highlight-icon-btn" onclick="app.openHighlightEditor(${_js(h.id)})" title="Editar" aria-label="Editar"><i class="fas fa-pen"></i></button>
-                    <button type="button" class="highlight-icon-btn highlight-icon-btn-danger" onclick="app.deleteStoreHighlight(${_js(h.id)})" title="Excluir" aria-label="Excluir"><i class="fas fa-trash"></i></button>
+                    <button type="button" class="highlight-icon-btn" onclick="event.stopPropagation();app.openHighlightEditor(${_js(h.id)})" title="Editar" aria-label="Editar"><i class="fas fa-pen"></i></button>
+                    <button type="button" class="highlight-icon-btn highlight-icon-btn-danger" onclick="event.stopPropagation();app.deleteStoreHighlight(${_js(h.id)})" title="Excluir" aria-label="Excluir"><i class="fas fa-trash"></i></button>
                </div>`
             : '';
         const actionBtn = (!ownerView && priceNum > 0)
-            ? `<button type="button" class="sf-add rail-card-btn" onclick="ui._addToCartKey(${_js(cartKey)})" aria-label="Adicionar ${_e(h.title || '')} ao carrinho"><i class="fas fa-plus"></i></button>`
+            ? `<button type="button" class="sf-add rail-card-btn" onclick="event.stopPropagation();ui._addToCartKey(${_js(cartKey)})" aria-label="Adicionar ${_e(h.title || '')} ao carrinho"><i class="fas fa-plus"></i></button>`
             : '';
+        (this._productInfo = this._productInfo || {})[cartKey] = {
+            kind: 'highlight', id: h.id, title: h.title || '', description: h.description || '',
+            price: priceNum, oldPrice: 0, image: h.image_url || '',
+            category: (this._sfCatNames || {})[String(h.category_id || '')] || ''
+        };
         return `
-            <article class="rail-card highlight-rail-card sf-card" data-highlight-id="${_e(h.id)}" data-cat="${_e(h.category_id || '')}">
+            <article class="rail-card highlight-rail-card sf-card" data-highlight-id="${_e(h.id)}" data-cat="${_e(h.category_id || '')}" role="button" tabindex="0" onclick="ui.openProduct(${_js(cartKey)})" onkeydown="if(event.key==='Enter')ui.openProduct(${_js(cartKey)})">
                 ${ownerBar}
                 <div class="rail-card-img-wrap">
                     <img src="${_u(h.image_url) || ph}" alt="${_e(h.title || '')}" loading="lazy" onerror="this.src='${ph}'">
@@ -2599,10 +2609,15 @@ const ui = {
             ? Math.round((1 - Number(promo.new_price) / Number(promo.old_price)) * 100) : 0;
         const cartKey = this._registerCartItem('promotion:' + promo.id, { title: promo.title || '', price: parseFloat(promo.new_price) || 0, image: promo.image_url || '' });
         const actionBtn = ownerView
-            ? `<button type="button" class="sf-add sf-add--edit rail-card-btn rail-card-btn-owner" onclick="app.editPromo(${_js(promo.id)})" aria-label="Editar promoção"><i class="fas fa-pen"></i></button>`
-            : `<button type="button" class="sf-add rail-card-btn" onclick="ui._addToCartKey(${_js(cartKey)})" aria-label="Adicionar ${_e(promo.title || '')} ao carrinho"><i class="fas fa-plus"></i></button>`;
+            ? `<button type="button" class="sf-add sf-add--edit rail-card-btn rail-card-btn-owner" onclick="event.stopPropagation();app.editPromo(${_js(promo.id)})" aria-label="Editar promoção"><i class="fas fa-pen"></i></button>`
+            : `<button type="button" class="sf-add rail-card-btn" onclick="event.stopPropagation();ui._addToCartKey(${_js(cartKey)})" aria-label="Adicionar ${_e(promo.title || '')} ao carrinho"><i class="fas fa-plus"></i></button>`;
+        (this._productInfo = this._productInfo || {})[cartKey] = {
+            kind: 'promotion', id: promo.id, title: promo.title || '', description: promo.description || '',
+            price: parseFloat(promo.new_price) || 0, oldPrice: parseFloat(promo.old_price) || 0, off,
+            image: promo.image_url || '', category: 'Oferta', expiresAt: promo.expires_at || null, isHot: !!promo.is_hot
+        };
         return `
-            <article class="rail-card promo-rail-card sf-card" data-id="${_e(promo.id)}">
+            <article class="rail-card promo-rail-card sf-card" data-id="${_e(promo.id)}" role="button" tabindex="0" onclick="ui.openProduct(${_js(cartKey)})" onkeydown="if(event.key==='Enter')ui.openProduct(${_js(cartKey)})">
                 <div class="rail-card-img-wrap">
                     <img src="${_u(promo.image_url) || ph}" alt="${_e(promo.title || '')}" loading="lazy" onerror="this.src='${ph}'">
                     ${off > 0 ? `<span class="sf-off">-${off}%</span>` : ''}
@@ -2618,6 +2633,96 @@ const ui = {
                 ${actionBtn}
             </article>
         `;
+    },
+
+    // ── Modal flutuante de produto (todos os produtos da vitrine) ─────────────
+    openProduct(key) {
+        const p = (this._productInfo || {})[key];
+        if (!p) return;
+        this.closeProduct();
+        const owner = !!this._sfOwnerView;
+        const canBuy = !owner && p.price > 0;
+        this._pmQty = 1;
+        const ph = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Crect width='200' height='200' fill='%23eef2f7'/%3E%3C/svg%3E";
+        const vObj = p.kind === 'promotion' && p.expiresAt && this._promoValidity ? this._promoValidity(p.expiresAt) : null;
+        const validity = vObj && vObj.text ? vObj.text : '';
+        let actions = '';
+        if (owner) {
+            actions = p.kind === 'highlight'
+                ? `<div class="pm-actions pm-actions--owner">
+                        <button type="button" class="btn btn-secondary" onclick="ui.closeProduct();app.openHighlightEditor(${_js(p.id)})"><i class="fas fa-pen"></i> Editar</button>
+                        <button type="button" class="btn btn-ghost pm-danger" onclick="ui.closeProduct();app.deleteStoreHighlight(${_js(p.id)})"><i class="fas fa-trash"></i> Excluir</button>
+                   </div>`
+                : `<div class="pm-actions pm-actions--owner">
+                        <button type="button" class="btn btn-secondary btn-block" onclick="ui.closeProduct();app.editPromo(${_js(p.id)})"><i class="fas fa-pen"></i> Editar promoção</button>
+                   </div>`;
+        } else if (canBuy) {
+            actions = `<div class="pm-actions">
+                    <div class="pm-qty" role="group" aria-label="Quantidade">
+                        <button type="button" onclick="ui._pmStep(-1)" aria-label="Diminuir"><i class="fas fa-minus"></i></button>
+                        <span id="pm-qty">1</span>
+                        <button type="button" onclick="ui._pmStep(1)" aria-label="Aumentar"><i class="fas fa-plus"></i></button>
+                    </div>
+                    <button type="button" class="btn btn-primary pm-add" onclick="ui._pmAdd(${_js(key)})">
+                        Adicionar <span id="pm-total">${_e(utils.formatCurrency(p.price))}</span>
+                    </button>
+               </div>`;
+        } else if (this._cart && this._cart.merchantPhone) {
+            const msg = `Olá! Vi "${p.title}" no PromoAppIvaí. Qual o preço e a disponibilidade?`;
+            actions = `<div class="pm-actions">
+                    <a class="btn btn-whatsapp btn-block" target="_blank" rel="noopener" href="https://wa.me/${_e(this._cart.merchantPhone)}?text=${_e(encodeURIComponent(msg))}"><i class="fab fa-whatsapp"></i> Perguntar preço no WhatsApp</a>
+               </div>`;
+        }
+        const wrap = document.createElement('div');
+        wrap.className = 'pm-overlay';
+        wrap.id = 'product-modal';
+        wrap.setAttribute('role', 'dialog');
+        wrap.setAttribute('aria-modal', 'true');
+        wrap.setAttribute('aria-label', p.title);
+        wrap.innerHTML = `
+            <div class="pm-sheet">
+                <button type="button" class="pm-close" onclick="ui.closeProduct()" aria-label="Fechar"><i class="fas fa-xmark"></i></button>
+                <div class="pm-media">
+                    <img src="${_u(p.image) || ph}" alt="${_e(p.title)}" onerror="this.src='${ph}'">
+                    ${p.off > 0 ? `<span class="sf-off">-${p.off}%</span>` : ''}
+                </div>
+                <div class="pm-body">
+                    ${p.category ? `<span class="pm-cat">${_e(p.category)}</span>` : ''}
+                    <h3 class="pm-title">${_e(p.title)}</h3>
+                    <div class="pm-prices">
+                        <span class="pm-price${p.price > 0 ? '' : ' is-muted'}">${p.price > 0 ? _e(utils.formatCurrency(p.price)) : 'Preço sob consulta'}</span>
+                        ${p.oldPrice > p.price ? `<span class="pm-old">${_e(utils.formatCurrency(p.oldPrice))}</span>` : ''}
+                    </div>
+                    ${validity ? `<p class="pm-validity"><i class="far fa-clock"></i> ${_e(validity)}</p>` : ''}
+                    ${p.description ? `<p class="pm-desc">${_e(p.description)}</p>` : ''}
+                </div>
+                ${actions}
+            </div>`;
+        wrap.addEventListener('click', (e) => { if (e.target === wrap) this.closeProduct(); });
+        this._pmKey = (e) => { if (e.key === 'Escape') this.closeProduct(); };
+        document.addEventListener('keydown', this._pmKey);
+        document.body.appendChild(wrap);
+        document.body.classList.add('pm-open');
+        requestAnimationFrame(() => wrap.classList.add('is-open'));
+        this._pmPrice = p.price;
+    },
+
+    closeProduct() {
+        document.getElementById('product-modal')?.remove();
+        document.body.classList.remove('pm-open');
+        if (this._pmKey) { document.removeEventListener('keydown', this._pmKey); this._pmKey = null; }
+    },
+
+    _pmStep(d) {
+        this._pmQty = Math.max(1, Math.min(99, (this._pmQty || 1) + d));
+        const q = document.getElementById('pm-qty'); if (q) q.textContent = this._pmQty;
+        const t = document.getElementById('pm-total'); if (t) t.textContent = utils.formatCurrency((this._pmPrice || 0) * this._pmQty);
+    },
+
+    _pmAdd(key) {
+        const n = this._pmQty || 1;
+        for (let i = 0; i < n; i++) this._addToCartKey(key, i < n - 1);
+        this.closeProduct();
     },
 
     // Registro dos produtos exibidos na loja (evita passar texto livre em onclick)

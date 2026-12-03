@@ -9,7 +9,7 @@ quem bloqueia é o servidor. Editar o navegador não libera nada.
 |------------|-----------------|-----------------------|
 | Promoções  | 5               | `free_promotions`     |
 | Stories    | 3               | `free_stories`        |
-| Destaques  | 2               | `free_highlights`     |
+| Produtos da loja (destaques) | 50 | `free_highlights`     |
 
 ### Política de contagem
 - **Cada publicação consome 1 crédito** no momento do INSERT (trigger no banco).
