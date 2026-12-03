@@ -1708,6 +1708,7 @@ const app = {
             ui.navigateTo('main');
 
         } catch (error) {
+            if (typeof pagamento !== 'undefined' && pagamento.tratarErroLimite(error)) return;
             const msg = (error && error.message) ? error.message : String(error);
             ui.showToast('Erro ao publicar story: ' + msg, 'error');
         } finally {
@@ -2016,6 +2017,7 @@ const app = {
             ui.navigateTo('profile');
             if (auth.currentUser) ui.renderProfile(auth.currentUser);
         } catch (e) {
+            if (typeof pagamento !== 'undefined' && pagamento.tratarErroLimite(e)) { ui.showLoading(false); return; }
             const raw = String(e?.message || e || '');
             const code = e?.code;
             const hlMissing =
@@ -2159,6 +2161,7 @@ const app = {
             await this.loadInitialData();
 
         } catch (error) {
+            if (typeof pagamento !== 'undefined' && pagamento.tratarErroLimite(error)) return;
             ui.showToast('Erro ao publicar: ' + error.message, 'error');
         } finally {
             this._publishSubmitting = false;
@@ -2198,22 +2201,7 @@ const app = {
             const result = await db.toggleLike(promoId);
             ui.updateLikeCount(promoId, result.likes_count, result.liked);
 
-            // Notifica o comerciante no sino do app quando alguém curte (não quando descurte)
-            if (result.liked) {
-                const promo = this.state.promotions.find(p => String(p.id) === String(promoId));
-                const authorId = promo?.author_id || promo?.author?.id;
-                const myId = auth.currentUser?.id;
-                const myName = auth.currentUser?.profile?.name || auth.currentUser?.profile?.business_name || 'Alguém';
-                // Só notifica se o autor for diferente de quem curtiu
-                if (authorId && authorId !== myId) {
-                    db.insertNotificationRpc(authorId, {
-                        title: '❤️ Nova curtida!',
-                        message: `${myName} curtiu sua promoção "${promo?.title || 'sua promoção'}"`,
-                        actionUrl: 'promocity://promo/' + promoId,
-                        actionLabel: 'Ver promoção'
-                    }).catch(() => {});
-                }
-            }
+            // Notificação de curtida é criada no banco (trigger trg_notify_like)
         } catch (error) {
             console.error('Erro ao curtir:', error);
             ui.updateLikeCount(promoId, prevCount, prevLiked);

@@ -11,10 +11,13 @@
  */
 
 // ── Constantes ──────────────────────────────────────────────────────────────
-const PRECO_PLANO_PRO      = 29.90;
-const LIMITE_PROMOCOES     = 3;
-const LIMITE_VITRINES      = 3;
-const LIMITE_DESTAQUES     = 2;
+// Limites e preço vêm do banco (tabela app_config / RPC get_my_plan).
+// Os valores abaixo são apenas fallback de exibição; a validação real é feita
+// por triggers no Supabase (migração 20261203_02_creditos_planos.sql).
+let PRECO_PLANO_PRO        = null;   // null = preço não configurado (exibido no checkout Stripe)
+let LIMITE_PROMOCOES       = 5;
+let LIMITE_VITRINES        = 3;
+let LIMITE_DESTAQUES       = 2;
 const DIAS_AVISO_EXPIRACAO = 3;   // banner aparece N dias antes de expirar
 
 const pagamento = {
@@ -25,6 +28,7 @@ const pagamento = {
   _promocoesUsadas:  0,
   _vitrinesUsadas:   0,
   _destaqquesUsados: 0,
+  _creditos:         null,   // resposta de get_my_plan()
   _carregando:       false,
   _bannerExibido:    false,
 
@@ -37,6 +41,7 @@ const pagamento = {
   async init() {
     this._processarRetornoPagamento();
     await this._atualizarEstadoPlano();
+    this.renderCreditos();
     this._atualizarBadgeUI();
     this._verificarBannerExpiracao();
   },
@@ -93,20 +98,13 @@ const pagamento = {
         return false;
       }
 
-      // [MP-DEBUG] Log da verificação de limite
-      console.log('[MP-DEBUG] Verificando limite', {
-        rpc: rpcNome,
-        motivo,
-        usadas: data?.usadas,
-        limite: data?.limite,
-        pode: data?.pode,
-        planoNoBanco: data?.plano,
-        planoEstadoLocal: this._planoAtual,
-        fonte: 'RPC Supabase — banco de dados'
-      });
-
       // Atualiza estado local com dados frescos do servidor
       this._planoAtual = data?.plano || 'gratuito';
+      if (data && data.limite > 0) {
+        if (motivo === 'promocao') LIMITE_PROMOCOES = data.limite;
+        if (motivo === 'vitrine')  LIMITE_VITRINES  = data.limite;
+        if (motivo === 'destaque') LIMITE_DESTAQUES = data.limite;
+      }
       if (motivo === 'promocao') this._promocoesUsadas  = data?.usadas ?? 0;
       if (motivo === 'vitrine')  this._vitrinesUsadas   = data?.usadas ?? 0;
       if (motivo === 'destaque') this._destaqquesUsados = data?.usadas ?? 0;
@@ -144,20 +142,11 @@ const pagamento = {
     await this._incrementar('incrementar_destaque', '_destaqquesUsados');
   },
 
-  async _incrementar(rpcNome, campoLocal) {
-    try {
-      const { data: { user } } = await supabaseClient.auth.getUser();
-      if (!user) return;
-      const { data, error } = await supabaseClient.rpc(rpcNome, { p_user_id: user.id });
-      if (error) {
-        console.error(`[Pagamento] FALHA ao incrementar (${rpcNome}):`, error.message, error);
-      } else {
-        console.log(`[Pagamento] Incrementado com sucesso (${rpcNome})`);
-        this[campoLocal] = (this[campoLocal] || 0) + 1;
-      }
-    } catch (err) {
-      console.warn(`[Pagamento] Erro ao incrementar (${rpcNome}):`, err);
-    }
+  async _incrementar(_rpcNome, _campoLocal) {
+    // Os créditos agora são consumidos pelo próprio banco (triggers) no momento
+    // da publicação. Aqui apenas recarregamos o saldo para atualizar a interface.
+    await this._atualizarEstadoPlano();
+    this.renderCreditos();
   },
 
   // ── Carregamento do estado do plano ───────────────────────────────────────
@@ -167,25 +156,93 @@ const pagamento = {
       const { data: { user } } = await supabaseClient.auth.getUser();
       if (!user) return;
 
-      const { data, error } = await supabaseClient
-        .from('users')
-        .select('plano, promocoes_usadas, vitrines_usadas, destaques_usados, data_expiracao_pro')
-        .eq('id', user.id)
-        .maybeSingle();
-
+      const { data, error } = await supabaseClient.rpc('get_my_plan');
       if (error || !data) return;
 
-      const expirou = data.data_expiracao_pro &&
-        new Date(data.data_expiracao_pro) < new Date();
-
-      this._planoAtual       = (data.plano === 'pro' && !expirou) ? 'pro' : 'gratuito';
+      this._creditos         = data;
+      this._planoAtual       = data.plano === 'pro' ? 'pro' : 'gratuito';
       this._expiracao        = data.data_expiracao_pro ? new Date(data.data_expiracao_pro) : null;
-      this._promocoesUsadas  = data.promocoes_usadas  || 0;
-      this._vitrinesUsadas   = data.vitrines_usadas   || 0;
-      this._destaqquesUsados = data.destaques_usados  || 0;
+      this._promocoesUsadas  = data.promocoes?.usadas  || 0;
+      this._vitrinesUsadas   = data.stories?.usadas    || 0;
+      this._destaqquesUsados = data.destaques?.usadas  || 0;
+      if (data.promocoes?.limite > 0) LIMITE_PROMOCOES = data.promocoes.limite;
+      if (data.stories?.limite > 0)   LIMITE_VITRINES  = data.stories.limite;
+      if (data.destaques?.limite > 0) LIMITE_DESTAQUES = data.destaques.limite;
+      const preco = Number(data.preco);
+      PRECO_PLANO_PRO = Number.isFinite(preco) && preco > 0 ? preco : null;
+      this._atualizarTextoPreco();
     } catch (err) {
       console.warn('[Pagamento] Erro ao carregar estado do plano:', err);
     }
+  },
+
+  /** Texto do preço: só exibe valor se configurado em app_config.plan_pro_price_brl */
+  _textoPreco() {
+    return PRECO_PLANO_PRO
+      ? 'R$\u00a0' + PRECO_PLANO_PRO.toFixed(2).replace('.', ',') + '/mês'
+      : '';
+  },
+
+  _atualizarTextoPreco() {
+    const precoEl = document.querySelector('#modal-upgrade-pro .upgrade-preco');
+    const precoBox = document.querySelector('#modal-upgrade-pro .upgrade-preco-box');
+    if (precoEl) {
+      if (PRECO_PLANO_PRO) {
+        precoEl.textContent = 'R$ ' + PRECO_PLANO_PRO.toFixed(2).replace('.', ',');
+        if (precoBox) precoBox.classList.remove('hidden');
+      } else if (precoBox) {
+        precoBox.classList.add('hidden');
+      }
+    }
+    const btn = document.getElementById('btn-assinar-pro');
+    if (btn && !this._carregando) {
+      btn.innerHTML = '<i class="fas fa-crown"></i> Assinar Plano Pro' + (PRECO_PLANO_PRO ? ' — ' + this._textoPreco() : '');
+    }
+  },
+
+  /**
+   * Resumo dos créditos para a interface.
+   * @returns {{plano:string, promocoes:object, stories:object, destaques:object}|null}
+   */
+  getCreditos() {
+    return this._creditos;
+  },
+
+  /** Atualiza todos os elementos [data-creditos] com o saldo atual. */
+  renderCreditos() {
+    const c = this._creditos;
+    document.querySelectorAll('[data-creditos]').forEach((el) => {
+      if (!c) { el.textContent = ''; return; }
+      const tipo = el.getAttribute('data-creditos'); // 'promocoes' | 'stories' | 'destaques'
+      const info = c[tipo];
+      if (!info) { el.textContent = ''; return; }
+      const nomes = { promocoes: ['promoção', 'promoções'], stories: ['story', 'stories'], destaques: ['destaque', 'destaques'] };
+      const [sing, plur] = nomes[tipo] || ['crédito', 'créditos'];
+      if (c.plano === 'pro') {
+        el.textContent = 'Plano Pro ativo: ' + plur + ' ilimitados';
+        el.dataset.state = 'pro';
+      } else {
+        const r = info.restantes ?? 0;
+        el.textContent = r > 0
+          ? 'Créditos gratuitos: ' + r + ' de ' + info.limite + ' ' + plur + ' restante' + (r === 1 ? '' : 's')
+          : 'Créditos gratuitos de ' + plur + ' esgotados (' + info.limite + '/' + info.limite + ')';
+        el.dataset.state = r > 0 ? 'ok' : 'empty';
+      }
+    });
+  },
+
+  /**
+   * Trata erros vindos do banco ao publicar (ex.: LIMITE_PROMOTION).
+   * @returns {boolean} true se o erro era de limite e o modal foi aberto
+   */
+  tratarErroLimite(err) {
+    const msg = String(err?.message || err || '');
+    const m = msg.match(/LIMITE_(PROMOTION|STORY|HIGHLIGHT)/);
+    if (!m) return false;
+    const motivo = { PROMOTION: 'promocao', STORY: 'vitrine', HIGHLIGHT: 'destaque' }[m[1]];
+    this._atualizarEstadoPlano().then(() => this.renderCreditos());
+    this.abrirModalUpgrade(motivo);
+    return true;
   },
 
   // ── Modal de Upgrade ──────────────────────────────────────────────────────
@@ -303,20 +360,17 @@ const pagamento = {
       const { data: { user } } = await supabaseClient.auth.getUser();
       if (!user) throw new Error('Usuário não autenticado');
 
-      const { data: perfil } = await supabaseClient
-        .from('users')
-        .select('name, email, business_name')
-        .eq('id', user.id)
-        .maybeSingle();
+      const { data: { session } } = await supabaseClient.auth.getSession();
+      if (!session?.access_token) throw new Error('Sessão expirada. Entre novamente.');
 
+      // O servidor identifica o usuário pelo token (não confia em userId do corpo).
       const resposta = await fetch('/.netlify/functions/criar-checkout-session', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          userId:    user.id,
-          userEmail: perfil?.email || user.email || '',
-          userName:  perfil?.business_name || perfil?.name || 'Comerciante'
-        })
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + session.access_token
+        },
+        body: JSON.stringify({})
       });
 
       if (!resposta.ok) {
@@ -325,14 +379,6 @@ const pagamento = {
       }
 
       const dados = await resposta.json();
-
-      // [MP-DEBUG] Log do retorno da Netlify Function
-      console.log('[MP-DEBUG] Resposta de criar-checkout-session', {
-        checkoutUrl: dados.checkout_url,
-        initPoint: dados.init_point,
-        sandboxInitPoint: dados.sandbox_init_point,
-        preferenceId: dados.id
-      });
 
       // checkout_url já vem com a URL correta para o ambiente (sandbox ou produção).
       // BUG ANTERIOR: usava `init_point || sandbox_init_point`, que sempre escolhia
@@ -352,9 +398,8 @@ const pagamento = {
       this._carregando = false;
       if (btnAssinar) {
         btnAssinar.disabled = false;
-        btnAssinar.innerHTML =
-          '<i class="fas fa-crown"></i> Assinar Plano Pro — R$\u00a0' +
-          PRECO_PLANO_PRO.toFixed(2).replace('.', ',') + '/mês';
+        btnAssinar.innerHTML = '<i class="fas fa-crown"></i> Assinar Plano Pro' +
+          (PRECO_PLANO_PRO ? ' — ' + this._textoPreco() : '');
       }
     }
   },
@@ -374,15 +419,6 @@ const pagamento = {
   _processarRetornoPagamento() {
     const params = new URLSearchParams(window.location.search);
     const status = params.get('pagamento');
-    const uidParam = params.get('uid');
-
-    // [MP-DEBUG] Log do retorno do checkout
-    console.log('[MP-DEBUG] Retornou do checkout', {
-      queryString: window.location.search,
-      pagamento: status,
-      uid: uidParam,
-      estadoAtualPlano: this._planoAtual
-    });
 
     if (!status) return;
 
@@ -431,16 +467,11 @@ const pagamento = {
 
       await this._atualizarEstadoPlano();
 
-      // [MP-DEBUG] Log de cada tentativa de polling
-      console.log('[MP-DEBUG] Polling banco — tentativa', tentativa, {
-        planoAtual: this._planoAtual,
-        expiracao: this._expiracao
-      });
-
       if (this._planoAtual === 'pro') {
         // Banco confirmou: plano atualizado pelo webhook
         this._bannerExibido = false;
         this._atualizarBadgeUI();
+        this.renderCreditos();
         if (typeof auth !== 'undefined' && typeof auth.loadUser === 'function') {
           try { await auth.loadUser(); } catch (_) {}
         }

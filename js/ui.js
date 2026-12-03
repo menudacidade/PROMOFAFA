@@ -153,6 +153,11 @@ const ui = {
             window.app.state.currentScreen = screenName;
         }
 
+        // Atualiza saldo de créditos gratuitos ao abrir telas de publicação
+        if ((screenName === 'publish' || screenName === 'story-publish') && window.pagamento) {
+            window.pagamento._atualizarEstadoPlano().then(() => window.pagamento.renderCreditos()).catch(() => {});
+        }
+
         const stateObj = { screen: screenName };
         const hash = '#' + screenName;
         if (historyMode === 'replace') {

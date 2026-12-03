@@ -7913,3 +7913,14 @@ a.merchant-store-link:hover {
 .badge-pro i {
     font-size: 0.65rem;
 }
+/* ── Créditos gratuitos (F5) ─────────────────────────────── */
+.credit-pill:empty { display: none; }
+.credit-pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  margin: 0 0 12px; padding: 6px 12px; border-radius: 999px;
+  font-size: 13px; font-weight: 600;
+  background: #e8f0fe; color: #1a56db;
+}
+.credit-pill[data-state="empty"] { background: #fdecea; color: #b42318; }
+.credit-pill[data-state="pro"] { background: #fff4d6; color: #8a5a00; }
+.upgrade-nota { font-size: 12px; color: #6b7280; margin: 8px 0 12px; text-align: center; }

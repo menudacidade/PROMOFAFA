@@ -266,6 +266,8 @@ const db = {
         
         // Calcular estatísticas do perfil
         const profile = { ...data };
+        // E-mail não é mais guardado na tabela pública (privacidade): vem do Auth
+        if (!profile.email) profile.email = user.email || '';
         
         // Se for comerciante: lista de promoções ativas (vitrine no perfil) + total de curtidas
         if (profile.user_type === 'merchant') {
@@ -691,11 +693,8 @@ const db = {
                 .eq('id', existingLike.id);
             if (deleteError) throw deleteError;
 
-            // Decrementa atomicamente via stored procedure (sem race condition)
-            const { data: newCount, error: rpcError } = await supabaseClient
-                .rpc('decrement_likes', { promo_id: promoId });
-            if (rpcError) throw rpcError;
-
+            // Contador mantido por trigger no banco (trg_likes_counter)
+            const newCount = await this._readLikesCount(promoId);
             return { liked: false, likes_count: newCount ?? 0 };
         } else {
             // Adiciona like
@@ -704,13 +703,19 @@ const db = {
                 .insert({ user_id: user.id, promotion_id: promoId });
             if (insertError) throw insertError;
 
-            // Incrementa atomicamente via stored procedure (sem race condition)
-            const { data: newCount, error: rpcError } = await supabaseClient
-                .rpc('increment_likes', { promo_id: promoId });
-            if (rpcError) throw rpcError;
-
+            // Contador mantido por trigger no banco (trg_likes_counter)
+            const newCount = await this._readLikesCount(promoId);
             return { liked: true, likes_count: newCount ?? 1 };
         }
+    },
+
+    async _readLikesCount(promoId) {
+        const { data } = await supabaseClient
+            .from('promotions')
+            .select('likes_count')
+            .eq('id', promoId)
+            .maybeSingle();
+        return data ? (data.likes_count || 0) : null;
     },
 
     /**
@@ -1109,10 +1114,12 @@ const db = {
      * Envia push notification para todos via Edge Function do Supabase.
      * Não bloqueia a UI — erro é silencioso.
      */
-    async sendPushToAll(title, message, url) {
+    async sendPushToAll(kind) {
+        // A Edge Function valida o usuário (JWT) e monta título/mensagem a partir
+        // da última promoção/story dele — o cliente não envia texto livre.
         try {
             await supabaseClient.functions.invoke('notify-push', {
-                body: { title, message, url: url || '' }
+                body: { kind: kind === 'story' ? 'story' : 'promotion' }
             });
         } catch (_) {}
     },
@@ -1142,24 +1149,9 @@ const db = {
      * Para bases maiores, substitua por Edge Function com fila.
      */
     async notifyUsersAboutNewStory(authorId, authorName) {
-        // Dispara em background — o comerciante não espera o loop terminar
-        this._notifyInBackground(async () => {
-            const userIds = await this.getOtherUserIds(authorId);
-            if (!userIds.length) return;
-            const title = 'Novo story';
-            const message = `${authorName || 'Um comerciante'} publicou um story. Confira no início do feed!`;
-            const payload = { title, message, actionUrl: 'promocity://story/' + authorId, actionLabel: 'Ver story' };
-            const _appUrl = (typeof window !== 'undefined' && window.PROMOCITY_APP_URL) || '';
-            this.sendPushToAll(title, message, _appUrl).catch(() => {});
-            const CHUNK = 10;
-            for (let i = 0; i < userIds.length; i += CHUNK) {
-                const chunk = userIds.slice(i, i + CHUNK);
-                await Promise.all(chunk.map(uid => this.insertNotificationRpc(uid, payload).catch(() => {})));
-                if (i + CHUNK < userIds.length) {
-                    await new Promise(r => setTimeout(r, 150));
-                }
-            }
-        });
+        // Notificações in-app são criadas no banco (trigger trg_notify_new_story).
+        // Push: Edge Function notify-push monta o texto a partir do banco.
+        this.sendPushToAll('story').catch(() => {});
     },
 
     /**
@@ -1211,29 +1203,8 @@ const db = {
      * Executa em background — não bloqueia o retorno ao chamador.
      */
     async notifyUsersAboutNewPromotion(authorId, authorName, promotionTitle, promotionId) {
-        this._notifyInBackground(async () => {
-            const userIds = await this.getOtherUserIds(authorId);
-            if (!userIds.length) return;
-            const title = 'Nova promoção 🔥';
-            const message = `${authorName || 'Uma loja'} publicou: ${promotionTitle || 'Nova oferta'}`;
-            const payload = {
-                title,
-                message,
-                actionUrl: promotionId ? 'promocity://promo/' + promotionId : '',
-                actionLabel: promotionId ? 'Ver promoção' : ''
-            };
-            const _appBaseUrl = (typeof window !== 'undefined' && window.PROMOCITY_APP_URL) || '';
-            const promoUrl = promotionId ? `${_appBaseUrl}?promo=${promotionId}` : _appBaseUrl;
-            this.sendPushToAll(title, message, promoUrl).catch(() => {});
-            const CHUNK = 10;
-            for (let i = 0; i < userIds.length; i += CHUNK) {
-                const chunk = userIds.slice(i, i + CHUNK);
-                await Promise.all(chunk.map(uid => this.insertNotificationRpc(uid, payload).catch(() => {})));
-                if (i + CHUNK < userIds.length) {
-                    await new Promise(r => setTimeout(r, 150));
-                }
-            }
-        });
+        // Notificações in-app são criadas no banco (trigger trg_notify_new_promotion).
+        this.sendPushToAll('promotion').catch(() => {});
     },
 
     /**

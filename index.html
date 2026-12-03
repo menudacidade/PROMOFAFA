@@ -383,6 +383,7 @@
         </header>
 
         <div class="publish-container">
+            <p class="credit-pill" data-creditos="promocoes" aria-live="polite"></p>
             <form id="publish-form">
                 <div class="image-upload" id="image-upload-area">
                     <input type="file" id="promo-image" accept="image/*" hidden>
@@ -473,6 +474,7 @@
         </header>
 
         <div class="publish-container">
+            <p class="credit-pill" data-creditos="stories" aria-live="polite"></p>
             <form id="story-publish-form">
                 <!-- Upload de imagem -->
                 <div class="image-upload" id="story-image-upload-area">
@@ -1296,14 +1298,16 @@
                 </ul>
 
                 <!-- Preço -->
-                <div class="upgrade-preco-wrap">
-                    <span class="upgrade-preco">R$ 29,90</span>
+                <!-- Preço: exibido somente se configurado em app_config.plan_pro_price_brl -->
+                <div class="upgrade-preco-wrap upgrade-preco-box hidden">
+                    <span class="upgrade-preco"></span>
                     <span class="upgrade-periodo">/mês</span>
                 </div>
+                <p class="upgrade-nota">Assinatura mensal. O valor e a confirmação aparecem na página segura de pagamento (Stripe) antes de qualquer cobrança. Cancele quando quiser.</p>
 
                 <!-- Botões -->
                 <button type="button" class="btn btn-primary btn-block upgrade-btn-assinar" id="btn-assinar-pro">
-                    <i class="fas fa-crown"></i> Assinar Plano Pro — R$&nbsp;29,90/mês
+                    <i class="fas fa-crown"></i> Assinar Plano Pro
                 </button>
                 <button type="button" class="btn-city-skip" id="upgrade-modal-agora-nao">
                     Agora não

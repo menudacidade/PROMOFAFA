@@ -19,11 +19,15 @@ exports.handler = async (event) => {
   }
 
   // Verificação de assinatura (segurança obrigatória)
-  const sig = event.headers['stripe-signature'];
+  const sig = event.headers['stripe-signature'] || event.headers['Stripe-Signature'];
+  // Netlify pode entregar o corpo em base64; a assinatura é calculada sobre o corpo bruto.
+  const rawBody = event.isBase64Encoded
+    ? Buffer.from(event.body || '', 'base64').toString('utf8')
+    : (event.body || '');
   let stripeEvent;
   try {
     stripeEvent = stripe.webhooks.constructEvent(
-      event.body,
+      rawBody,
       sig,
       process.env.STRIPE_WEBHOOK_SECRET
     );
@@ -38,7 +42,8 @@ exports.handler = async (event) => {
   );
 
   const { type, data } = stripeEvent;
-  console.log('[Stripe Webhook] Evento recebido:', type);
+  console.log('[Stripe Webhook] Evento recebido:', type, stripeEvent.id);
+  let falhou = false;
 
   try {
     // ── Checkout concluído → ativa Pro ────────────────────────────────────
@@ -57,8 +62,8 @@ exports.handler = async (event) => {
           p_user_id:    userId,
           p_payment_id: subId,
         });
-        if (error) console.error('[Stripe] Erro ao ativar Pro:', error);
-        else console.log('[Stripe] ✅ Pro ativado para', userId);
+        if (error) { falhou = true; console.error('[Stripe] Erro ao ativar Pro:', error.message); }
+        else console.log('[Stripe] Pro ativado');
       }
     }
 
@@ -74,13 +79,13 @@ exports.handler = async (event) => {
             p_user_id:    userId,
             p_payment_id: sub.id,
           });
-          if (error) console.error('[Stripe] Erro ao renovar Pro:', error);
-          else console.log('[Stripe] 🔄 Pro renovado para', userId);
+          if (error) { falhou = true; console.error('[Stripe] Erro ao renovar Pro:', error.message); }
+          else console.log('[Stripe] Pro renovado');
 
-        } else if (sub.status === 'canceled' || sub.status === 'unpaid') {
+        } else if (['canceled', 'unpaid', 'incomplete_expired'].includes(sub.status)) {
           const { error } = await supabase.rpc('revogar_plano_pro', { p_user_id: userId });
-          if (error) console.error('[Stripe] Erro ao revogar Pro:', error);
-          else console.log('[Stripe] ⬇️ Pro revogado para', userId, '| status:', sub.status);
+          if (error) { falhou = true; console.error('[Stripe] Erro ao revogar Pro:', error.message); }
+          else console.log('[Stripe] Pro revogado | status:', sub.status);
         }
       }
     }
@@ -92,8 +97,8 @@ exports.handler = async (event) => {
 
       if (userId) {
         const { error } = await supabase.rpc('revogar_plano_pro', { p_user_id: userId });
-        if (error) console.error('[Stripe] Erro ao revogar Pro (deleted):', error);
-        else console.log('[Stripe] ⬇️ Pro revogado (deleted) para', userId);
+        if (error) { falhou = true; console.error('[Stripe] Erro ao revogar Pro (deleted):', error.message); }
+        else console.log('[Stripe] Pro revogado (deleted)');
       } else {
         // Fallback: busca por subscription_id salvo no banco
         const { data: row } = await supabase
@@ -103,14 +108,17 @@ exports.handler = async (event) => {
           .maybeSingle();
         if (row?.id) {
           await supabase.rpc('revogar_plano_pro', { p_user_id: row.id });
-          console.log('[Stripe] ⬇️ Pro revogado (fallback) para', row.id);
+          console.log('[Stripe] Pro revogado (fallback)');
         }
       }
     }
 
   } catch (err) {
+    falhou = true;
     console.error('[Stripe Webhook] Exceção:', err.message);
   }
 
+  // 500 faz o Stripe reenviar o evento (retentativa automática)
+  if (falhou) return { statusCode: 500, body: 'erro ao processar' };
   return { statusCode: 200, body: 'ok' };
 };
