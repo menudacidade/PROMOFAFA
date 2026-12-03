@@ -1275,73 +1275,70 @@ const ui = {
             let html;
 
             if (isMerchant) {
-                // ── COVER IMAGE (capa do perfil) ───────────────────────────────────
+                // ── LOJA (estilo vitrine): capa + identidade + painel flutuante ──
                 const coverUrl = profile.cover_url || null;
                 const safeCoverUrl = coverUrl ? safeUrl(coverUrl, '', true) : null;
+                const isPro = window.pagamento && typeof pagamento.isPerfilPro === 'function' && pagamento.isPerfilPro(profile);
+                const promoCount = Array.isArray(profile.promotions) ? profile.promotions.length : activePromotions;
+                const offersLine = promoCount > 0
+                    ? `${promoCount} ${promoCount === 1 ? 'oferta disponível' : 'ofertas disponíveis'}`
+                    : 'Nenhuma oferta ativa no momento';
+                const fullAddr = profile.business_address ? esc(profile.business_address) : '';
+                const hasStoreLink = safeStoreLink && safeStoreLink !== '#';
+                const hasWhats = safeWhatsappLink && safeWhatsappLink !== '#';
 
-                // ── HERO COMERCIAL PREMIUM ─────────────────────────────────────────
+                const facts = [];
+                if (fullAddr) facts.push(`<li class="sf-fact"><i class="fas fa-location-dot"></i><span>${fullAddr}</span></li>`);
+                if (hasStoreLink) facts.push(`<li class="sf-fact"><i class="fas fa-globe"></i><a href="${safeStoreLink}" target="_blank" rel="noopener noreferrer">${safeStoreLinkText || 'Loja virtual'}</a></li>`);
+                storeInfoItems.forEach(item => {
+                    facts.push(`<li class="sf-fact"><i class="${esc(item.icon || 'fas fa-circle-info')}"></i><span><em>${esc(item.label || '')}</em> ${esc(item.value || '')}</span></li>`);
+                });
+
                 html = `
-                    <div class="profile-header merchant-profile-hero${safeCoverUrl ? ' has-cover' : ''}">
-                        <div class="profile-cover-bg">
-                            ${safeCoverUrl ? `<img src="${safeCoverUrl}" class="profile-cover-img" alt="Foto de capa" onerror="this.style.display='none'">` : ''}
-                            <div class="profile-cover-overlay"></div>
+                    <section class="sf" aria-label="${safeName}">
+                        <div class="sf-cover${safeCoverUrl ? ' has-img' : ''}">
+                            ${safeCoverUrl ? `<img src="${safeCoverUrl}" class="sf-cover-img" alt="" onerror="this.remove()">` : ''}
+                            <div class="sf-cover-shade"></div>
+                            <div class="sf-id">
+                                <img src="${safeAvatarUrl}" alt="Logo ${safeName}" class="sf-logo profile-avatar"
+                                     onerror="this.onerror=null;this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22120%22 height=%22120%22%3E%3Crect width=%22120%22 height=%22120%22 fill=%22%23e2e8f0%22/%3E%3C/svg%3E'">
+                                <div class="sf-id-text">
+                                    <h2 class="sf-name profile-name">${safeName}${isPro ? ' <i class="fas fa-circle-check sf-verified" title="Loja verificada"></i>' : ''}</h2>
+                                    <span class="sf-chip"><i class="fas fa-store"></i> ${categoryDisplayLabel || 'Comércio local'}</span>
+                                </div>
+                            </div>
                         </div>
-                        <img src="${safeAvatarUrl}" alt="${safeName}" class="profile-avatar"
-                             onerror="this.src='data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'120\' height=\'120\' viewBox=\'0 0 120 120\'%3E%3Crect width=\'120\' height=\'120\' fill=\'%23333\'/%3E%3C/svg%3E'">
-                        <h2 class="profile-name">${safeName}</h2>
-                        <span class="profile-type">
-                            <i class="fas fa-store"></i> ${categoryDisplayLabel || 'Comerciante'}
-                        </span>
-                        ${this._storeHoursBadge(profile.business_hours)}
-                        ${storeInfoItems.length ? `
-                        <button class="merchant-info-toggle" onclick="(function(btn){var grid=btn.nextElementSibling;var open=grid.classList.toggle('merchant-business-grid--open');btn.querySelector('.merchant-info-toggle-icon').style.transform=open?'rotate(180deg)':'rotate(0deg)';btn.querySelector('.merchant-info-toggle-text').textContent=open?'Ocultar informações':'Ver informações da loja';})(this)" type="button">
-                            <i class="fas fa-info-circle"></i>
-                            <span class="merchant-info-toggle-text">Ver informações da loja</span>
-                            <i class="fas fa-chevron-down merchant-info-toggle-icon" style="transition:transform 0.25s;"></i>
-                        </button>
-                        <div class="merchant-business-grid">
-                            <div class="merchant-business-item">
-                                <span class="merchant-business-label"><i class="fas fa-bolt"></i> Promoções ativas</span>
-                                <strong class="merchant-business-value">${activePromotions}</strong>
-                            </div>
-                            ${storeInfoGridHtml}
-                        </div>` : `
-                        <div class="merchant-business-grid merchant-business-grid--open" style="margin-top:0.75rem;">
-                            <div class="merchant-business-item merchant-business-item-wide">
-                                <span class="merchant-business-label"><i class="fas fa-bolt"></i> Promoções ativas</span>
-                                <strong class="merchant-business-value">${activePromotions}</strong>
-                            </div>
-                        </div>`}
-                    </div>
 
-                    ${(shortAddr || categoryDisplayLabel || (safeStoreLink && safeStoreLink !== '#')) ? `
-                    <div class="merchant-info-bar">
-                        ${shortAddr ? `<div class="merchant-info-item"><i class="fas fa-map-marker-alt"></i><span>${shortAddr}</span></div>` : ''}
-                        ${categoryDisplayLabel ? `<div class="merchant-info-item"><i class="fas fa-tag"></i><span>${categoryDisplayLabel}</span></div>` : ''}
-                        ${safeStoreLink && safeStoreLink !== '#' ? `<div class="merchant-info-item"><i class="fas fa-globe"></i><a href="${safeStoreLink}" target="_blank" rel="noopener noreferrer" class="merchant-store-link">${safeStoreLinkText || 'Loja virtual'}</a></div>` : ''}
-                    </div>
-                    ` : ''}
+                        <div class="sf-panel">
+                            <div class="sf-row">
+                                <span class="sf-row-icon sf-row-icon--blue"><i class="fas fa-tag"></i></span>
+                                <div class="sf-row-text">
+                                    <strong>Promoções ativas</strong>
+                                    <span>${offersLine}</span>
+                                </div>
+                                <button type="button" class="sf-pill" onclick="ui.storeScrollTo('promos')">Ver ofertas <i class="fas fa-chevron-right"></i></button>
+                            </div>
+                            ${isOwner ? `
+                            <div class="sf-row sf-row--actions">
+                                <button type="button" class="sf-action" onclick="app.navigateToPublish()"><i class="fas fa-plus"></i> Nova promoção</button>
+                                <button type="button" class="sf-action" onclick="app.openMerchantOrders()"><i class="fas fa-receipt"></i> Pedidos</button>
+                            </div>` : (hasWhats ? `
+                            <a class="sf-row sf-row--link" href="${safeWhatsappLink}" target="_blank" rel="noopener noreferrer">
+                                <span class="sf-row-icon sf-row-icon--green"><i class="fab fa-whatsapp"></i></span>
+                                <div class="sf-row-text">
+                                    <strong>Falar no WhatsApp</strong>
+                                    <span>Tire dúvidas ou faça seu pedido</span>
+                                </div>
+                                <i class="fas fa-chevron-right sf-row-chevron"></i>
+                            </a>` : '')}
+                        </div>
 
-                    <div class="merchant-action-row">
-                        ${isOwner ? `
-                            <button type="button" class="merchant-action-btn merchant-btn-publish" onclick="app.navigateToPublish()">
-                                <i class="fas fa-plus-circle"></i> Nova promoção
-                            </button>
-                            <button type="button" class="merchant-action-btn merchant-btn-orders" onclick="app.openMerchantOrders()">
-                                <i class="fas fa-shopping-bag"></i> Pedidos
-                            </button>
-                        ` : `
-                            <button type="button" class="merchant-action-btn merchant-btn-delivery"
-                                onclick="(function(){var c=document.getElementById('profile-content');if(c){var p=c.querySelector('.store-block-promos');if(p)p.scrollIntoView({behavior:'smooth'});}})()">
-                                <i class="fas fa-motorcycle"></i> Pedido com entrega
-                            </button>
-                            ${safeWhatsappLink && safeWhatsappLink !== '#' ? `
-                            <a href="${safeWhatsappLink}" target="_blank" rel="noopener noreferrer"
-                               class="merchant-action-btn merchant-btn-whatsapp">
-                                <i class="fab fa-whatsapp"></i> WhatsApp
-                            </a>` : ''}
-                        `}
-                    </div>
+                        ${(profile.business_hours || facts.length) ? `
+                        <div class="sf-info">
+                            ${this._storeHoursBadge(profile.business_hours)}
+                            ${facts.length ? `<ul class="sf-facts">${facts.join('')}</ul>` : ''}
+                        </div>` : ''}
+                    </section>
                 `;
             } else {
                 // ── PERFIL CONSUMIDOR (estrutura original inalterada) ───────────────
@@ -2358,44 +2355,57 @@ const ui = {
         const ownerView = options.ownerView === true;
         const promos = profile.promotions || [];
         const highlights = profile.store_highlights || [];
-        const ph = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Crect width='200' height='200' fill='%23e5e7eb'/%3E%3C/svg%3E";
-
-        const promoTitle = ownerView ? 'Suas promoções na vitrine' : 'Promoções no feed';
-        const promoSub = ownerView
-            ? '<p class="store-section-sub">As mesmas do feed — ao expirar lá, somem daqui.</p>'
-            : '<p class="store-section-sub">Ofertas com validade no feed.</p>';
+        const ph = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Crect width='200' height='200' fill='%23eef2f7'/%3E%3C/svg%3E";
 
         const promoInner = promos.length > 0
             ? promos.map(p => this._createPromoRailCard(p, ph, ownerView)).join('')
-            : `<div class="store-rail-empty"><i class="fas fa-tag"></i>${ownerView ? ' Nenhuma promoção ativa.' : ' Nenhuma promoção ativa no momento.'}</div>`;
+            : `<div class="store-rail-empty">${ownerView ? 'Nenhuma promoção ativa. Publique a primeira.' : 'Nenhuma oferta ativa no momento.'}</div>`;
 
         const highlightsBlock = this._buildHighlightsSection(highlights, ph, ownerView);
+        const total = promos.length + highlights.length;
+
+        const toolbar = total > 0 ? `
+            <div class="sf-toolbar">
+                <label class="sf-search">
+                    <i class="fas fa-magnifying-glass" aria-hidden="true"></i>
+                    <input type="search" placeholder="Buscar produtos" aria-label="Buscar produtos nesta loja" oninput="ui.storeFilter(this.value)">
+                </label>
+                <div class="sf-tabs" role="tablist">
+                    <button type="button" class="sf-tab is-active" data-tab="all" onclick="ui.storeTab('all')">Todos <span>${total}</span></button>
+                    <button type="button" class="sf-tab" data-tab="promos" onclick="ui.storeTab('promos')">Ofertas <span>${promos.length}</span></button>
+                    <button type="button" class="sf-tab" data-tab="highlights" onclick="ui.storeTab('highlights')">Destaques <span>${highlights.length}</span></button>
+                </div>
+            </div>` : '';
 
         const wrapClass = ownerView ? 'store-storefront store-storefront-owner' : 'store-storefront store-storefront-with-cart';
         let out = `
             <div class="${wrapClass}">
-                <div class="store-block store-block-promos">
-                    <p class="store-section-title"><i class="fas fa-bolt"></i> ${promoTitle}</p>
-                    ${promoSub}
+                ${toolbar}
+                <div class="store-block store-block-promos" data-sf-section="promos">
+                    <div class="sf-section-head">
+                        <h3 class="sf-section-title">${ownerView ? 'Suas ofertas' : 'Ofertas'}</h3>
+                        <span class="sf-section-note">${ownerView ? 'As mesmas do feed; somem ao expirar.' : 'Por tempo limitado'}</span>
+                    </div>
                     <div class="store-rail-scroll">
                         <div class="store-rail-track">${promoInner}</div>
                     </div>
                 </div>
                 ${highlightsBlock}
+                <p class="sf-noresults hidden">Nenhum produto encontrado.</p>
             </div>
         `;
         if (ownerView) return out;
         return out + `
             <button type="button" class="cart-fab hidden" id="store-cart-fab" onclick="ui._openCart()" aria-label="Ver carrinho">
-                <i class="fas fa-shopping-cart" style="font-size:1.25rem"></i>
+                <i class="fas fa-cart-shopping"></i>
                 <span class="cart-fab-count" id="store-cart-count">0</span>
             </button>
             <div class="cart-modal hidden" id="store-cart-modal">
                 <div class="cart-overlay" onclick="ui._closeCart()"></div>
                 <div class="cart-drawer">
                     <div class="cart-drawer-header">
-                        <h3><i class="fas fa-shopping-cart"></i> Carrinho</h3>
-                        <button type="button" onclick="ui._closeCart()"><i class="fas fa-times"></i></button>
+                        <h3>Seu pedido</h3>
+                        <button type="button" onclick="ui._closeCart()" aria-label="Fechar"><i class="fas fa-times"></i></button>
                     </div>
                     <div class="cart-items-list" id="store-cart-items"></div>
                     <div class="cart-footer">
@@ -2412,28 +2422,50 @@ const ui = {
         `;
     },
 
+    storeScrollTo(section) {
+        const el = document.querySelector(`#profile-content [data-sf-section="${section === 'highlights' ? 'highlights' : 'promos'}"]`);
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    },
+
+    storeTab(tab) {
+        const root = document.getElementById('profile-content');
+        if (!root) return;
+        root.querySelectorAll('.sf-tab').forEach(b => b.classList.toggle('is-active', b.dataset.tab === tab));
+        root.querySelectorAll('[data-sf-section]').forEach(sec => {
+            sec.classList.toggle('hidden', tab !== 'all' && sec.dataset.sfSection !== tab);
+        });
+    },
+
+    storeFilter(q) {
+        const root = document.getElementById('profile-content');
+        if (!root) return;
+        const term = String(q || '').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+        let shown = 0;
+        root.querySelectorAll('.store-storefront .rail-card').forEach(card => {
+            const t = (card.querySelector('.rail-card-title')?.textContent || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+            const ok = !term || t.includes(term);
+            card.classList.toggle('hidden', !ok);
+            if (ok) shown++;
+        });
+        root.querySelector('.sf-noresults')?.classList.toggle('hidden', shown > 0 || !term);
+    },
+
     _buildHighlightsSection(highlights, ph, ownerView) {
-        const sub = ownerView
-            ? '<p class="store-section-sub">Ficam no perfil sem prazo de validade — edite ou exclua pelo card.</p>'
-            : '<p class="store-section-sub">Seleção fixa da loja.</p>';
         const addBtn = ownerView
-            ? `<button type="button" class="btn btn-secondary store-highlight-add-btn" onclick="app.openHighlightEditor(null)"><i class="fas fa-plus"></i> Adicionar destaque</button>`
+            ? `<button type="button" class="sf-link-btn store-highlight-add-btn" onclick="app.openHighlightEditor(null)"><i class="fas fa-plus"></i> Adicionar</button>`
             : '';
 
         const inner = highlights.length > 0
             ? highlights.map(h => this._createHighlightRailCard(h, ph, ownerView)).join('')
-            : `<div class="store-rail-empty"><i class="fas fa-star"></i>${ownerView ? ' Nenhum destaque. Toque em "Adicionar destaque".' : ' Nenhum destaque cadastrado.'}</div>`;
+            : `<div class="store-rail-empty">${ownerView ? 'Nenhum destaque. Toque em "Adicionar".' : 'Nenhum produto em destaque.'}</div>`;
 
         return `
-            <div class="store-block store-block-highlights">
-                <div class="store-block-highlights-head">
-                    <p class="store-section-title store-section-title-inline"><i class="fas fa-star"></i> Destaques da loja</p>
-                    ${addBtn}
+            <div class="store-block store-block-highlights" data-sf-section="highlights">
+                <div class="sf-section-head store-block-highlights-head">
+                    <h3 class="sf-section-title">Destaques da loja</h3>
+                    ${addBtn || `<span class="sf-section-note">Seleção da loja</span>`}
                 </div>
-                ${sub}
-                <div class="store-rail-scroll">
-                    <div class="store-rail-track">${inner}</div>
-                </div>
+                <div class="sf-grid">${inner}</div>
             </div>
         `;
     },
@@ -2444,17 +2476,15 @@ const ui = {
         const cartKey = this._registerCartItem('highlight:' + h.id, { title: h.title || '', price: priceNum, image: h.image_url || '' });
         const ownerBar = ownerView
             ? `<div class="highlight-owner-actions">
-                    <button type="button" class="highlight-icon-btn" onclick="app.openHighlightEditor(${_js(h.id)})" title="Editar"><i class="fas fa-pen"></i></button>
-                    <button type="button" class="highlight-icon-btn highlight-icon-btn-danger" onclick="app.deleteStoreHighlight(${_js(h.id)})" title="Excluir"><i class="fas fa-trash"></i></button>
+                    <button type="button" class="highlight-icon-btn" onclick="app.openHighlightEditor(${_js(h.id)})" title="Editar" aria-label="Editar"><i class="fas fa-pen"></i></button>
+                    <button type="button" class="highlight-icon-btn highlight-icon-btn-danger" onclick="app.deleteStoreHighlight(${_js(h.id)})" title="Excluir" aria-label="Excluir"><i class="fas fa-trash"></i></button>
                </div>`
             : '';
-        const actionBtn = ownerView
-            ? ''
-            : (priceNum > 0
-                ? `<button type="button" class="rail-card-btn" onclick="ui._addToCartKey(${_js(cartKey)})"><i class="fas fa-plus"></i> Adicionar</button>`
-                : `<span class="rail-card-btn rail-card-btn-muted">Sob consulta</span>`);
+        const actionBtn = (!ownerView && priceNum > 0)
+            ? `<button type="button" class="sf-add rail-card-btn" onclick="ui._addToCartKey(${_js(cartKey)})" aria-label="Adicionar ${_e(h.title || '')} ao carrinho"><i class="fas fa-plus"></i></button>`
+            : '';
         return `
-            <article class="rail-card highlight-rail-card" data-highlight-id="${_e(h.id)}">
+            <article class="rail-card highlight-rail-card sf-card" data-highlight-id="${_e(h.id)}">
                 ${ownerBar}
                 <div class="rail-card-img-wrap">
                     <img src="${_u(h.image_url) || ph}" alt="${_e(h.title || '')}" loading="lazy" onerror="this.src='${ph}'">
@@ -2462,7 +2492,7 @@ const ui = {
                 <div class="rail-card-body">
                     <h4 class="rail-card-title">${_e(h.title || '')}</h4>
                     ${h.description ? `<p class="rail-card-desc">${_e(h.description)}</p>` : ''}
-                    <div class="rail-card-prices"><span class="rail-card-price">${_e(priceLabel)}</span></div>
+                    <div class="rail-card-prices"><span class="rail-card-price${priceNum > 0 ? '' : ' is-muted'}">${_e(priceLabel)}</span></div>
                 </div>
                 ${actionBtn}
             </article>
@@ -2472,14 +2502,17 @@ const ui = {
     _createPromoRailCard(promo, ph, ownerView = false) {
         const price = utils.formatCurrency(promo.new_price);
         const oldPrice = promo.old_price ? utils.formatCurrency(promo.old_price) : null;
+        const off = promo.old_price && promo.new_price && Number(promo.old_price) > Number(promo.new_price)
+            ? Math.round((1 - Number(promo.new_price) / Number(promo.old_price)) * 100) : 0;
         const cartKey = this._registerCartItem('promotion:' + promo.id, { title: promo.title || '', price: parseFloat(promo.new_price) || 0, image: promo.image_url || '' });
         const actionBtn = ownerView
-            ? `<button type="button" class="rail-card-btn rail-card-btn-owner" onclick="app.editPromo(${_js(promo.id)})"><i class="fas fa-pen"></i> Editar</button>`
-            : `<button type="button" class="rail-card-btn" onclick="ui._addToCartKey(${_js(cartKey)})"><i class="fas fa-plus"></i> Adicionar</button>`;
+            ? `<button type="button" class="sf-add sf-add--edit rail-card-btn rail-card-btn-owner" onclick="app.editPromo(${_js(promo.id)})" aria-label="Editar promoção"><i class="fas fa-pen"></i></button>`
+            : `<button type="button" class="sf-add rail-card-btn" onclick="ui._addToCartKey(${_js(cartKey)})" aria-label="Adicionar ${_e(promo.title || '')} ao carrinho"><i class="fas fa-plus"></i></button>`;
         return `
-            <article class="rail-card promo-rail-card" data-id="${_e(promo.id)}">
+            <article class="rail-card promo-rail-card sf-card" data-id="${_e(promo.id)}">
                 <div class="rail-card-img-wrap">
                     <img src="${_u(promo.image_url) || ph}" alt="${_e(promo.title || '')}" loading="lazy" onerror="this.src='${ph}'">
+                    ${off > 0 ? `<span class="sf-off">-${off}%</span>` : ''}
                     ${promo.is_hot ? '<span class="product-badge-hot">HOT</span>' : ''}
                 </div>
                 <div class="rail-card-body">
