@@ -302,6 +302,7 @@ const db = {
             } catch (_) {
                 profile.store_highlights = [];
             }
+            profile.store_categories = await this.getStoreCategories(user.id);
         }
         
         return { ...user, profile };
@@ -1584,7 +1585,7 @@ const db = {
         if (available) {
             const { data, error } = await supabaseClient
                 .from(this._highlightsTable())
-                .select('id, title, description, image_url, price, created_at, updated_at')
+                .select('id, title, description, image_url, price, category_id, created_at, updated_at')
                 .eq('merchant_user_id', merchantId)
                 .order('created_at', { ascending: false });
             if (!error && Array.isArray(data) && data.length > 0) {
@@ -1666,6 +1667,7 @@ const db = {
             description: x.description || null,
             image_url: x.image_url || null,
             price: x.price ?? null,
+            category_id: x.category_id || null,
             created_at: x.created_at || new Date().toISOString(),
             updated_at: x.updated_at || new Date().toISOString()
         }));
@@ -1707,6 +1709,7 @@ const db = {
             description: row.description != null ? row.description : null,
             image_url: row.image_url || null,
             price: row.price != null ? row.price : null,
+            category_id: row.category_id || null,
             created_at: now,
             updated_at: now
         };
@@ -1721,6 +1724,7 @@ const db = {
                 description: item.description,
                 image_url: item.image_url,
                 price: item.price,
+                category_id: item.category_id,
                 created_at: item.created_at,
                 updated_at: item.updated_at
             };
@@ -1730,7 +1734,7 @@ const db = {
         const { data, error } = await supabaseClient
             .from(this._highlightsTable())
             .insert([item])
-            .select('id, title, description, image_url, price, created_at, updated_at')
+            .select('id, title, description, image_url, price, category_id, created_at, updated_at')
             .single();
         if (error) throw error;
         return data;
@@ -1745,6 +1749,7 @@ const db = {
             description: updates.description != null ? updates.description : null,
             image_url: updates.image_url || null,
             price: updates.price != null ? updates.price : null,
+            category_id: updates.category_id || null,
             updated_at: now
         };
         if (!(await this._isMerchantHighlightsAvailable())) {
@@ -1761,7 +1766,7 @@ const db = {
             .update(payload)
             .eq('id', id)
             .eq('merchant_user_id', user.id)
-            .select('id, title, description, image_url, price, created_at, updated_at')
+            .select('id, title, description, image_url, price, category_id, created_at, updated_at')
             .maybeSingle();
         if (error) throw error;
         if (!data) throw new Error('Destaque não encontrado');
@@ -1783,6 +1788,77 @@ const db = {
             .eq('id', id)
             .eq('merchant_user_id', user.id);
         if (error) throw error;
+    },
+
+    // ==================== CATEGORIAS DA LOJA (tabela store_categories) ====================
+
+    async getStoreCategories(merchantId) {
+        if (!merchantId) return [];
+        try {
+            const { data, error } = await supabaseClient
+                .from('store_categories')
+                .select('id, name, image_url, position, created_at')
+                .eq('merchant_user_id', merchantId)
+                .order('position', { ascending: true })
+                .order('created_at', { ascending: true });
+            if (error) throw error;
+            return data || [];
+        } catch (e) {
+            console.warn('[categorias] leitura:', e?.message || e);
+            return [];
+        }
+    },
+
+    async _ownerId() {
+        const { data: { user } } = await supabaseClient.auth.getUser();
+        if (!user) throw new Error('Usuário não autenticado');
+        return user.id;
+    },
+
+    async createStoreCategory({ name, image_url, position }) {
+        const uid = await this._ownerId();
+        const { data, error } = await supabaseClient
+            .from('store_categories')
+            .insert([{ merchant_user_id: uid, name: String(name || '').trim(), image_url: image_url || null, position: position ?? 0 }])
+            .select('id, name, image_url, position, created_at')
+            .single();
+        if (error) throw this._categoryError(error);
+        return data;
+    },
+
+    async updateStoreCategory(id, { name, image_url, position }) {
+        const uid = await this._ownerId();
+        const payload = {};
+        if (name !== undefined) payload.name = String(name || '').trim();
+        if (image_url !== undefined) payload.image_url = image_url || null;
+        if (position !== undefined) payload.position = position;
+        const { data, error } = await supabaseClient
+            .from('store_categories')
+            .update(payload)
+            .eq('id', id)
+            .eq('merchant_user_id', uid)
+            .select('id, name, image_url, position, created_at')
+            .maybeSingle();
+        if (error) throw this._categoryError(error);
+        if (!data) throw new Error('Categoria não encontrada');
+        return data;
+    },
+
+    async deleteStoreCategory(id) {
+        const uid = await this._ownerId();
+        const { error } = await supabaseClient
+            .from('store_categories')
+            .delete()
+            .eq('id', id)
+            .eq('merchant_user_id', uid);
+        if (error) throw this._categoryError(error);
+    },
+
+    _categoryError(error) {
+        const msg = String(error?.message || error || '');
+        if (/duplicate|unique|23505/i.test(msg + (error?.code || ''))) return new Error('Já existe uma categoria com esse nome');
+        if (/Limite de 30/i.test(msg)) return new Error('Limite de 30 categorias por loja atingido');
+        return error instanceof Error ? error : new Error(msg || 'Erro na categoria');
     },
 
     // ==================== ESTADO DO USUÁRIO NAS PROMOÇÕES ====================

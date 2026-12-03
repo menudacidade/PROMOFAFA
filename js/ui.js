@@ -2360,7 +2360,10 @@ const ui = {
             ? promos.map(p => this._createPromoRailCard(p, ph, ownerView)).join('')
             : `<div class="store-rail-empty">${ownerView ? 'Nenhuma promoção ativa. Publique a primeira.' : 'Nenhuma oferta ativa no momento.'}</div>`;
 
-        const highlightsBlock = this._buildHighlightsSection(highlights, ph, ownerView);
+        const cats = profile.store_categories || [];
+        this._sfState = { cat: 'all', q: '', tab: 'all' };
+        const highlightsBlock = this._buildHighlightsSection(highlights, ph, ownerView, cats);
+        const catsRail = this._buildStoreCatsRail(cats, highlights, ownerView);
         const total = promos.length + highlights.length;
 
         const toolbar = total > 0 ? `
@@ -2372,7 +2375,7 @@ const ui = {
                 <div class="sf-tabs" role="tablist">
                     <button type="button" class="sf-tab is-active" data-tab="all" onclick="ui.storeTab('all')">Todos <span>${total}</span></button>
                     <button type="button" class="sf-tab" data-tab="promos" onclick="ui.storeTab('promos')">Ofertas <span>${promos.length}</span></button>
-                    <button type="button" class="sf-tab" data-tab="highlights" onclick="ui.storeTab('highlights')">Destaques <span>${highlights.length}</span></button>
+                    <button type="button" class="sf-tab" data-tab="highlights" onclick="ui.storeTab('highlights')">Produtos <span>${highlights.length}</span></button>
                 </div>
             </div>` : '';
 
@@ -2380,6 +2383,7 @@ const ui = {
         let out = `
             <div class="${wrapClass}">
                 ${toolbar}
+                ${catsRail}
                 <div class="store-block store-block-promos" data-sf-section="promos">
                     <div class="sf-section-head">
                         <h3 class="sf-section-title">${ownerView ? 'Suas ofertas' : 'Ofertas'}</h3>
@@ -2434,44 +2438,127 @@ const ui = {
     },
 
     storeTab(tab) {
-        const root = document.getElementById('profile-content');
-        if (!root) return;
-        root.querySelectorAll('.sf-tab').forEach(b => b.classList.toggle('is-active', b.dataset.tab === tab));
-        root.querySelectorAll('[data-sf-section]').forEach(sec => {
-            sec.classList.toggle('hidden', tab !== 'all' && sec.dataset.sfSection !== tab);
-        });
+        this._sfState = Object.assign({ cat: 'all', q: '', tab: 'all' }, this._sfState, { tab, cat: 'all' });
+        this._sfApply();
+    },
+
+    storeCat(catId) {
+        this._sfState = Object.assign({ cat: 'all', q: '', tab: 'all' }, this._sfState, { cat: catId || 'all', tab: 'all' });
+        this._sfApply();
+        if (catId && catId !== 'all') {
+            document.querySelector('#profile-content [data-sf-section="highlights"]')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
     },
 
     storeFilter(q) {
+        this._sfState = Object.assign({ cat: 'all', q: '', tab: 'all' }, this._sfState, { q: q || '' });
+        this._sfApply();
+    },
+
+    _sfApply() {
         const root = document.getElementById('profile-content');
         if (!root) return;
-        const term = String(q || '').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+        const st = this._sfState || { cat: 'all', q: '', tab: 'all' };
+        const norm = (v) => String(v || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        const term = norm(st.q).trim();
+        const byCat = st.cat && st.cat !== 'all';
+
+        root.querySelectorAll('.sf-tab').forEach(b => b.classList.toggle('is-active', !byCat && b.dataset.tab === st.tab));
+        root.querySelectorAll('.sf-cat').forEach(b => {
+            const on = (b.dataset.cat || 'all') === (byCat ? st.cat : 'all');
+            b.classList.toggle('is-active', on);
+            b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+
         let shown = 0;
         root.querySelectorAll('.store-storefront .rail-card').forEach(card => {
-            const t = (card.querySelector('.rail-card-title')?.textContent || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
-            const ok = !term || t.includes(term);
+            const isPromo = card.classList.contains('promo-rail-card');
+            let ok = !term || norm(card.querySelector('.rail-card-title')?.textContent).includes(term);
+            if (ok && byCat) ok = !isPromo && String(card.dataset.cat || '') === String(st.cat);
             card.classList.toggle('hidden', !ok);
             if (ok) shown++;
         });
-        root.querySelector('.sf-noresults')?.classList.toggle('hidden', shown > 0 || !term);
+        root.querySelectorAll('.sf-group').forEach(g => {
+            const any = g.querySelector('.rail-card:not(.hidden)');
+            g.classList.toggle('hidden', !any && (term || byCat));
+        });
+        root.querySelectorAll('[data-sf-section]').forEach(sec => {
+            let hide = st.tab !== 'all' && sec.dataset.sfSection !== st.tab;
+            if (byCat && sec.dataset.sfSection === 'promos') hide = true;
+            sec.classList.toggle('hidden', hide);
+        });
+        const nr = root.querySelector('.sf-noresults');
+        if (nr) nr.classList.toggle('hidden', shown > 0 || !(term || byCat));
     },
 
-    _buildHighlightsSection(highlights, ph, ownerView) {
+    _buildStoreCatsRail(cats, highlights, ownerView) {
+        if (!cats.length) {
+            if (!ownerView) return '';
+            return `
+                <div class="sf-cats-cta">
+                    <span class="sf-cats-cta-ico"><i class="fas fa-layer-group"></i></span>
+                    <div><strong>Organize sua loja em categorias</strong><span>Bebidas, Lanches, Hortifruti… com imagem própria.</span></div>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="storeCats.openForm(null)">Criar</button>
+                </div>`;
+        }
+        const count = (id) => highlights.filter(h => String(h.category_id || '') === String(id)).length;
+        const items = cats.map(c => `
+            <button type="button" class="sf-cat" data-cat="${_e(c.id)}" aria-pressed="false" onclick="ui.storeCat(${_js(c.id)})">
+                ${storeCats.thumb(c)}
+                <span class="sf-cat-name">${_e(c.name)}</span>
+                <span class="sf-cat-count">${count(c.id)}</span>
+            </button>`).join('');
+        const manage = ownerView
+            ? `<button type="button" class="sf-link-btn" onclick="storeCats.openManager()"><i class="fas fa-sliders"></i> Gerenciar</button>`
+            : `<span class="sf-section-note">${cats.length} ${cats.length === 1 ? 'categoria' : 'categorias'}</span>`;
+        return `
+            <div class="sf-cats-block">
+                <div class="sf-section-head">
+                    <h3 class="sf-section-title">Categorias</h3>
+                    ${manage}
+                </div>
+                <div class="sf-cats" role="group" aria-label="Categorias da loja">
+                    <button type="button" class="sf-cat is-active" data-cat="all" aria-pressed="true" onclick="ui.storeCat('all')">
+                        <span class="scat-thumb scat-thumb--md is-all"><i class="fas fa-border-all"></i></span>
+                        <span class="sf-cat-name">Tudo</span>
+                        <span class="sf-cat-count">${highlights.length}</span>
+                    </button>
+                    ${items}
+                </div>
+            </div>`;
+    },
+
+    _buildHighlightsSection(highlights, ph, ownerView, cats = []) {
         const addBtn = ownerView
             ? `<button type="button" class="sf-link-btn store-highlight-add-btn" onclick="app.openHighlightEditor(null)"><i class="fas fa-plus"></i> Adicionar</button>`
             : '';
-
-        const inner = highlights.length > 0
-            ? highlights.map(h => this._createHighlightRailCard(h, ph, ownerView)).join('')
-            : `<div class="store-rail-empty">${ownerView ? 'Nenhum destaque. Toque em "Adicionar".' : 'Nenhum produto em destaque.'}</div>`;
-
+        const card = (h) => this._createHighlightRailCard(h, ph, ownerView);
+        let inner;
+        if (!highlights.length) {
+            inner = `<div class="sf-grid"><div class="store-rail-empty">${ownerView ? 'Nenhum produto. Toque em "Adicionar".' : 'Nenhum produto cadastrado.'}</div></div>`;
+        } else if (!cats.length) {
+            inner = `<div class="sf-grid">${highlights.map(card).join('')}</div>`;
+        } else {
+            const ids = new Set(cats.map(c => String(c.id)));
+            const groups = cats.map(c => ({ c, items: highlights.filter(h => String(h.category_id || '') === String(c.id)) }));
+            const rest = highlights.filter(h => !h.category_id || !ids.has(String(h.category_id)));
+            if (rest.length) groups.push({ c: { id: '', name: 'Outros' }, items: rest });
+            inner = groups.filter(g => g.items.length || ownerView).map(g => `
+                <div class="sf-group" data-cat="${_e(g.c.id)}">
+                    <div class="sf-group-head">
+                        <h4>${_e(g.c.name)}</h4>
+                        ${ownerView && g.c.id ? `<button type="button" class="sf-group-add" onclick="app._nextProductCategory=${_js(g.c.id)};app.openHighlightEditor(null)" aria-label="Adicionar produto em ${_e(g.c.name)}"><i class="fas fa-plus"></i></button>` : `<span>${g.items.length}</span>`}
+                    </div>
+                    <div class="sf-grid">${g.items.length ? g.items.map(card).join('') : '<div class="store-rail-empty">Nenhum produto nesta categoria.</div>'}</div>
+                </div>`).join('');
+        }
         return `
             <div class="store-block store-block-highlights" data-sf-section="highlights">
                 <div class="sf-section-head store-block-highlights-head">
-                    <h3 class="sf-section-title">Destaques da loja</h3>
-                    ${addBtn || `<span class="sf-section-note">Seleção da loja</span>`}
+                    <h3 class="sf-section-title">Produtos</h3>
+                    ${addBtn || `<span class="sf-section-note">Cardápio da loja</span>`}
                 </div>
-                <div class="sf-grid">${inner}</div>
+                ${inner}
             </div>
         `;
     },
@@ -2490,7 +2577,7 @@ const ui = {
             ? `<button type="button" class="sf-add rail-card-btn" onclick="ui._addToCartKey(${_js(cartKey)})" aria-label="Adicionar ${_e(h.title || '')} ao carrinho"><i class="fas fa-plus"></i></button>`
             : '';
         return `
-            <article class="rail-card highlight-rail-card sf-card" data-highlight-id="${_e(h.id)}">
+            <article class="rail-card highlight-rail-card sf-card" data-highlight-id="${_e(h.id)}" data-cat="${_e(h.category_id || '')}">
                 ${ownerBar}
                 <div class="rail-card-img-wrap">
                     <img src="${_u(h.image_url) || ph}" alt="${_e(h.title || '')}" loading="lazy" onerror="this.src='${ph}'">

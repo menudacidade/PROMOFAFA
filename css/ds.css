@@ -884,3 +884,105 @@ body:has(#event-detail-screen:not(.hidden)) .publish-fab { display: none !import
 .admin-kpi strong { color: var(--ds-ink); font-size: 1.4rem; font-weight: 800; }
 .admin-moto { background: var(--ds-surface); border: 1px solid var(--ds-line); border-radius: var(--ds-r-md); }
 .events-subtitle { font-size: var(--ds-fs-lg); font-weight: 700; color: var(--ds-ink); letter-spacing: -0.015em; margin: 20px 0 10px; }
+
+/* =====================================================================
+   CATEGORIAS DA LOJA
+   ===================================================================== */
+.scat-thumb {
+    position: relative; display: inline-flex; align-items: center; justify-content: center;
+    flex: none; border-radius: 50%; overflow: hidden;
+    background: var(--ds-blue-50); color: var(--ds-blue-600);
+    border: 1px solid var(--ds-line);
+}
+.scat-thumb b { font-weight: 700; font-size: 1.05em; }
+.scat-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #fff; }
+.scat-thumb--sm { width: 32px; height: 32px; font-size: 13px; }
+.scat-thumb--md { width: 60px; height: 60px; font-size: 20px; }
+.scat-thumb--lg { width: 88px; height: 88px; font-size: 30px; }
+.scat-thumb.is-all { background: var(--ds-ink); color: #fff; border-color: var(--ds-ink); font-size: 18px; }
+
+.sf-cats-block { margin: 6px 0 4px; }
+.sf-cats {
+    display: flex; gap: 6px; overflow-x: auto; scroll-snap-type: x proximity;
+    margin: 0; padding: 2px 0 8px;
+    scrollbar-width: none;
+}
+.sf-cats::-webkit-scrollbar { display: none; }
+.sf-cat {
+    flex: none; width: 76px; scroll-snap-align: start;
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    background: none; border: 0; padding: 4px 2px; cursor: pointer; color: var(--ds-text);
+    -webkit-tap-highlight-color: transparent;
+}
+.sf-cat .scat-thumb { transition: box-shadow .15s ease, transform .15s ease; }
+.sf-cat:active .scat-thumb { transform: scale(.96); }
+.sf-cat.is-active .scat-thumb { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--ds-blue-500); }
+.sf-cat-name {
+    font-size: 12px; font-weight: 600; line-height: 1.25; text-align: center;
+    max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.sf-cat.is-active .sf-cat-name { color: var(--ds-blue-600); }
+.sf-cat-count { font-size: 11px; color: var(--ds-text-3); margin-top: -4px; }
+
+.sf-cats-cta {
+    display: flex; align-items: center; gap: 12px; margin: 8px 0 4px; padding: 12px 14px;
+    background: #fff; border: 1px dashed #c7d4ea; border-radius: var(--ds-r-lg);
+}
+.sf-cats-cta-ico {
+    width: 40px; height: 40px; border-radius: 50%; flex: none;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: var(--ds-blue-50); color: var(--ds-blue-600);
+}
+.sf-cats-cta div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.sf-cats-cta strong { font-size: 14px; color: var(--ds-ink); }
+.sf-cats-cta span { font-size: 12.5px; color: var(--ds-text-3); }
+
+.sf-group { margin-bottom: 18px; }
+.sf-group-head { display: flex; align-items: center; justify-content: space-between; margin: 4px 0 10px; }
+.sf-group-head h4 { margin: 0; font-size: 15px; font-weight: 700; color: var(--ds-ink); letter-spacing: -0.01em; }
+.sf-group-head > span { font-size: 12px; color: var(--ds-text-3); }
+.sf-group-add {
+    width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--ds-line);
+    background: #fff; color: var(--ds-blue-600); display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+}
+
+/* Formulário de produto */
+.scat-select-row { display: flex; gap: 8px; align-items: stretch; }
+.scat-select-row select { flex: 1; min-width: 0; }
+.form-group .scat-new-btn { flex: none; width: auto; padding: 0 14px; white-space: nowrap; }
+.scat-manage-link {
+    margin-top: 8px; background: none; border: 0; padding: 4px 0; cursor: pointer;
+    color: var(--ds-blue-600); font-size: 13px; font-weight: 600;
+}
+.scat-manage-link i { margin-right: 4px; }
+.form-hint { display: block; margin-top: 6px; font-size: 12.5px; color: var(--ds-text-3); }
+
+/* Gerenciador (bottom sheet) */
+.scat-modal { display: flex; align-items: flex-end; justify-content: center; position: fixed; inset: 0; z-index: 3000; }
+.scat-sheet {
+    width: 100%; max-width: 520px; max-height: 88vh; display: flex; flex-direction: column;
+    background: #fff; border-radius: 20px 20px 0 0 !important; padding: 16px 16px calc(16px + env(safe-area-inset-bottom)) !important;
+    overflow: hidden;
+}
+@media (min-width: 600px) { .scat-modal { align-items: center; } .scat-sheet { border-radius: 20px !important; } }
+.scat-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.scat-head h3 { margin: 0; font-size: 18px; }
+.scat-sub { font-size: 12.5px; color: var(--ds-text-3); }
+.scat-list { list-style: none; margin: 0 -16px; padding: 0 16px; overflow-y: auto; flex: 1; }
+.scat-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--ds-line-2); }
+.scat-row .scat-thumb { width: 44px; height: 44px; font-size: 16px; }
+.scat-row-name { flex: 1; min-width: 0; font-weight: 600; color: var(--ds-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.scat-row-actions { display: flex; gap: 2px; }
+.scat-row-actions .icon-btn { width: 34px; height: 34px; color: var(--ds-text-2); }
+.scat-row-actions .icon-btn[disabled] { opacity: .3; }
+.scat-row-actions .scat-del { color: var(--ds-red); }
+.scat-empty { text-align: center; padding: 28px 8px; color: var(--ds-text-3); }
+.scat-empty i { font-size: 28px; color: var(--ds-blue-500); }
+.scat-empty p { margin: 10px 0 4px; font-weight: 700; color: var(--ds-ink); }
+.scat-empty span { font-size: 13px; }
+.scat-foot { padding-top: 12px; }
+.scat-img-pick { display: flex; align-items: center; gap: 16px; margin: 4px 0 16px; }
+.scat-img-btns { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.scat-img-btns small { font-size: 12px; color: var(--ds-text-3); }
+.scat-img-btns .btn-sm { padding: 8px 12px; font-size: 13px; cursor: pointer; }
+.btn-ghost { background: transparent; border: 0; color: var(--ds-text-2); }

@@ -404,7 +404,7 @@ const loadAuthorProfile = async (authorId) => {
             if (hasHighlights) {
                 const { data: hData, error: highlightsError } = await supabaseClientInstance
                     .from(pcHighlightsTable())
-                    .select('id, title, description, image_url, price, created_at, updated_at')
+                    .select('id, title, description, image_url, price, category_id, created_at, updated_at')
                     .eq('merchant_user_id', authorId)
                     .order('created_at', { ascending: false });
                 if (highlightsError) throw highlightsError;
@@ -417,6 +417,8 @@ const loadAuthorProfile = async (authorId) => {
             promotions: promotions || [],
             stories: stories || [],
             store_highlights: highlights,
+            store_categories: (typeof window !== 'undefined' && window.db && typeof window.db.getStoreCategories === 'function')
+                ? await window.db.getStoreCategories(authorId) : [],
             promotions_count: promotions?.length || 0,
             stories_count: stories?.length || 0
         };

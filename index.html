@@ -39,8 +39,8 @@
     <!-- Leaflet CSS -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-    <link rel="stylesheet" href="css/style.css?v=20261203d">
-    <link rel="stylesheet" href="css/ds.css?v=20261203d">
+    <link rel="stylesheet" href="css/style.css?v=20261203e">
+    <link rel="stylesheet" href="css/ds.css?v=20261203e">
 </head>
 <body>
     <!-- Toast Container -->
@@ -827,7 +827,7 @@
                 <button type="button" class="back-btn" data-target="profile-screen">
                     <i class="fas fa-arrow-left"></i>
                 </button>
-                <span class="header-title" id="highlight-edit-header-title">Destaque da loja</span>
+                <span class="header-title" id="highlight-edit-header-title">Produto da loja</span>
             </div>
         </header>
 
@@ -859,6 +859,20 @@
                 </div>
 
                 <div class="form-group">
+                    <label for="highlight-category">Categoria</label>
+                    <div class="scat-select-row">
+                        <select id="highlight-category">
+                            <option value="">Sem categoria</option>
+                        </select>
+                        <button type="button" class="btn btn-secondary scat-new-btn" onclick="storeCats.openForm(null, { fromProductForm: true })" aria-label="Nova categoria">
+                            <i class="fas fa-plus"></i> Nova
+                        </button>
+                    </div>
+                    <small class="form-hint" id="highlight-category-hint">Crie categorias (ex.: Bebidas, Lanches) para organizar a vitrine da sua loja.</small>
+                    <button type="button" class="scat-manage-link" onclick="storeCats.openManager()"><i class="fas fa-layer-group"></i> Gerenciar categorias</button>
+                </div>
+
+                <div class="form-group">
                     <label>Descrição (opcional)</label>
                     <textarea id="highlight-description" rows="2" placeholder="Detalhes para o cliente..." maxlength="500"></textarea>
                 </div>
@@ -869,7 +883,7 @@
                 </div>
 
                 <button type="submit" class="btn btn-primary btn-block" id="highlight-form-submit">
-                    <i class="fas fa-save"></i> Salvar destaque
+                    <i class="fas fa-save"></i> Salvar produto
                 </button>
             </form>
         </div>
@@ -1508,7 +1522,7 @@
     <script>window.PROMOCITY_APP_URL = 'https://wonderful-dodol-b53606.netlify.app';</script>
     <!-- Logs de diagnóstico (Supabase, botão +, etc.): defina false em produção se quiser console limpo -->
     <script>window.PROMOCITY_DEBUG = false;</script>
-    <script src="js/utils.js?v=20261203d"></script>
+    <script src="js/utils.js?v=20261203e"></script>
     <!-- Credenciais Supabase: gerado pelo build.js no Netlify (produção)
          ou criado manualmente em dev local a partir de js/env.local.example.js -->
     <script src="js/env.js"></script>
@@ -1516,15 +1530,16 @@
     <script>window.PROMOCITY_PROFILE_TABLE = 'users';</script>
     <!-- Tabela oficial de destaques (evita probe legada e 404 no boot) -->
     <script>window.PROMOCITY_HIGHLIGHTS_TABLE = 'merchant_highlights';</script>
-    <script src="js/supabase.js?v=20261203d"></script>
-    <script src="js/database.js?v=20261203d"></script>
-    <script src="js/auth.js?v=20261203d"></script>
-    <script src="js/address.js?v=20261203d"></script>
+    <script src="js/supabase.js?v=20261203e"></script>
+    <script src="js/database.js?v=20261203e"></script>
+    <script src="js/auth.js?v=20261203e"></script>
+    <script src="js/address.js?v=20261203e"></script>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="js/map.js?v=20261203d"></script>
-    <script src="js/ui.js?v=20261203d"></script>
-    <script src="js/pagamento.js?v=20261203d"></script>
-    <script src="js/extras.js?v=20261203d"></script>
-    <script src="js/app.js?v=20261203d"></script>
+    <script src="js/map.js?v=20261203e"></script>
+    <script src="js/ui.js?v=20261203e"></script>
+    <script src="js/pagamento.js?v=20261203e"></script>
+    <script src="js/extras.js?v=20261203e"></script>
+    <script src="js/storecats.js?v=20261203e"></script>
+    <script src="js/app.js?v=20261203e"></script>
 </body>
 </html>

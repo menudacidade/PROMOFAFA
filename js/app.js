@@ -1920,6 +1920,7 @@ const app = {
             if (t) t.value = h.title || '';
             if (d) d.value = h.description || '';
             if (p) p.value = h.price != null && h.price !== '' ? h.price : '';
+            if (typeof storeCats !== 'undefined') storeCats.fillSelect(h.category_id || '');
             if (h.image_url && prev) {
                 prev.src = h.image_url;
                 prev.classList.remove('hidden');
@@ -1929,11 +1930,13 @@ const app = {
                 hi.value = h.image_url;
                 form.appendChild(hi);
             }
-            if (titleEl) titleEl.textContent = 'Editar destaque';
-            if (submitBtn) submitBtn.innerHTML = '<i class="fas fa-save"></i> Atualizar destaque';
+            if (titleEl) titleEl.textContent = 'Editar produto';
+            if (submitBtn) submitBtn.innerHTML = '<i class="fas fa-save"></i> Atualizar produto';
         } else {
-            if (titleEl) titleEl.textContent = 'Novo destaque';
-            if (submitBtn) submitBtn.innerHTML = '<i class="fas fa-save"></i> Salvar destaque';
+            if (typeof storeCats !== 'undefined') storeCats.fillSelect(this._nextProductCategory || '');
+            this._nextProductCategory = null;
+            if (titleEl) titleEl.textContent = 'Novo produto';
+            if (submitBtn) submitBtn.innerHTML = '<i class="fas fa-save"></i> Salvar produto';
         }
         ui.navigateTo('highlightEdit');
     },
@@ -2010,6 +2013,8 @@ const app = {
             if (!podeDestaque) return; // modal de upgrade já aberto por pagamento.js
         }
 
+        const category_id = document.getElementById('highlight-category')?.value || null;
+
         ui.showLoading(true);
         try {
             if (isEdit) {
@@ -2017,22 +2022,24 @@ const app = {
                     title,
                     description,
                     price,
+                    category_id,
                     image_url: imageUrl
                 });
-                ui.showToast('Destaque atualizado!', 'success');
+                ui.showToast('Produto atualizado!', 'success');
             } else {
                 await db.createStoreHighlight({
                     merchant_id: auth.currentUser.id,
                     title,
                     description,
                     price,
+                    category_id,
                     image_url: imageUrl
                 });
                 // Incrementa contador de destaques usados
                 if (typeof pagamento !== 'undefined') {
                     pagamento.registrarDestaque().catch(() => {});
                 }
-                ui.showToast('Destaque publicado!', 'success');
+                ui.showToast('Produto publicado!', 'success');
             }
             await auth.loadUser();
             ui.navigateTo('profile');

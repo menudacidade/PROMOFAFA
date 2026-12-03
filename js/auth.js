@@ -416,6 +416,9 @@ const auth = {
             } catch (_) {
                 data.store_highlights = [];
             }
+            data.store_categories = (typeof db !== 'undefined' && typeof db.getStoreCategories === 'function')
+                ? await db.getStoreCategories(authorId)
+                : [];
 
             return data;
         } catch (error) {
