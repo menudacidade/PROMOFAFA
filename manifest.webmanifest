@@ -1,6 +1,6 @@
 {
-  "name": "PROMOCITY - Ivaí-PR",
-  "short_name": "Promocity",
+  "name": "PromoAppIvaí — Ivaí-PR",
+  "short_name": "PromoAppIvaí",
   "description": "Descubra promoções e ofertas locais de Ivaí-PR. Restaurantes, lojas, serviços e muito mais.",
   "start_url": "/",
   "display": "standalone",

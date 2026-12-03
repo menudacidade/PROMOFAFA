@@ -32,6 +32,7 @@ const app = {
      */
     async init() {
         ui.init();
+        if (window.extras) { try { extras.init(); } catch (e) { console.warn('[extras] init falhou:', e); } }
         ui.showLoading(true);
 
         // Captura deep link antes de qualquer navegação (preserva mesmo se a URL for limpa)
@@ -131,7 +132,7 @@ const app = {
             if (!this.state.promotions || this.state.promotions.length === 0) await this.loadInitialData();
             setTimeout(() => {
                 const card = document.querySelector('.promo-card[data-id="' + promoId + '"]');
-                if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
             }, 300);
         } else if (u === 'promocity://merchant-orders') {
             this.openMerchantOrders();
@@ -164,7 +165,7 @@ const app = {
         const tryScroll = (attemptsLeft) => {
             const card = document.querySelector(`.promo-card[data-id="${promoId}"]`);
             if (card) {
-                card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                card.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
                 // Destaque visual temporário
                 card.classList.add('promo-card--deeplink-highlight');
                 setTimeout(() => card.classList.remove('promo-card--deeplink-highlight'), 2500);
@@ -413,6 +414,8 @@ const app = {
                             mapManager.init();
                             this.loadMapPromotions();
                         }, 200);
+                    } else if (window.extras) {
+                        extras.onNavigate(targetScreen);
                     }
                 }
             });
@@ -1240,6 +1243,11 @@ const app = {
             }
         }
 
+        items.push({ action: 'favorites', icon: 'fa-bookmark', label: 'Promoções salvas' });
+        items.push({ action: 'events', icon: 'fa-calendar-plus', label: 'Divulgar evento' });
+        if (me.profile.is_admin) {
+            items.push({ action: 'admin', icon: 'fa-shield-halved', label: 'Administração' });
+        }
         items.push({ action: 'logout', icon: 'fa-sign-out-alt', label: 'Sair da conta', danger: true });
         return items;
     },
@@ -1309,6 +1317,19 @@ const app = {
         }
         if (action === 'motoboy_vehicle') {
             this.openMotoboyVehicleModal();
+            return;
+        }
+        if (action === 'favorites') {
+            ui.navigateTo('favorites');
+            this.loadFavorites();
+            return;
+        }
+        if (action === 'events') {
+            if (window.extras) extras.openEventForm();
+            return;
+        }
+        if (action === 'admin') {
+            if (window.extras) extras.openAdmin();
             return;
         }
         if (action === 'motoboy_dashboard') {
@@ -2982,6 +3003,8 @@ const app = {
             ui.showToast('Você não pode pedir entrega da sua própria promoção', 'warning');
             return;
         }
+        // Só oferece entrega se houver motoboy aprovado e disponível agora
+        if (window.extras && !(await extras.ensureDeliveryOrExplain(promo))) return;
         this.state.deliveryRequestPromo = promo;
         this.state.deliveryRequestLat = null;
         this.state.deliveryRequestLng = null;
@@ -3069,6 +3092,7 @@ const app = {
             this.state.merchantOtherPromos = [];
             ui.navigateTo('main');
         } catch (e) {
+            if (window.extras && extras.handleDeliveryError(e, promo)) return;
             ui.showToast(e.message || 'Erro ao criar pedido', 'error');
         } finally {
             ui.showLoading(false);
@@ -3107,7 +3131,7 @@ const app = {
                 motoboy_available: false
             });
             await auth.loadUser();
-            ui.showToast('Agora você é motoboy! Ative "Disponível para entregas" no perfil.', 'success');
+            ui.showToast('Cadastro de motoboy enviado! Você poderá ficar disponível após a aprovação.', 'success', 4500);
             ui.navigateTo('profile');
             this.loadProfile();
         } catch (e) {
@@ -3143,6 +3167,12 @@ const app = {
         try {
             await db.updateUserProfile(auth.currentUser.id, { motoboy_available: !!checked });
             await auth.loadUser();
+            if (!!checked && auth.currentUser?.profile?.motoboy_available !== true) {
+                ui.showToast('Seu cadastro de motoboy ainda não foi aprovado.', 'warning');
+                const t = document.getElementById('profile-motoboy-available');
+                if (t) t.checked = false;
+            }
+            if (window.extras) { extras.renderMotoboyStatus(); extras.refreshDeliveryAvailability(true); }
         } catch (e) {
             ui.showToast(e.message || 'Erro ao atualizar', 'error');
         }
@@ -3446,7 +3476,7 @@ const app = {
         setTimeout(() => {
             const promoElement = document.querySelector(`[data-id="${promoId}"]`);
             if (promoElement) {
-                promoElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                promoElement.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
                 promoElement.style.backgroundColor = '#f0f7ff';
                 promoElement.style.transition = 'background-color 0.5s';
                 setTimeout(() => {

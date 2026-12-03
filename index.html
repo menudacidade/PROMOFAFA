@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>PROMOCITY - Ivaí-PR</title>
+    <title>PromoAppIvaí — Ivaí-PR</title>
     <!-- Ícone do app (favicon) -->
     <link rel="icon" type="image/png" sizes="192x192" href="imagem/icon-192.png">
     <link rel="shortcut icon" type="image/png" href="imagem/icon-192.png">
@@ -11,20 +11,20 @@
     <!-- Manifesto PWA -->
     <link rel="manifest" href="manifest.webmanifest">
     <meta name="theme-color" content="#1d4ed8">
-    <meta name="description" content="Descubra promoções e ofertas locais de Ivaí-PR. Restaurantes, lojas, serviços e muito mais com o PROMOCITY.">
+    <meta name="description" content="Descubra promoções e ofertas locais de Ivaí-PR. Restaurantes, lojas, serviços e muito mais com o PromoAppIvaí.">
     <!-- Open Graph — preview rico ao compartilhar no WhatsApp, Facebook, Telegram -->
     <meta property="og:type"        content="website">
     <meta property="og:url"         content="https://wonderful-dodol-b53606.netlify.app">
-    <meta property="og:title"       content="PROMOCITY - Ivaí-PR">
+    <meta property="og:title"       content="PromoAppIvaí — Ivaí-PR">
     <meta property="og:description" content="Descubra promoções e ofertas locais de Ivaí-PR. Restaurantes, lojas, serviços e muito mais.">
     <meta property="og:image"       content="https://wonderful-dodol-b53606.netlify.app/imagem/icon-512.png">
     <meta property="og:image:width"  content="512">
     <meta property="og:image:height" content="512">
     <meta property="og:locale"      content="pt_BR">
-    <meta property="og:site_name"   content="PROMOCITY">
+    <meta property="og:site_name"   content="PromoAppIvaí">
     <!-- Twitter Card -->
     <meta name="twitter:card"        content="summary">
-    <meta name="twitter:title"       content="PROMOCITY - Ivaí-PR">
+    <meta name="twitter:title"       content="PromoAppIvaí — Ivaí-PR">
     <meta name="twitter:description" content="Descubra promoções e ofertas locais de Ivaí-PR.">
     <meta name="twitter:image"       content="https://wonderful-dodol-b53606.netlify.app/imagem/icon-512.png">
     <!-- Preload fonte crítica (elimina FOUT — flash de texto sem estilo) -->
@@ -99,7 +99,7 @@
     <section id="login-screen" class="screen auth-screen">
         <div class="auth-container">
             <div class="logo">
-                <img src="imagem/promologo.png" alt="PROMOCITY - Ivaí-PR" class="logo-image">
+                <img src="imagem/promologo.png" alt="PromoAppIvaí — Ivaí-PR" class="logo-image">
                 <p>Ivaí-PR</p>
             </div>
 
@@ -169,7 +169,7 @@
     <section id="register-screen" class="screen auth-screen hidden">
         <div class="auth-container">
             <div class="logo">
-                <img src="imagem/promologo.png" alt="PROMOCITY - Ivaí-PR" class="logo-image">
+                <img src="imagem/promologo.png" alt="PromoAppIvaí — Ivaí-PR" class="logo-image">
                 <h1>Criar Conta</h1>
             </div>
 
@@ -258,7 +258,7 @@
                 </button>
                 <div class="search-box header-main-search" id="header-search-trigger" role="button" tabindex="0">
                     <i class="fas fa-search"></i>
-                    <span class="header-search-placeholder">Buscar no PromocitApp</span>
+                    <span class="header-search-placeholder">Buscar lojas e promoções</span>
                 </div>
                 <div class="header-actions">
                     <button id="btn-notifications" class="icon-btn">
@@ -271,19 +271,6 @@
                 </div>
             </div>
         </header>
-
-        <!-- Stories -->
-        <div class="stories-container">
-            <div class="stories-scroll" id="stories-list">
-                <!-- Stories injetados via JS -->
-            </div>
-        </div>
-
-        <!-- Lojas Parceiras -->
-        <div id="partner-stores-section" class="partner-stores-section hidden">
-            <!-- Conteúdo injetado via JS (ui.renderPartnerStores) -->
-        </div>
-
 
         <!-- Categorias Home -->
         <div class="home-cats-bar" id="home-cats-bar" role="group" aria-label="Filtrar por categoria">
@@ -317,9 +304,38 @@
             </button>
         </div>
 
-        <!-- Feed -->
-        <div class="feed-container" id="feed-list">
-            <!-- Promoções injetadas via JS -->
+        <!-- Stories -->
+        <div class="stories-container">
+            <div class="stories-scroll" id="stories-list">
+                <!-- Stories injetados via JS -->
+            </div>
+        </div>
+
+
+        <!-- Promoções em destaque: carrossel horizontal (1 card quadrado por vez) -->
+        <div class="home-section-head">
+            <h2 class="home-section-title">Promoções</h2>
+            <button type="button" class="home-section-link" data-goto="promos">Ver todas <i class="fas fa-chevron-right"></i></button>
+        </div>
+        <div class="promo-carousel-wrap">
+            <div class="feed-container home-carousel" id="feed-list" aria-roledescription="carrossel" aria-label="Promoções">
+                <!-- Promoções injetadas via JS -->
+            </div>
+            <div class="carousel-dots" id="home-carousel-dots" aria-hidden="true"></div>
+        </div>
+
+        <!-- Eventos -->
+        <div class="home-section-head">
+            <h2 class="home-section-title">Eventos em Ivaí</h2>
+            <button type="button" class="home-section-link" data-goto="events">Ver todos <i class="fas fa-chevron-right"></i></button>
+        </div>
+        <div class="home-events-rail" id="home-events-list">
+            <div class="home-events-empty">Carregando eventos...</div>
+        </div>
+
+        <!-- Lojas Parceiras -->
+        <div id="partner-stores-section" class="partner-stores-section hidden">
+            <!-- Conteúdo injetado via JS (ui.renderPartnerStores) -->
         </div>
 
         <!-- Espaço para bottom nav -->
@@ -937,31 +953,164 @@
         </div>
     </section>
 
-    <!-- BOTTOM NAVIGATION - SEM O BOTÃO DO MAPA -->
-    <nav class="bottom-nav hidden" id="bottom-nav">
+    <!-- TELA PROMOÇÕES (lista completa) -->
+    <section id="promos-screen" class="screen main-screen hidden">
+        <header class="app-header">
+            <div class="header-content">
+                <span class="header-title">Promoções</span>
+            </div>
+        </header>
+        <div class="feed-container" id="promos-list"></div>
+        <div class="bottom-spacer"></div>
+    </section>
+
+    <!-- TELA LOJAS -->
+    <section id="stores-screen" class="screen main-screen hidden">
+        <header class="app-header">
+            <div class="header-content">
+                <span class="header-title">Lojas</span>
+                <button type="button" class="icon-btn" id="stores-open-map" aria-label="Ver lojas no mapa" title="Ver no mapa">
+                    <i class="fas fa-map-marked-alt"></i>
+                </button>
+            </div>
+        </header>
+        <div class="stores-search">
+            <i class="fas fa-search"></i>
+            <input type="search" id="stores-filter" placeholder="Filtrar lojas pelo nome" autocomplete="off">
+        </div>
+        <div class="stores-grid" id="stores-list"></div>
+        <div class="bottom-spacer"></div>
+    </section>
+
+    <!-- TELA EVENTOS -->
+    <section id="events-screen" class="screen main-screen hidden">
+        <header class="app-header">
+            <div class="header-content">
+                <span class="header-title">Eventos</span>
+                <button type="button" class="btn btn-primary btn-sm" id="btn-new-event">
+                    <i class="fas fa-plus"></i> Divulgar evento
+                </button>
+            </div>
+        </header>
+        <div class="events-list" id="events-list"></div>
+        <div id="my-events-section" class="my-events-section hidden">
+            <h3 class="events-subtitle">Meus eventos enviados</h3>
+            <div class="events-list" id="my-events-list"></div>
+        </div>
+        <div class="bottom-spacer"></div>
+    </section>
+
+    <!-- TELA FORMULÁRIO DE EVENTO -->
+    <section id="event-form-screen" class="screen main-screen hidden">
+        <header class="app-header">
+            <div class="header-content">
+                <button type="button" class="back-btn" data-goto="events" aria-label="Voltar">
+                    <i class="fas fa-arrow-left"></i>
+                </button>
+                <span class="header-title">Divulgar evento</span>
+            </div>
+        </header>
+        <div class="publish-container">
+            <p class="event-form-note"><i class="fas fa-shield-halved"></i> Todo evento passa por aprovação antes de aparecer no app. Eventos saem da lista automaticamente depois da data.</p>
+            <form id="event-form" novalidate>
+                <div class="form-group">
+                    <label for="event-name">Nome do evento *</label>
+                    <input type="text" id="event-name" maxlength="120" required placeholder="Ex.: Festa da Padroeira">
+                </div>
+                <div class="form-group">
+                    <label for="event-image">Imagem (opcional)</label>
+                    <input type="file" id="event-image" accept="image/jpeg,image/png,image/webp">
+                    <img id="event-image-preview" class="event-image-preview hidden" alt="Pré-visualização da imagem do evento">
+                </div>
+                <div class="form-group">
+                    <label for="event-description">Descrição *</label>
+                    <textarea id="event-description" rows="4" maxlength="2000" required placeholder="Conte o que vai acontecer"></textarea>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="event-date">Data *</label>
+                        <input type="date" id="event-date" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="event-time">Horário</label>
+                        <input type="time" id="event-time">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="event-place">Local *</label>
+                    <input type="text" id="event-place" maxlength="200" required placeholder="Ex.: Praça Central de Ivaí">
+                </div>
+                <div class="form-group">
+                    <label for="event-extra">Informações adicionais</label>
+                    <textarea id="event-extra" rows="3" maxlength="1000" placeholder="Ingressos, atrações, o que levar..."></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="event-whatsapp">WhatsApp para contato</label>
+                    <input type="tel" id="event-whatsapp" placeholder="(42) 99999-9999">
+                </div>
+                <button type="submit" class="btn btn-primary btn-block" id="event-submit">
+                    <i class="fas fa-paper-plane"></i> Enviar para aprovação
+                </button>
+            </form>
+        </div>
+    </section>
+
+    <!-- TELA ADMIN (moderação) -->
+    <section id="admin-screen" class="screen main-screen hidden">
+        <header class="app-header">
+            <div class="header-content">
+                <button type="button" class="back-btn" data-goto="profile" aria-label="Voltar">
+                    <i class="fas fa-arrow-left"></i>
+                </button>
+                <span class="header-title">Administração</span>
+            </div>
+        </header>
+        <div class="admin-container" id="admin-content"></div>
+    </section>
+
+    <!-- MODAL: ENTREGA INDISPONÍVEL -->
+    <div id="delivery-unavailable-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="delivery-unavailable-title">
+        <div class="modal-content delivery-unavailable-content">
+            <div class="delivery-unavailable-icon"><i class="fas fa-motorcycle"></i></div>
+            <h3 id="delivery-unavailable-title">Entrega indisponível</h3>
+            <p>Entrega pelo PromoAppIvaí ainda não disponível no momento. Você pode conversar diretamente com a loja para combinar a retirada ou verificar outras opções de entrega.</p>
+            <a id="delivery-unavailable-whatsapp" class="btn btn-whatsapp btn-block hidden" target="_blank" rel="noopener noreferrer">
+                <i class="fab fa-whatsapp"></i> Conversar com a loja
+            </a>
+            <button type="button" class="btn btn-secondary btn-block" id="delivery-unavailable-close">Entendi</button>
+        </div>
+    </div>
+
+    <!-- BOTTOM NAVIGATION -->
+    <nav class="bottom-nav hidden" id="bottom-nav" aria-label="Navegação principal">
         <button class="nav-item active" data-screen="main-screen">
-            <i class="fas fa-home"></i>
+            <i class="fas fa-house"></i>
             <span>Início</span>
         </button>
-        <button class="nav-item" data-screen="search-screen">
-            <i class="fas fa-search"></i>
-            <span>Buscar</span>
+        <button class="nav-item" data-screen="promos-screen">
+            <i class="fas fa-tags"></i>
+            <span>Promoções</span>
         </button>
-        <!-- Botão central -->
-        <button class="nav-item nav-item-center" id="btn-add-menu">
-            <div class="add-btn">
-                <i class="fas fa-plus"></i>
-            </div>
+        <button class="nav-item" data-screen="stores-screen">
+            <i class="fas fa-store"></i>
+            <span>Lojas</span>
         </button>
-        <button class="nav-item" data-screen="favorites-screen">
-            <i class="fas fa-heart"></i>
-            <span>Favoritos</span>
+        <button class="nav-item" data-screen="events-screen">
+            <i class="fas fa-calendar-days"></i>
+            <span>Eventos</span>
         </button>
-        <button class="nav-item" data-screen="map-screen">
-            <i class="fas fa-map-marked-alt"></i>
-            <span>Mapa</span>
+        <button class="nav-item" data-screen="profile-screen">
+            <i class="fas fa-user"></i>
+            <span>Perfil</span>
         </button>
     </nav>
+
+    <!-- Botão flutuante de publicar (comerciantes) -->
+    <button type="button" class="nav-item-center publish-fab" id="btn-add-menu" aria-label="Publicar" style="display:none">
+        <div class="add-btn">
+            <i class="fas fa-plus"></i>
+        </div>
+    </button>
 
     <!-- MENU FLUTUANTE PARA ADICIONAR -->
     <div id="add-menu" class="add-menu hidden">
@@ -978,6 +1127,13 @@
                 <div class="add-menu-text">
                     <strong>Nova Promoção</strong>
                     <small>Publicar no feed</small>
+                </div>
+            </button>
+            <button type="button" class="add-menu-item" id="add-event-btn">
+                <div class="add-menu-icon"><i class="fas fa-calendar-plus"></i></div>
+                <div class="add-menu-text">
+                    <strong>Divulgar evento</strong>
+                    <small>Enviado para aprovação</small>
                 </div>
             </button>
         </div>
@@ -1140,7 +1296,7 @@
                     <p class="legal-updated">Última atualização: maio de 2026</p>
 
                     <h3>1. Quem somos</h3>
-                    <p>O PROMOCITY é um aplicativo de divulgação de promoções locais operado de forma independente em Ivaí-PR. Para dúvidas sobre privacidade, entre em contato pelo WhatsApp informado no perfil do app.</p>
+                    <p>O PromoAppIvaí é um aplicativo de divulgação de promoções locais operado de forma independente em Ivaí-PR. Para dúvidas sobre privacidade, entre em contato pelo WhatsApp informado no perfil do app.</p>
 
                     <h3>2. Dados que coletamos</h3>
                     <ul>
@@ -1175,7 +1331,7 @@
                     <p>Os dados são transmitidos via HTTPS e armazenados com criptografia em repouso pelo Supabase. O acesso é controlado por Row Level Security (RLS) no banco de dados.</p>
 
                     <h3>9. Menores de idade</h3>
-                    <p>O PROMOCITY não é destinado a menores de 13 anos. Se você é responsável por um menor que criou uma conta, entre em contato para que possamos excluir os dados.</p>
+                    <p>O PromoAppIvaí não é destinado a menores de 13 anos. Se você é responsável por um menor que criou uma conta, entre em contato para que possamos excluir os dados.</p>
 
                     <h3>10. Alterações nesta política</h3>
                     <p>Avisaremos sobre mudanças relevantes por notificação no app. O uso continuado após a alteração implica aceitação da nova versão.</p>
@@ -1189,10 +1345,10 @@
                     <p class="legal-updated">Última atualização: maio de 2026</p>
 
                     <h3>1. Aceitação</h3>
-                    <p>Ao criar uma conta ou usar o PROMOCITY, você concorda com estes Termos. Se não concordar, não utilize o app.</p>
+                    <p>Ao criar uma conta ou usar o PromoAppIvaí, você concorda com estes Termos. Se não concordar, não utilize o app.</p>
 
-                    <h3>2. O que é o PROMOCITY</h3>
-                    <p>O PROMOCITY é uma plataforma gratuita que conecta consumidores e comerciantes locais de Ivaí-PR por meio de promoções, stories e sistema de entregas. O app não realiza transações financeiras — o pagamento ocorre diretamente entre cliente e comerciante.</p>
+                    <h3>2. O que é o PromoAppIvaí</h3>
+                    <p>O PromoAppIvaí é uma plataforma que conecta consumidores e comerciantes locais de Ivaí-PR por meio de promoções, stories, eventos e sistema de entregas. Para consumidores o uso é gratuito. Comerciantes recebem créditos gratuitos de publicação (5 promoções e 3 stories por conta) e podem assinar o Plano Pro mensal para publicar sem limite; a cobrança da assinatura é feita somente pela página segura de pagamento (Stripe), após confirmação do comerciante, e pode ser cancelada a qualquer momento. Compras de produtos não passam pelo app — o pagamento ocorre diretamente entre cliente e comerciante.</p>
 
                     <h3>3. Cadastro e conta</h3>
                     <ul>
@@ -1213,16 +1369,16 @@
                     </ul>
 
                     <h3>5. Conteúdo publicado</h3>
-                    <p>Comerciantes são integralmente responsáveis pela veracidade das promoções que publicam. O PROMOCITY não verifica nem garante as ofertas anunciadas. Consumidores devem confirmar a validade das promoções diretamente com o estabelecimento.</p>
+                    <p>Comerciantes são integralmente responsáveis pela veracidade das promoções que publicam. O PromoAppIvaí não verifica nem garante as ofertas anunciadas. Consumidores devem confirmar a validade das promoções diretamente com o estabelecimento.</p>
 
                     <h3>6. Sistema de entregas</h3>
-                    <p>O módulo de entregas é um facilitador de contato entre cliente, comerciante e entregador. O PROMOCITY não é responsável por atrasos, danos ou problemas na entrega. Motoboys que usam o app são autônomos e não têm vínculo empregatício com o PROMOCITY.</p>
+                    <p>O módulo de entregas é um facilitador de contato entre cliente, comerciante e entregador. O PromoAppIvaí não é responsável por atrasos, danos ou problemas na entrega. Motoboys que usam o app são autônomos e não têm vínculo empregatício com o PromoAppIvaí.</p>
 
                     <h3>7. Suspensão e exclusão</h3>
                     <p>Podemos suspender ou excluir contas que violem estes Termos, sem aviso prévio em casos graves. O usuário pode solicitar a exclusão da própria conta a qualquer momento em <em>Perfil → Solicitar exclusão da conta</em>.</p>
 
                     <h3>8. Limitação de responsabilidade</h3>
-                    <p>O PROMOCITY é oferecido "como está", sem garantias de disponibilidade ininterrupta. Não nos responsabilizamos por perdas decorrentes do uso ou da indisponibilidade do app.</p>
+                    <p>O PromoAppIvaí é oferecido "como está", sem garantias de disponibilidade ininterrupta. Não nos responsabilizamos por perdas decorrentes do uso ou da indisponibilidade do app.</p>
 
                     <h3>9. Lei aplicável</h3>
                     <p>Estes Termos são regidos pelas leis brasileiras, especialmente o Código de Defesa do Consumidor (Lei 8.078/90), o Marco Civil da Internet (Lei 12.965/14) e a LGPD (Lei 13.709/18). Fica eleito o foro da Comarca de Ivaiporã-PR para resolução de conflitos.</p>
@@ -1351,6 +1507,7 @@
     <script src="js/map.js?v=20261203a"></script>
     <script src="js/ui.js?v=20261203a"></script>
     <script src="js/pagamento.js?v=20261203a"></script>
+    <script src="js/extras.js?v=20261203a"></script>
     <script src="js/app.js?v=20261203a"></script>
 </body>
 </html>

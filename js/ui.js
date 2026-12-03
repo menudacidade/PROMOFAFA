@@ -67,7 +67,12 @@ const ui = {
             'delivery-tracking': document.getElementById('delivery-tracking-screen'),
             'delivery-detail': document.getElementById('delivery-detail-screen'),
             'my-deliveries': document.getElementById('my-deliveries-screen'),
-            highlightEdit: document.getElementById('highlight-edit-screen')
+            highlightEdit: document.getElementById('highlight-edit-screen'),
+            promos: document.getElementById('promos-screen'),
+            stores: document.getElementById('stores-screen'),
+            events: document.getElementById('events-screen'),
+            'event-form': document.getElementById('event-form-screen'),
+            admin: document.getElementById('admin-screen')
         };
 
         // Containers
@@ -176,12 +181,15 @@ const ui = {
         }
 
         // Mostrar/esconder bottom nav
-        if (screenName === 'main' || screenName === 'search' || screenName === 'favorites' || screenName === 'profile' || screenName === 'map') {
+        const navScreens = ['main', 'search', 'favorites', 'profile', 'map', 'promos', 'stores', 'events'];
+        if (navScreens.includes(screenName)) {
             this.elements.bottomNav.classList.remove('hidden');
             this.updateNavActive(screenName);
         } else {
             this.elements.bottomNav.classList.add('hidden');
         }
+        // Botão flutuante de publicar: só nas telas principais
+        document.body.classList.toggle('show-publish-fab', ['main', 'promos', 'stores', 'events', 'profile'].includes(screenName));
 
         // Botão flutuante do mapa: só nas telas de feed/promoções (main, mapa, busca, favoritos)
         const showFloatingMapBtn = ['main', 'map', 'search', 'favorites'].includes(screenName);
@@ -196,10 +204,13 @@ const ui = {
     updateNavActive(screenName) {
         const map = {
             'main': 'main-screen',
-            'search': 'search-screen',
-            'favorites': 'favorites-screen',
+            'search': 'main-screen',
+            'favorites': 'profile-screen',
             'profile': 'profile-screen',
-            'map': 'map-screen'
+            'map': 'stores-screen',
+            'promos': 'promos-screen',
+            'stores': 'stores-screen',
+            'events': 'events-screen'
         };
 
         document.querySelectorAll('.nav-item').forEach(item => {
@@ -367,11 +378,12 @@ const ui = {
         // ID diferente do botão do menu flutuante para evitar conflito de IDs no DOM
         if (auth.isAuthenticated() && auth.isMerchant()) {
             html += `
-                <div class="story-item" id="stories-bar-add-btn">
-                    <div class="story-avatar story-avatar-add">
-                        <i class="fas fa-plus" aria-hidden="true"></i>
+                <div class="story-item story-bag-item" id="stories-bar-add-btn" role="button" tabindex="0" aria-label="Publicar story">
+                    <div class="story-bag story-bag--add">
+                        <span class="story-bag-handle" aria-hidden="true"></span>
+                        <div class="story-bag-body"><i class="fas fa-plus" aria-hidden="true"></i></div>
                     </div>
-                    <span>Adicionar</span>
+                    <span>Seu story</span>
                 </div>
             `;
         }
@@ -404,15 +416,22 @@ const ui = {
             if (!storyImageUrl) return; // Sem imagem → não renderizar círculo
 
             const storyCount = group.stories.length;
-            const avatarClass = storyCount > 1 ? 'story-avatar multiple' : 'story-avatar';
             const safeAuthorName = esc(group.author.business_name || group.author.name || '');
             const safeAuthorId = esc(String(group.author.id ?? ''));
-            const storyIdsEncoded = esc(encodeURIComponent(JSON.stringify(group.stories.map(s => String(s.id ?? '')))));
+            const ids = group.stories.map(s => String(s.id ?? ''));
+            const storyIdsEncoded = esc(encodeURIComponent(JSON.stringify(ids)));
+            const isNew = window.extras ? extras.isStoryGroupNew(ids) : true;
+            const logo = safeUrl(group.author.avatar_url, '');
 
             html += `
-                <div class="story-item" data-author-id="${safeAuthorId}" data-story-ids="${storyIdsEncoded}">
-                    <div class="${avatarClass} story-preview-circle"
-                         style="background-image: url('${storyImageUrl}'); background-size: cover; background-position: center;">
+                <div class="story-item story-bag-item${isNew ? ' is-new' : ''}" data-author-id="${safeAuthorId}" data-story-ids="${storyIdsEncoded}" role="button" tabindex="0" aria-label="Story de ${safeAuthorName}${isNew ? ' (novo)' : ''}">
+                    <div class="story-bag">
+                        <span class="story-bag-handle" aria-hidden="true"></span>
+                        <div class="story-bag-body" style="background-image: url('${esc(storyImageUrl)}');">
+                            ${logo ? `<img class="story-bag-logo" src="${esc(logo)}" alt="" loading="lazy" onerror="this.remove()">` : ''}
+                            ${storyCount > 1 ? `<span class="story-bag-count">${storyCount}</span>` : ''}
+                        </div>
+                        ${isNew ? '<span class="story-bag-new" aria-hidden="true">NOVO</span>' : ''}
                     </div>
                     <span>${safeAuthorName}</span>
                 </div>
@@ -438,6 +457,11 @@ const ui = {
                     storyIds = [];
                 }
                 if (authorId && storyIds.length > 0) {
+                    if (window.extras) {
+                        extras.markStoriesSeen(storyIds);
+                        item.classList.remove('is-new');
+                        item.querySelector('.story-bag-new')?.remove();
+                    }
                     app.viewAuthorStories(authorId, storyIds);
                 }
             });
@@ -1435,6 +1459,22 @@ const ui = {
             // ===== MENU DO PERFIL (dono): lista em estilo app profissional =====
             if (isOwner) {
                 html += `<div class="profile-menu">`;
+                if (isOwner && profile.is_admin) {
+                    html += `
+                        <button type="button" class="profile-menu-item profile-menu-item-accent" onclick="extras.openAdmin()">
+                            <span class="profile-menu-item-icon"><i class="fas fa-shield-halved"></i></span>
+                            <span class="profile-menu-item-label">Administração (moderação)</span>
+                            <i class="fas fa-chevron-right profile-menu-item-arrow"></i>
+                        </button>`;
+                }
+                if (isOwner) {
+                    html += `
+                        <button type="button" class="profile-menu-item" onclick="ui.navigateTo('favorites'); app.loadFavorites();">
+                            <span class="profile-menu-item-icon"><i class="fas fa-bookmark"></i></span>
+                            <span class="profile-menu-item-label">Promoções salvas</span>
+                            <i class="fas fa-chevron-right profile-menu-item-arrow"></i>
+                        </button>`;
+                }
 
                 if (isMerchant) {
                     html += `
@@ -1506,8 +1546,9 @@ const ui = {
                     const available = profile.motoboy_available === true;
                     html += `
                         <div class="profile-menu-group-title">Entregas</div>
+                        <div id="motoboy-status-slot"></div>
                         <div class="profile-motoboy-inline">
-                            <span class="profile-motoboy-badge"><i class="fas fa-motorcycle"></i> ${vehicleLabel}</span>
+                            <span class="profile-motoboy-badge"><i class="fas fa-motorcycle"></i> ${_e(vehicleLabel)}</span>
                             <label class="checkbox-label">
                                 <input type="checkbox" id="profile-motoboy-available" ${available ? 'checked' : ''} onchange="app.toggleMotoboyAvailable(this.checked)">
                                 <span class="checkmark"></span> Disponível para entregas
@@ -1569,6 +1610,7 @@ const ui = {
             }
 
             this.elements.profile.innerHTML = html;
+            if (window.extras && isOwner && profile.is_motoboy) extras.renderMotoboyStatus();
 
             // Inicializa o carrinho ao entrar na loja do comerciante
             if (isMerchant && !isOwner) {
@@ -1748,33 +1790,30 @@ const ui = {
      * Atualiza contador de curtidas na UI
      */
     updateLikeCount(promoId, count, isLiked) {
-        const card = document.querySelector(`[data-id="${promoId}"]`);
-        if (!card) return;
-
-        const btn = card.querySelector('.action-group .action-btn:first-child');
-        if (!btn) return;
-        const icon = btn.querySelector('i');
-        const span = btn.querySelector('span');
-
-        btn.classList.toggle('active', isLiked);
-        icon.className = isLiked ? 'fas fa-fire fire-on' : 'fas fa-fire fire-off';
-        span.textContent = count;
+        const sel = `.promo-card[data-id="${CSS && CSS.escape ? CSS.escape(String(promoId)) : promoId}"]`;
+        document.querySelectorAll(sel).forEach(card => {
+            const btn = card.querySelector('.action-btn-like') || card.querySelector('.action-group .action-btn:first-child');
+            if (!btn) return;
+            const icon = btn.querySelector('i');
+            const span = btn.querySelector('span');
+            btn.classList.toggle('active', isLiked);
+            if (icon) icon.className = isLiked ? 'fas fa-fire fire-on' : 'fas fa-fire fire-off';
+            if (span) span.textContent = count;
+        });
     },
 
     /**
      * Atualiza estado de favorito na UI
      */
     updateFavoriteState(promoId, isFavorited) {
-        const card = document.querySelector(`[data-id="${promoId}"]`);
-        if (!card) return;
-
-        const btn = card.querySelector('.action-btn-favorite');
-        if (!btn) return;
-        const icon = btn.querySelector('i');
-        if (!icon) return;
-
-        btn.classList.toggle('active', isFavorited);
-        icon.className = isFavorited ? 'fas fa-bookmark' : 'far fa-bookmark';
+        const sel = `.promo-card[data-id="${CSS && CSS.escape ? CSS.escape(String(promoId)) : promoId}"]`;
+        document.querySelectorAll(sel).forEach(card => {
+            const btn = card.querySelector('.action-btn-favorite');
+            if (!btn) return;
+            const icon = btn.querySelector('i');
+            btn.classList.toggle('active', isFavorited);
+            if (icon) icon.className = isFavorited ? 'fas fa-bookmark' : 'far fa-bookmark';
+        });
     },
 
     // ==================== FUNÇÕES PARA O MAPA ====================
