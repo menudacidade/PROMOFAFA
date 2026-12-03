@@ -5,6 +5,12 @@
  * CORREÇÃO: Botão WhatsApp nos stories normalizado (espaços removidos dos URLs)
  */
 
+// Helpers de escape (proteção contra XSS em templates HTML)
+const _e = (v) => (typeof utils !== 'undefined' && utils.escapeHTML) ? utils.escapeHTML(v) : String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const _u = (v) => _e((typeof utils !== 'undefined' && utils.sanitizeUrl) ? utils.sanitizeUrl(v) : (/^\s*javascript:/i.test(String(v || '')) ? '' : String(v || '')));
+// Para valores usados dentro de onclick="fn('...')": JSON + escape de atributo
+const _js = (v) => _e(JSON.stringify(String(v ?? '')));
+
 const ui = {
     // Elementos cacheados
     elements: {},
@@ -13,9 +19,10 @@ const ui = {
      * Formata o endereço de RETIRADA (comerciante) com link do Google Maps usando lat/lng.
      */
     formatPickupAddress(address, lat, lng) {
-        const label = address || 'Ver localização';
-        if (lat && lng) {
-            const url = `https://maps.google.com/?q=${lat},${lng}`;
+        const label = _e(address || 'Ver localização');
+        const la = Number(lat), ln = Number(lng);
+        if (lat && lng && Number.isFinite(la) && Number.isFinite(ln)) {
+            const url = `https://maps.google.com/?q=${la},${ln}`;
             return `<a href="${url}" target="_blank" rel="noopener noreferrer" class="maps-link-btn maps-pickup-btn"><i class="fas fa-store"></i> ${label}</a>`;
         }
         return label;
@@ -26,13 +33,13 @@ const ui = {
      */
     formatDeliveryAddress(rawAddress) {
         if (!rawAddress) return '-';
-        const mapsMatch = rawAddress.match(/(https:\/\/maps\.google\.com\/\?q=[^\s]+)/);
+        const mapsMatch = rawAddress.match(/(https:\/\/maps\.google\.com\/\?q=[-\d.,]+)/);
         if (mapsMatch) {
-            const url = mapsMatch[1];
+            const url = _e(mapsMatch[1]);
             let label = rawAddress.replace(/ — https:\/\/maps\.google\.com\/\?q=[^\s]+/, '').replace('📍 ', '').trim();
             // Se o label parecer coordenadas (só números, vírgula, ponto, sinal) exibe texto amigável
             if (!label || /^[-\d.,\s]+$/.test(label)) label = 'Ver localização no mapa';
-            return `<a href="${url}" target="_blank" rel="noopener noreferrer" class="maps-link-btn"><i class="fas fa-map-marker-alt"></i> ${label}</a>`;
+            return `<a href="${url}" target="_blank" rel="noopener noreferrer" class="maps-link-btn"><i class="fas fa-map-marker-alt"></i> ${_e(label)}</a>`;
         }
         return utils.sanitizeInput ? utils.sanitizeInput(rawAddress) : rawAddress;
     },
@@ -946,7 +953,7 @@ const ui = {
         const whatsappNumber = utils.normalizeWhatsAppNumber(author.phone || '');
         let whatsappLink = '';
         if (whatsappNumber) {
-            const message = encodeURIComponent(`Olá! Vi sua promoção "${promo.title}" no PROMOCITY e me interessei. Ainda está disponível?`);
+            const message = encodeURIComponent(`Olá! Vi sua promoção "${promo.title}" no PromoAppIvaí e me interessei. Ainda está disponível?`);
             whatsappLink = `https://wa.me/${whatsappNumber}?text=${message}`;
         }
         const safeWhatsappLink = safeUrl(whatsappLink, '#');
@@ -1028,9 +1035,9 @@ const ui = {
                                 <i class="fas fa-share-alt"></i>
                             </button>
                             ${safeWhatsappLink && safeWhatsappLink !== '#' ? `
-                                <button type="button" class="action-btn action-btn-whatsapp" onclick="window.open('${safeWhatsappLink}', '_blank')" title="WhatsApp">
+                                <a class="action-btn action-btn-whatsapp" href="${esc(safeWhatsappLink)}" target="_blank" rel="noopener noreferrer" title="Pedir pelo WhatsApp" aria-label="Pedir pelo WhatsApp">
                                     <i class="fab fa-whatsapp"></i>
-                                </button>
+                                </a>
                             ` : ''}
                         </div>
                         <div class="action-group action-group-secondary">
@@ -1117,6 +1124,42 @@ const ui = {
      * Renderiza perfil do usuário
      * AGORA DIFERENCIA: dono do perfil vs visitante
      */
+    /**
+     * Status aberto/fechado a partir de business_hours (texto livre).
+     * Formatos reconhecidos: "08:00-18:00", "Seg-Sex 08:00 às 18:00", "8h às 18h".
+     * Se não for possível interpretar, mostra apenas o horário informado.
+     */
+    _parseBusinessHours(raw) {
+        const txt = String(raw || '').trim();
+        if (!txt) return null;
+        const m = txt.match(/(\d{1,2})(?:[:h](\d{2}))?\s*h?\s*(?:-|–|às|as|a|até)\s*(\d{1,2})(?:[:h](\d{2}))?/i);
+        if (!m) return { text: txt, open: null };
+        const start = (+m[1]) * 60 + (+(m[2] || 0));
+        let end = (+m[3]) * 60 + (+(m[4] || 0));
+        if (end === 0) end = 24 * 60;
+        const now = new Date();
+        const mins = now.getHours() * 60 + now.getMinutes();
+        // Dias: "seg-sex", "seg a sab" — se informado e hoje fora, fechado
+        const dias = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sab'];
+        const dm = txt.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').match(/(dom|seg|ter|qua|qui|sex|sab)\w*\s*(?:-|a|ate|à)\s*(dom|seg|ter|qua|qui|sex|sab)/);
+        let diaOk = true;
+        if (dm) {
+            const d0 = dias.indexOf(dm[1]), d1 = dias.indexOf(dm[2]), hoje = now.getDay();
+            diaOk = d0 <= d1 ? (hoje >= d0 && hoje <= d1) : (hoje >= d0 || hoje <= d1);
+        }
+        const open = diaOk && (end > start ? (mins >= start && mins < end) : (mins >= start || mins < end));
+        return { text: txt, open };
+    },
+
+    _storeHoursBadge(raw) {
+        const h = this._parseBusinessHours(raw);
+        if (!h) return '';
+        const state = h.open === null ? '' : (h.open
+            ? '<span class="store-open-badge is-open">● Aberto agora</span>'
+            : '<span class="store-open-badge is-closed">● Fechado agora</span>');
+        return `<div class="store-hours-row">${state}<span class="store-hours-text"><i class="far fa-clock"></i> ${_e(h.text)}</span></div>`;
+    },
+
     renderProfile(user) {
         const esc = utils.escapeHTML || utils.sanitizeInput;
         const safeUrl = (url, fallback = '#', allowDataImage = false) => (
@@ -1183,7 +1226,7 @@ const ui = {
             const whatsappNumber = utils.normalizeWhatsAppNumber(profile.phone || '');
             let whatsappLink = '';
             if (whatsappNumber) {
-                const message = encodeURIComponent('Olá! Vi seu perfil no PROMOCITY e gostaria de mais informações.');
+                const message = encodeURIComponent('Olá! Vi sua loja no PromoAppIvaí e gostaria de mais informações.');
                 whatsappLink = `https://wa.me/${whatsappNumber}?text=${message}`;
             }
             const safeWhatsappLink = safeUrl(whatsappLink, '#');
@@ -1225,11 +1268,7 @@ const ui = {
                         <span class="profile-type">
                             <i class="fas fa-store"></i> ${categoryDisplayLabel || 'Comerciante'}
                         </span>
-                        <div class="merchant-hero-rating">
-                            <span class="merchant-hero-stars">★★★★★</span>
-                            <span class="merchant-hero-score">4.8</span>
-                            <span class="merchant-hero-reviews">Avaliações</span>
-                        </div>
+                        ${this._storeHoursBadge(profile.business_hours)}
                         ${storeInfoItems.length ? `
                         <button class="merchant-info-toggle" onclick="(function(btn){var grid=btn.nextElementSibling;var open=grid.classList.toggle('merchant-business-grid--open');btn.querySelector('.merchant-info-toggle-icon').style.transform=open?'rotate(180deg)':'rotate(0deg)';btn.querySelector('.merchant-info-toggle-text').textContent=open?'Ocultar informações':'Ver informações da loja';})(this)" type="button">
                             <i class="fas fa-info-circle"></i>
@@ -1765,15 +1804,15 @@ const ui = {
             const price = utils.formatCurrency(promo.new_price);
             
             html += `
-                <div class="map-promo-item" data-promo-id="${promo.id}" onclick="app.openPromoFromMap('${promo.id}')">
-                    <img src="${imageUrl}" 
-                         alt="${promo.title}" 
+                <div class="map-promo-item" data-promo-id="${_e(promo.id)}" onclick="app.openPromoFromMap(${_js(promo.id)})">
+                    <img src="${_u(imageUrl)}" 
+                         alt="${_e(promo.title)}" 
                          class="map-promo-image"
                          loading="lazy"
                          onerror="this.src='data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'70\' height=\'70\' viewBox=\'0 0 70 70\'%3E%3Crect width=\'70\' height=\'70\' fill=\'%23cccccc\'/%3E%3Ctext x=\'35\' y=\'35\' text-anchor=\'middle\' dy=\'.3em\' fill=\'%23999\' font-size=\'12\' font-family=\'Arial\'%3E📷%3C/text%3E%3C/svg%3E'">
                     <div class="map-promo-info">
-                        <h4>${promo.title}</h4>
-                        <div class="map-promo-store">${storeName}</div>
+                        <h4>${_e(promo.title)}</h4>
+                        <div class="map-promo-store">${_e(storeName)}</div>
                         <div class="map-promo-price">${price}</div>
                     </div>
                 </div>
@@ -1812,9 +1851,9 @@ const ui = {
         const price = utils.formatCurrency(promo.new_price);
         summaryEl.innerHTML = `
             <div class="delivery-promo-summary">
-                <img src="${promo.image_url || ''}" alt="${promo.title}" loading="lazy" onerror="this.style.display='none'">
+                <img src="${_u(promo.image_url || '')}" alt="${_e(promo.title)}" loading="lazy" onerror="this.style.display='none'">
                 <div>
-                    <strong>${promo.title}</strong>
+                    <strong>${_e(promo.title)}</strong>
                     <p>${price}</p>
                 </div>
             </div>
@@ -1850,16 +1889,16 @@ const ui = {
             const qty = currentItems.find(i => String(i.extraKey || i.promoId) === itemKey)?.qty || 0;
             const priceNum = parseFloat(p.new_price);
             const canAdd = p.canAdd !== false && Number.isFinite(priceNum) && priceNum > 0;
-            const promoJson = JSON.stringify(p).replace(/"/g, '&quot;');
+            const promoJson = _e(JSON.stringify(p));
             const keyEsc = itemKey.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
             const imgHtml = p.image_url
-                ? `<img src="${p.image_url}" alt="${utils.sanitizeInput(p.title)}" onerror="this.style.display='none'">`
+                ? `<img src="${_u(p.image_url)}" alt="${_e(p.title)}" onerror="this.style.display='none'">`
                 : `<div class="other-promo-no-img"><i class="fas fa-${sourceType === 'highlight' ? 'star' : 'tag'}"></i></div>`;
             const addControl = !canAdd
                 ? `<span class="other-promo-disabled">Sob consulta</span>`
                 : inCart
                 ? `<div class="other-promo-qty-ctrl">
-                       <button type="button" class="other-qty-btn minus" onclick="event.stopPropagation(); app.removeOneExtraDeliveryItem('${keyEsc}')">
+                       <button type="button" class="other-qty-btn minus" onclick="event.stopPropagation(); app.removeOneExtraDeliveryItem(${_js(itemKey)})">
                            <i class="fas fa-minus"></i>
                        </button>
                        <span class="other-promo-qty-val">${qty}</span>
@@ -1961,16 +2000,17 @@ const ui = {
             const created = n.created_at ? utils.formatDate(n.created_at) : '';
             const unreadClass = n.is_read ? '' : 'unread';
             const actionUrl = n.action_url || '';
-            const escapedUrl = actionUrl.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+            const nid = _js(n.id);
+            const nurl = _js(actionUrl);
             const action = actionUrl ? `
                 <div class="notification-action">
-                    <button type="button" class="notif-action-btn" onclick="event.stopPropagation(); app.openNotificationAction('${n.id}', '${escapedUrl}')">
+                    <button type="button" class="notif-action-btn" onclick="event.stopPropagation(); app.openNotificationAction(${nid}, ${nurl})">
                         <i class="fas fa-arrow-right"></i> ${utils.sanitizeInput(n.action_label || 'Abrir')}
                     </button>
                 </div>
             ` : '';
             return `
-                <div class="notification-item ${unreadClass}" data-notification-id="${n.id}" onclick="app.openNotificationAction('${n.id}', '${escapedUrl}')">
+                <div class="notification-item ${unreadClass}" data-notification-id="${_e(n.id)}" onclick="app.openNotificationAction(${nid}, ${nurl})">
                     <div class="notif-icon-col">
                         <span class="notif-icon-circle ${unreadClass}"><i class="fas fa-bell"></i></span>
                     </div>
@@ -1978,7 +2018,7 @@ const ui = {
                         <div class="notification-title">${utils.sanitizeInput(n.title || '')}</div>
                         <div class="notification-message">${utils.sanitizeInput(n.message || '')}</div>
                         <div class="notification-meta">
-                            <span class="notif-time-label">${created}</span>
+                            <span class="notif-time-label">${_e(created)}</span>
                             <span class="notification-read-status ${n.is_read ? 'notif-read' : 'notif-unread-tag'}">${n.is_read ? '' : 'Nova'}</span>
                         </div>
                         ${action}
@@ -2008,14 +2048,14 @@ const ui = {
                 ? `<p><i class="fas fa-road"></i> Distância estimada: <strong>${km.toFixed(1)} km</strong></p>`
                 : '';
             return `
-                <div class="delivery-card available" data-delivery-id="${d.id}">
-                    <h4>${d.promotion?.title || 'Promoção'}</h4>
-                    <p><i class="fas fa-store"></i> ${merchant.business_name || merchant.name || ''}</p>
+                <div class="delivery-card available" data-delivery-id="${_e(d.id)}">
+                    <h4>${_e(d.promotion?.title || 'Promoção')}</h4>
+                    <p><i class="fas fa-store"></i> ${_e(merchant.business_name || merchant.name || '')}</p>
                     <p><i class="fas fa-map-marker-alt"></i> Retirada: ${this.formatPickupAddress(d.pickup_address || merchant.business_address, d.pickup_lat || merchant.latitude, d.pickup_lng || merchant.longitude)}</p>
                     <p><i class="fas fa-map-pin"></i> Entrega: ${this.formatDeliveryAddress(d.delivery_address)}</p>
                     ${distHtml}
                     <p class="delivery-fee"><i class="fas fa-tag"></i> Taxa de entrega: <strong>${utils.formatCurrency(parseFloat(d.delivery_fee || 0))}</strong></p>
-                    <button type="button" class="btn btn-primary btn-block" onclick="app.acceptDeliveryAsMotoboy('${d.id}')">
+                    <button type="button" class="btn btn-primary btn-block" onclick="app.acceptDeliveryAsMotoboy(${_js(d.id)})">
                         <i class="fas fa-motorcycle"></i> Aceitar entrega
                     </button>
                 </div>
@@ -2033,11 +2073,11 @@ const ui = {
         el.innerHTML = list.map(d => {
             const statusLabel = { waiting_motoboy: 'Aceita', picked_up: 'Pegou', in_delivery: 'A caminho' }[d.status] || d.status;
             return `
-                <div class="delivery-card in-progress" data-delivery-id="${d.id}">
-                    <h4>${d.promotion?.title || 'Promoção'}</h4>
-                    <p><strong>Status:</strong> ${statusLabel}</p>
+                <div class="delivery-card in-progress" data-delivery-id="${_e(d.id)}">
+                    <h4>${_e(d.promotion?.title || 'Promoção')}</h4>
+                    <p><strong>Status:</strong> ${_e(statusLabel)}</p>
                     <p>${this.formatDeliveryAddress(d.delivery_address)}</p>
-                    <button type="button" class="btn btn-primary btn-block" onclick="app.openDeliveryDetail('${d.id}')">Ver detalhes</button>
+                    <button type="button" class="btn btn-primary btn-block" onclick="app.openDeliveryDetail(${_js(d.id)})">Ver detalhes</button>
                 </div>
             `;
         }).join('');
@@ -2053,7 +2093,7 @@ const ui = {
         el.innerHTML = list.map(d => {
             return `
                 <div class="delivery-card history">
-                    <h4>${d.promotion?.title || 'Promoção'}</h4>
+                    <h4>${_e(d.promotion?.title || 'Promoção')}</h4>
                     <p>${utils.formatRelativeTime(d.updated_at)} · ${utils.formatCurrency(parseFloat(d.delivery_fee))}</p>
                 </div>
             `;
@@ -2070,6 +2110,7 @@ const ui = {
         const statusLabels = {
             pending_merchant: 'Aguardando comerciante',
             accepted_merchant: 'Aguardando motoboy',
+            waiting_motoboy: 'Motoboy a caminho da loja',
             rejected_merchant: 'Recusado',
             picked_up: 'Motoboy pegou',
             in_delivery: 'A caminho',
@@ -2090,15 +2131,15 @@ const ui = {
             }
 
             return `
-                <div class="merchant-order-card" data-delivery-id="${d.id}">
+                <div class="merchant-order-card" data-delivery-id="${_e(d.id)}">
                     <div class="merchant-order-header">
-                        <strong>${d.promotion?.title || 'Promoção'}</strong>
-                        <span class="order-status ${d.status}">${status}</span>
+                        <strong>${_e(d.promotion?.title || 'Promoção')}</strong>
+                        <span class="order-status ${_e(d.status)}">${_e(status)}</span>
                     </div>
-                    <p><i class="fas fa-store"></i> ${d.merchant?.business_name || d.merchant?.name || 'Comerciante'}</p>
+                    <p><i class="fas fa-store"></i> ${_e(d.merchant?.business_name || d.merchant?.name || 'Comerciante')}</p>
                     ${itemsHtml}
                     <p><i class="fas fa-tag"></i> Total: <strong>${utils.formatCurrency(parseFloat(d.total))}</strong></p>
-                    ${canTrack ? `<button type="button" class="btn btn-primary btn-block" onclick="app.openDeliveryTracking('${d.id}')">Acompanhar entrega</button>` : ''}
+                    ${canTrack ? `<button type="button" class="btn btn-primary btn-block" onclick="app.openDeliveryTracking(${_js(d.id)})">Acompanhar entrega</button>` : ''}
                 </div>
             `;
         }).join('');
@@ -2114,6 +2155,7 @@ const ui = {
         const statusLabels = {
             pending_merchant: 'Aguardando sua resposta',
             accepted_merchant: 'Aguardando motoboy',
+            waiting_motoboy: 'Motoboy a caminho da loja',
             rejected_merchant: 'Recusado',
             picked_up: 'Motoboy pegou',
             in_delivery: 'A caminho',
@@ -2147,7 +2189,7 @@ const ui = {
                 ? `<span class="troco-info"> · Troco para ${utils.formatCurrency(changeFor)}</span>`
                 : '';
             const paymentHtml = pmLabel
-                ? `<p><span class="payment-method-badge ${pmKey}"><i class="fas ${pmIcon}"></i> ${pmLabel}</span>${trocoHtml}</p>`
+                ? `<p><span class="payment-method-badge ${_e(pmKey)}"><i class="fas ${_e(pmIcon)}"></i> ${_e(pmLabel)}</span>${trocoHtml}</p>`
                 : `<p><span class="payment-method-badge" style="background:#f3f4f6;color:#6b7280;border-color:#e5e7eb"><i class="fas fa-wallet"></i> Pagamento não informado</span></p>`;
 
             // WhatsApp do cliente
@@ -2155,26 +2197,27 @@ const ui = {
             const clientName  = d.client?.name || d.client_name || 'Cliente';
             const promoTitle  = d.promotion?.title || 'promoção';
             const waText = encodeURIComponent(
-                `Olá ${clientName}! Vi seu pedido de "${promoTitle}" no PROMOCITY. Podemos combinar os detalhes da entrega?`
+                `Olá ${clientName}! Vi seu pedido de "${promoTitle}" no PromoAppIvaí. Podemos combinar os detalhes da entrega?`
             );
+            const clientWa = (utils.normalizeWhatsAppNumber && utils.normalizeWhatsAppNumber(clientPhone)) || (clientPhone.startsWith('55') ? clientPhone : '55' + clientPhone);
             const waHtml = clientPhone
-                ? `<a href="https://wa.me/55${clientPhone}?text=${waText}" target="_blank" class="btn btn-whatsapp btn-block">
+                ? `<a href="https://wa.me/${_e(clientWa)}?text=${waText}" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp btn-block">
                        <i class="fab fa-whatsapp"></i> Falar com o cliente
                    </a>`
                 : '';
 
             // Observações limpas (sem o prefixo de pagamento)
             const notesHtml = notesClean
-                ? `<p class="order-notes"><i class="fas fa-comment-dots"></i> ${notesClean}</p>`
+                ? `<p class="order-notes"><i class="fas fa-comment-dots"></i> ${_e(notesClean)}</p>`
                 : '';
 
             return `
-                <div class="merchant-order-card" data-delivery-id="${d.id}">
+                <div class="merchant-order-card" data-delivery-id="${_e(d.id)}">
                     <div class="merchant-order-header">
-                        <strong>${promoTitle}</strong>
-                        <span class="order-status ${d.status}">${status}</span>
+                        <strong>${_e(promoTitle)}</strong>
+                        <span class="order-status ${_e(d.status)}">${_e(status)}</span>
                     </div>
-                    <p><i class="fas fa-user"></i> <strong>${clientName}</strong> · ${clientPhone ? `(${d.client?.phone || d.client_phone})` : 'sem telefone'}</p>
+                    <p><i class="fas fa-user"></i> <strong>${_e(clientName)}</strong> · ${clientPhone ? `(${_e(d.client?.phone || d.client_phone)})` : 'sem telefone'}</p>
                     <p><i class="fas fa-map-pin"></i> ${this.formatDeliveryAddress(d.delivery_address)}</p>
                     <p><i class="fas fa-tag"></i> Total: <strong>${utils.formatCurrency(parseFloat(d.total))}</strong></p>
                     ${paymentHtml}
@@ -2182,12 +2225,12 @@ const ui = {
                     ${waHtml}
                     ${canRespond ? `
                         <div class="merchant-order-actions">
-                            <button type="button" class="btn btn-primary" onclick="app.merchantAcceptDelivery('${d.id}')">Aceitar</button>
-                            <button type="button" class="btn btn-secondary" onclick="app.merchantRejectDelivery('${d.id}')">Recusar</button>
+                            <button type="button" class="btn btn-primary" onclick="app.merchantAcceptDelivery(${_js(d.id)})">Aceitar</button>
+                            <button type="button" class="btn btn-secondary" onclick="app.merchantRejectDelivery(${_js(d.id)})">Recusar</button>
                         </div>
                     ` : ''}
                     ${['picked_up', 'in_delivery'].includes(d.status) ? `
-                        <button type="button" class="btn btn-secondary btn-block" onclick="app.openDeliveryTracking('${d.id}')">Acompanhar entrega</button>
+                        <button type="button" class="btn btn-secondary btn-block" onclick="app.openDeliveryTracking(${_js(d.id)})">Acompanhar entrega</button>
                     ` : ''}
                 </div>
             `;
@@ -2198,8 +2241,8 @@ const ui = {
         const statusEl = document.getElementById('delivery-tracking-status');
         const detailsEl = document.getElementById('delivery-tracking-details');
         if (!statusEl || !detailsEl) return;
-        const statusLabels = { picked_up: 'Pegou o pedido', in_delivery: 'A caminho', delivered: 'Entregue' };
-        statusEl.innerHTML = `<p class="tracking-status">${statusLabels[delivery.status] || delivery.status}</p>`;
+        const statusLabels = { waiting_motoboy: 'Motoboy a caminho da loja', picked_up: 'Pegou o pedido', in_delivery: 'A caminho', delivered: 'Entregue' };
+        statusEl.innerHTML = `<p class="tracking-status">${_e(statusLabels[delivery.status] || delivery.status)}</p>`;
         detailsEl.innerHTML = `
             <p><strong>Retirada:</strong> ${this.formatPickupAddress(delivery.pickup_address, delivery.pickup_lat, delivery.pickup_lng)}</p>
             <p><strong>Entrega:</strong> ${this.formatDeliveryAddress(delivery.delivery_address)}</p>
@@ -2242,11 +2285,11 @@ const ui = {
 
         contentEl.innerHTML = `
             <div class="delivery-detail-card">
-                <h4>${promo.title || 'Promoção'}</h4>
+                <h4>${_e(promo.title || 'Promoção')}</h4>
                 <p><i class="fas fa-store"></i> Retirar em: ${this.formatPickupAddress(pickupAddr, pickupLat, pickupLng)}</p>
                 <p><i class="fas fa-map-pin"></i> Entregar em: ${this.formatDeliveryAddress(delivery.delivery_address)}</p>
-                <p><i class="fas fa-user"></i> ${client.name || ''} · ${client.phone || ''}</p>
-                <p><i class="fas ${pmIcon}"></i> Pagamento: <span class="payment-method-badge ${pmKey || ''}">${pmLabel}</span>${trocoHtml}</p>
+                <p><i class="fas fa-user"></i> ${_e(client.name || delivery.client_name || '')} · ${_e(client.phone || delivery.client_phone || '')}</p>
+                <p><i class="fas ${pmIcon}"></i> Pagamento: <span class="payment-method-badge ${_e(pmKey || '')}">${_e(pmLabel)}</span>${trocoHtml}</p>
             </div>
         `;
         const nextStatus = { waiting_motoboy: 'picked_up', picked_up: 'in_delivery', in_delivery: 'delivered' }[delivery.status];
@@ -2357,29 +2400,30 @@ const ui = {
     },
 
     _createHighlightRailCard(h, ph, ownerView = false) {
-        const hid = String(h.id || '').replace(/'/g, "\\'");
-        const titleEsc = (h.title || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-        const imgEsc = (h.image_url || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
         const priceNum = h.price != null && h.price !== '' ? parseFloat(h.price) : 0;
         const priceLabel = h.price != null && h.price !== '' ? utils.formatCurrency(h.price) : 'Sob consulta';
+        const cartKey = this._registerCartItem('highlight:' + h.id, { title: h.title || '', price: priceNum, image: h.image_url || '' });
         const ownerBar = ownerView
             ? `<div class="highlight-owner-actions">
-                    <button type="button" class="highlight-icon-btn" onclick="app.openHighlightEditor('${hid}')" title="Editar"><i class="fas fa-pen"></i></button>
-                    <button type="button" class="highlight-icon-btn highlight-icon-btn-danger" onclick="app.deleteStoreHighlight('${hid}')" title="Excluir"><i class="fas fa-trash"></i></button>
+                    <button type="button" class="highlight-icon-btn" onclick="app.openHighlightEditor(${_js(h.id)})" title="Editar"><i class="fas fa-pen"></i></button>
+                    <button type="button" class="highlight-icon-btn highlight-icon-btn-danger" onclick="app.deleteStoreHighlight(${_js(h.id)})" title="Excluir"><i class="fas fa-trash"></i></button>
                </div>`
             : '';
         const actionBtn = ownerView
             ? ''
-            : `<button type="button" class="rail-card-btn" onclick="ui._addToCart('${hid}','${titleEsc}',${priceNum},'${imgEsc}')"><i class="fas fa-plus"></i> Carrinho</button>`;
+            : (priceNum > 0
+                ? `<button type="button" class="rail-card-btn" onclick="ui._addToCartKey(${_js(cartKey)})"><i class="fas fa-plus"></i> Adicionar</button>`
+                : `<span class="rail-card-btn rail-card-btn-muted">Sob consulta</span>`);
         return `
-            <article class="rail-card highlight-rail-card" data-highlight-id="${h.id}">
+            <article class="rail-card highlight-rail-card" data-highlight-id="${_e(h.id)}">
                 ${ownerBar}
                 <div class="rail-card-img-wrap">
-                    <img src="${h.image_url || ph}" alt="${h.title || ''}" loading="lazy" onerror="this.src='${ph}'">
+                    <img src="${_u(h.image_url) || ph}" alt="${_e(h.title || '')}" loading="lazy" onerror="this.src='${ph}'">
                 </div>
                 <div class="rail-card-body">
-                    <h4 class="rail-card-title">${h.title || ''}</h4>
-                    <div class="rail-card-prices"><span class="rail-card-price">${priceLabel}</span></div>
+                    <h4 class="rail-card-title">${_e(h.title || '')}</h4>
+                    ${h.description ? `<p class="rail-card-desc">${_e(h.description)}</p>` : ''}
+                    <div class="rail-card-prices"><span class="rail-card-price">${_e(priceLabel)}</span></div>
                 </div>
                 ${actionBtn}
             </article>
@@ -2389,28 +2433,40 @@ const ui = {
     _createPromoRailCard(promo, ph, ownerView = false) {
         const price = utils.formatCurrency(promo.new_price);
         const oldPrice = promo.old_price ? utils.formatCurrency(promo.old_price) : null;
-        const titleEsc = (promo.title || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-        const imgEsc = (promo.image_url || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-        const idStr = String(promo.id || '').replace(/'/g, "\\'");
+        const cartKey = this._registerCartItem('promotion:' + promo.id, { title: promo.title || '', price: parseFloat(promo.new_price) || 0, image: promo.image_url || '' });
         const actionBtn = ownerView
-            ? `<button type="button" class="rail-card-btn rail-card-btn-owner" onclick="app.editPromo('${idStr}')"><i class="fas fa-pen"></i> Editar</button>`
-            : `<button type="button" class="rail-card-btn" onclick="ui._addToCart('${promo.id}','${titleEsc}',${promo.new_price || 0},'${imgEsc}')"><i class="fas fa-plus"></i> Carrinho</button>`;
+            ? `<button type="button" class="rail-card-btn rail-card-btn-owner" onclick="app.editPromo(${_js(promo.id)})"><i class="fas fa-pen"></i> Editar</button>`
+            : `<button type="button" class="rail-card-btn" onclick="ui._addToCartKey(${_js(cartKey)})"><i class="fas fa-plus"></i> Adicionar</button>`;
         return `
-            <article class="rail-card promo-rail-card" data-id="${promo.id}">
+            <article class="rail-card promo-rail-card" data-id="${_e(promo.id)}">
                 <div class="rail-card-img-wrap">
-                    <img src="${promo.image_url || ph}" alt="${promo.title || ''}" loading="lazy" onerror="this.src='${ph}'">
+                    <img src="${_u(promo.image_url) || ph}" alt="${_e(promo.title || '')}" loading="lazy" onerror="this.src='${ph}'">
                     ${promo.is_hot ? '<span class="product-badge-hot">HOT</span>' : ''}
                 </div>
                 <div class="rail-card-body">
-                    <h4 class="rail-card-title">${promo.title || ''}</h4>
+                    <h4 class="rail-card-title">${_e(promo.title || '')}</h4>
                     <div class="rail-card-prices">
-                        <span class="rail-card-price">${price}</span>
-                        ${oldPrice ? `<span class="rail-card-old">${oldPrice}</span>` : ''}
+                        <span class="rail-card-price">${_e(price)}</span>
+                        ${oldPrice ? `<span class="rail-card-old">${_e(oldPrice)}</span>` : ''}
                     </div>
                 </div>
                 ${actionBtn}
             </article>
         `;
+    },
+
+    // Registro dos produtos exibidos na loja (evita passar texto livre em onclick)
+    _cartRegistry: {},
+
+    _registerCartItem(key, item) {
+        this._cartRegistry[key] = { id: key, title: item.title, price: item.price, image: item.image };
+        return key;
+    },
+
+    _addToCartKey(key) {
+        const item = this._cartRegistry[key];
+        if (!item) return;
+        this._addToCart(item.id, item.title, item.price, item.image);
     },
 
     // ── Countdown manager ─────────────────────────────────────────────────────
@@ -2537,22 +2593,21 @@ const ui = {
         }
 
         list.innerHTML = this._cart.items.map(item => {
-            const tEsc = (item.title || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-            const iEsc = (item.image || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+            if (!this._cartRegistry[item.id]) this._registerCartItem(item.id, item);
             return `
                 <div class="cart-item">
-                    <img src="${item.image || ph}" alt="${item.title || ''}" class="cart-item-img"
+                    <img src="${_u(item.image) || ph}" alt="${_e(item.title || '')}" class="cart-item-img"
                          onerror="this.src='${ph}'">
                     <div class="cart-item-info">
-                        <div class="cart-item-name">${item.title || ''}</div>
+                        <div class="cart-item-name">${_e(item.title || '')}</div>
                         <div class="cart-item-price">${utils.formatCurrency(item.price * item.qty)}</div>
                     </div>
                     <div class="cart-item-controls">
-                        <button type="button" class="cart-qty-btn" onclick="ui._removeFromCart('${item.id}')">
+                        <button type="button" class="cart-qty-btn" onclick="ui._removeFromCart(${_js(item.id)})" aria-label="Remover um">
                             <i class="fas fa-minus"></i>
                         </button>
                         <span class="cart-qty-val">${item.qty}</span>
-                        <button type="button" class="cart-qty-btn" onclick="ui._addToCart('${item.id}','${tEsc}',${item.price},'${iEsc}')">
+                        <button type="button" class="cart-qty-btn" onclick="ui._addToCartKey(${_js(item.id)})" aria-label="Adicionar um">
                             <i class="fas fa-plus"></i>
                         </button>
                     </div>
@@ -2578,7 +2633,7 @@ const ui = {
         );
         const total = this._cart.items.reduce((s, i) => s + i.price * i.qty, 0);
         const msg = [
-            'Olá! Gostaria de fazer um pedido pelo PROMOCITY:',
+            'Olá! Gostaria de fazer um pedido pelo PromoAppIvaí:',
             '',
             ...lines,
             '',

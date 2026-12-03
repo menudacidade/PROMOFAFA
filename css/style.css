@@ -7924,3 +7924,12 @@ a.merchant-store-link:hover {
 .credit-pill[data-state="empty"] { background: #fdecea; color: #b42318; }
 .credit-pill[data-state="pro"] { background: #fff4d6; color: #8a5a00; }
 .upgrade-nota { font-size: 12px; color: #6b7280; margin: 8px 0 12px; text-align: center; }
+
+/* ── Horário / aberto-fechado (F10) ───────────────────────── */
+.store-hours-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; margin-top: 8px; font-size: 13px; }
+.store-open-badge { padding: 3px 10px; border-radius: 999px; font-weight: 700; font-size: 12px; }
+.store-open-badge.is-open { background: #e7f8ee; color: #137a3f; }
+.store-open-badge.is-closed { background: #fdecea; color: #b42318; }
+.store-hours-text { color: inherit; opacity: .9; }
+.rail-card-desc { font-size: 12px; color: #6b7280; margin: 2px 0 4px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.rail-card-btn-muted { opacity: .6; cursor: default; }
