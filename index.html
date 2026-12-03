@@ -40,6 +40,7 @@
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
     <link rel="stylesheet" href="css/style.css?v=20261203c">
+    <link rel="stylesheet" href="css/ds.css?v=20261203c">
 </head>
 <body>
     <!-- Toast Container -->
@@ -275,31 +276,31 @@
         <!-- Categorias Home -->
         <div class="home-cats-bar" id="home-cats-bar" role="group" aria-label="Filtrar por categoria">
             <button type="button" class="home-cat-chip home-cat-chip--active" data-home-category="all">
-                <span class="home-cat-chip-icon">🛍️</span>
+                <span class="home-cat-chip-icon"><i class="fas fa-border-all" aria-hidden="true"></i></span>
                 <span class="home-cat-chip-label">Todos</span>
             </button>
             <button type="button" class="home-cat-chip" data-home-category="food">
-                <span class="home-cat-chip-icon">🍔</span>
+                <span class="home-cat-chip-icon"><i class="fas fa-utensils" aria-hidden="true"></i></span>
                 <span class="home-cat-chip-label">Alimentação</span>
             </button>
             <button type="button" class="home-cat-chip" data-home-category="clothing">
-                <span class="home-cat-chip-icon">👕</span>
+                <span class="home-cat-chip-icon"><i class="fas fa-shirt" aria-hidden="true"></i></span>
                 <span class="home-cat-chip-label">Vestuário</span>
             </button>
             <button type="button" class="home-cat-chip" data-home-category="services">
-                <span class="home-cat-chip-icon">🔧</span>
+                <span class="home-cat-chip-icon"><i class="fas fa-screwdriver-wrench" aria-hidden="true"></i></span>
                 <span class="home-cat-chip-label">Serviços</span>
             </button>
             <button type="button" class="home-cat-chip" data-home-category="health">
-                <span class="home-cat-chip-icon">❤️</span>
+                <span class="home-cat-chip-icon"><i class="fas fa-heart-pulse" aria-hidden="true"></i></span>
                 <span class="home-cat-chip-label">Saúde</span>
             </button>
             <button type="button" class="home-cat-chip" data-home-category="tech">
-                <span class="home-cat-chip-icon">💻</span>
+                <span class="home-cat-chip-icon"><i class="fas fa-laptop" aria-hidden="true"></i></span>
                 <span class="home-cat-chip-label">Tecnologia</span>
             </button>
             <button type="button" class="home-cat-chip" data-home-category="other">
-                <span class="home-cat-chip-icon">📦</span>
+                <span class="home-cat-chip-icon"><i class="fas fa-box" aria-hidden="true"></i></span>
                 <span class="home-cat-chip-label">Outros</span>
             </button>
         </div>
@@ -326,7 +327,7 @@
 
         <!-- Eventos -->
         <div class="home-section-head">
-            <h2 class="home-section-title">Eventos em Ivaí</h2>
+            <h2 class="home-section-title">Eventos em Ivaí<span class="home-section-sub">O que está acontecendo na cidade</span></h2>
             <button type="button" class="home-section-link" data-goto="events">Ver todos <i class="fas fa-chevron-right"></i></button>
         </div>
         <div class="home-events-rail" id="home-events-list">
@@ -380,7 +381,7 @@
             </div>
         </header>
 
-        <div class="feed-container" id="favorites-list">
+        <div class="feed-container ds-feed" id="favorites-list">
             <!-- Favoritos injetados via JS -->
         </div>
 
@@ -598,7 +599,7 @@
             </div>
         </div>
 
-        <div class="feed-container" id="search-results">
+        <div class="feed-container ds-feed" id="search-results">
             <!-- Resultados injetados via JS -->
         </div>
 
@@ -960,7 +961,7 @@
                 <span class="header-title">Promoções</span>
             </div>
         </header>
-        <div class="feed-container" id="promos-list"></div>
+        <div class="feed-container ds-feed" id="promos-list"></div>
         <div class="bottom-spacer"></div>
     </section>
 
@@ -974,9 +975,13 @@
                 </button>
             </div>
         </header>
-        <div class="stores-search">
-            <i class="fas fa-search"></i>
-            <input type="search" id="stores-filter" placeholder="Filtrar lojas pelo nome" autocomplete="off">
+        <div class="stores-top">
+            <label class="ds-search">
+                <i class="fas fa-magnifying-glass" aria-hidden="true"></i>
+                <input type="search" id="stores-filter" placeholder="Buscar loja pelo nome" autocomplete="off" aria-label="Buscar loja pelo nome">
+            </label>
+            <div class="stores-cats" id="stores-cats" role="group" aria-label="Filtrar lojas por categoria"></div>
+            <p class="stores-count" id="stores-count"></p>
         </div>
         <div class="stores-grid" id="stores-list"></div>
         <div class="bottom-spacer"></div>
@@ -988,16 +993,21 @@
             <div class="header-content">
                 <span class="header-title">Eventos</span>
                 <button type="button" class="btn btn-primary btn-sm" id="btn-new-event">
-                    <i class="fas fa-plus"></i> Divulgar evento
+                    <i class="fas fa-plus"></i> Divulgar
                 </button>
             </div>
         </header>
         <div class="events-list" id="events-list"></div>
         <div id="my-events-section" class="my-events-section hidden">
-            <h3 class="events-subtitle">Meus eventos enviados</h3>
+            <div class="ev-section-head"><h2>Meus eventos</h2><span>Edite ou retire quando quiser</span></div>
             <div class="events-list" id="my-events-list"></div>
         </div>
         <div class="bottom-spacer"></div>
+    </section>
+
+    <!-- TELA DETALHE DO EVENTO -->
+    <section id="event-detail-screen" class="screen main-screen hidden">
+        <div id="event-detail" class="evd"></div>
     </section>
 
     <!-- TELA FORMULÁRIO DE EVENTO -->
@@ -1007,7 +1017,7 @@
                 <button type="button" class="back-btn" data-goto="events" aria-label="Voltar">
                     <i class="fas fa-arrow-left"></i>
                 </button>
-                <span class="header-title">Divulgar evento</span>
+                <span class="header-title" id="event-form-title">Divulgar evento</span>
             </div>
         </header>
         <div class="publish-container">
@@ -1018,9 +1028,13 @@
                     <input type="text" id="event-name" maxlength="120" required placeholder="Ex.: Festa da Padroeira">
                 </div>
                 <div class="form-group">
-                    <label for="event-image">Imagem (opcional)</label>
-                    <input type="file" id="event-image" accept="image/jpeg,image/png,image/webp">
+                    <span class="input-label">Imagem de capa (opcional)</span>
                     <img id="event-image-preview" class="event-image-preview hidden" alt="Pré-visualização da imagem do evento">
+                    <label class="ds-file" for="event-image">
+                        <input type="file" id="event-image" accept="image/jpeg,image/png,image/webp">
+                        <span class="ds-file-icon"><i class="far fa-image" aria-hidden="true"></i></span>
+                        <span class="ds-file-text"><strong>Escolher imagem</strong><span id="event-image-name">JPG, PNG ou WebP · formato horizontal fica melhor</span></span>
+                    </label>
                 </div>
                 <div class="form-group">
                     <label for="event-description">Descrição *</label>

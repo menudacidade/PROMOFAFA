@@ -72,6 +72,7 @@ const ui = {
             stores: document.getElementById('stores-screen'),
             events: document.getElementById('events-screen'),
             'event-form': document.getElementById('event-form-screen'),
+            'event-detail': document.getElementById('event-detail-screen'),
             admin: document.getElementById('admin-screen')
         };
 
@@ -982,112 +983,107 @@ const ui = {
         }
         const safeWhatsappLink = safeUrl(whatsappLink, '#');
 
+        const validity = this._promoValidity(promo.expires_at);
+        const hasWhats = safeWhatsappLink && safeWhatsappLink !== '#';
+
         return `
-            <article class="promo-card${isAuthor ? ' promo-card--has-owner-menu' : ''}" data-id="${promoIdAttr}">
+            <article class="promo-card pcard${isAuthor ? ' promo-card--has-owner-menu' : ''}${isHot ? ' is-hot' : ''}" data-id="${promoIdAttr}">
                 ${isAuthor ? `
                 <div class="promo-card-owner-menu-host">
                     <button type="button" class="promo-card-menu-trigger" aria-label="Mais opções" aria-expanded="false" aria-haspopup="true">
-                        <i class="fas fa-ellipsis-vertical" aria-hidden="true"></i>
+                        <i class="fas fa-ellipsis" aria-hidden="true"></i>
                     </button>
                     <div class="promo-card-owner-dropdown" role="menu">
-                        <button type="button" class="promo-card-menu-item" role="menuitem" onclick="app.editPromo(${promoIdJs})" title="Editar">
-                            <span class="promo-card-menu-item-icon" aria-hidden="true">✏️</span>
+                        <button type="button" class="promo-card-menu-item" role="menuitem" onclick="app.editPromo(${promoIdJs})">
+                            <span class="promo-card-menu-item-icon" aria-hidden="true"><i class="fas fa-pen"></i></span>
                             <span class="promo-card-menu-item-label">Editar</span>
                         </button>
-                        <button type="button" class="promo-card-menu-item promo-card-menu-item-danger" role="menuitem" onclick="app.confirmDeletePromo(${promoIdJs})" title="Excluir">
-                            <span class="promo-card-menu-item-icon" aria-hidden="true">🗑️</span>
+                        <button type="button" class="promo-card-menu-item promo-card-menu-item-danger" role="menuitem" onclick="app.confirmDeletePromo(${promoIdJs})">
+                            <span class="promo-card-menu-item-icon" aria-hidden="true"><i class="fas fa-trash"></i></span>
                             <span class="promo-card-menu-item-label">Excluir</span>
                         </button>
                     </div>
                 </div>
                 ` : ''}
-                <div class="promo-header">
-                    <div class="promo-author" onclick="app.loadProfileByAuthor(${authorIdJs})" style="cursor: pointer;">
-                        <img src="${avatarUrl}" 
-                             alt="${safeAuthorName}" class="author-avatar"
-                             loading="lazy"
-                             onerror="this.src='data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'40\' height=\'40\' viewBox=\'0 0 40 40\'%3E%3Crect width=\'40\' height=\'40\' fill=\'%23333\'/%3E%3C/svg%3E'">
-                        <div class="author-info">
-                            <h4>${safeAuthorName}</h4>
-                            <span>${safeCreatedAt}</span>
-                        </div>
+
+                <div class="promo-image-wrap pcard-media">
+                    <img src="${promoImage}" alt="${safeTitle}" class="promo-image" loading="lazy" decoding="async"
+                         onerror="this.onerror=null;this.src='${placeholderImage}'">
+                    <div class="pcard-badges">
+                        ${discount > 0 ? `<span class="pcard-off">-${discount}%</span>` : ''}
+                        ${isHot ? `<span class="promo-badge hot pcard-hot" data-expires-at="${esc(promo.expires_at || '')}"><i class="fas fa-bolt" aria-hidden="true"></i> Em alta<span class="hot-countdown-wrap"><span class="hot-countdown"></span></span></span>` : ''}
                     </div>
-                    ${isHot
-                        ? '<span class="promo-badge hot">HOT 🔥</span>'
-                        : '<span class="promo-badge new">NOVO</span>'
-                    }
                 </div>
-                
-                <div class="promo-image-wrap">
-                    <img src="${promoImage}" 
-                         alt="${safeTitle}" 
-                         class="promo-image" 
-                         loading="lazy"
-                         onerror="this.src='${placeholderImage}'">
-                    ${isHot
-                        ? `<div class="promo-badge hot promo-hot-countdown-overlay" data-expires-at="${esc(promo.expires_at || '')}"><span class="hot-countdown-wrap"><span class="hot-countdown-icon" aria-hidden="true">⏳</span><span class="hot-countdown"></span></span></div>`
-                        : ''
-                    }
-                </div>
-                
-                <div class="promo-content">
+
+                <div class="promo-content pcard-body">
+                    <button type="button" class="promo-author pcard-store" onclick="app.loadProfileByAuthor(${authorIdJs})">
+                        <img src="${avatarUrl}" alt="" class="author-avatar" loading="lazy"
+                             onerror="this.onerror=null;this.style.visibility='hidden'">
+                        <span class="pcard-store-name">${safeAuthorName}</span>
+                        <span class="pcard-dot" aria-hidden="true">·</span>
+                        <span class="pcard-time">${safeCreatedAt}</span>
+                    </button>
+
                     <h3 class="promo-title">${safeTitle}</h3>
-                    <p class="promo-description">${safeDescription}</p>
-                    
-                    <div class="promo-prices">
-                        <div class="promo-price-main">
-                            <span class="promo-price-label">Preço</span>
-                            <span class="new-price">${utils.formatCurrency(promo.new_price)}</span>
-                        </div>
-                        <div class="promo-price-meta">
-                            ${promo.old_price ? `<span class="old-price">de ${utils.formatCurrency(promo.old_price)}</span>` : ''}
-                            ${discount > 0 ? `<span class="discount-badge">-${discount}%</span>` : ''}
-                        </div>
+                    ${safeDescription ? `<p class="promo-description">${safeDescription}</p>` : ''}
+
+                    <div class="promo-prices pcard-prices">
+                        <span class="new-price">${utils.formatCurrency(promo.new_price)}</span>
+                        ${promo.old_price ? `<span class="old-price">${utils.formatCurrency(promo.old_price)}</span>` : ''}
                     </div>
-                    
-                    <div class="promo-actions">
+                    ${validity ? `<p class="pcard-validity${validity.urgent ? ' is-urgent' : ''}"><i class="far fa-clock" aria-hidden="true"></i> ${esc(validity.text)}</p>` : ''}
+
+                    <div class="promo-actions pcard-actions">
                         <div class="action-group">
-                            <button type="button" class="action-btn action-btn-like ${promo.isLiked ? 'active' : ''}" onclick="app.likePromo(${promoIdJs})" title="Fogo">
+                            <button type="button" class="action-btn action-btn-like ${promo.isLiked ? 'active' : ''}" onclick="app.likePromo(${promoIdJs})" aria-label="Curtir">
                                 <i class="fas fa-fire ${promo.isLiked ? 'fire-on' : 'fire-off'}"></i>
                                 <span>${promo.likes_count || 0}</span>
                             </button>
-                            <button type="button" class="action-btn" onclick="app.openComments(${promoIdJs})" title="Comentários">
+                            <button type="button" class="action-btn" onclick="app.openComments(${promoIdJs})" aria-label="Comentários">
                                 <i class="far fa-comment"></i>
                                 <span>${promo.comments_count ?? 0}</span>
                             </button>
-                            <button type="button" class="action-btn" onclick="app.sharePromo(${promoIdJs})" title="Compartilhar">
-                                <i class="fas fa-share-alt"></i>
+                            <button type="button" class="action-btn" onclick="app.sharePromo(${promoIdJs})" aria-label="Compartilhar">
+                                <i class="fas fa-arrow-up-from-bracket"></i>
                             </button>
-                            ${safeWhatsappLink && safeWhatsappLink !== '#' ? `
-                                <a class="action-btn action-btn-whatsapp" href="${esc(safeWhatsappLink)}" target="_blank" rel="noopener noreferrer" title="Pedir pelo WhatsApp" aria-label="Pedir pelo WhatsApp">
-                                    <i class="fab fa-whatsapp"></i>
-                                </a>
-                            ` : ''}
-                        </div>
-                        <div class="action-group action-group-secondary">
-                            ${isAuthor ? `
-                                <div class="promo-owner-actions-hidden" aria-hidden="true">
-                                <button type="button" class="action-btn" onclick="app.editPromo(${promoIdJs})" title="Editar">
-                                    <i class="fas fa-edit"></i>
-                                </button>
-                                <button type="button" class="action-btn" onclick="app.confirmDeletePromo(${promoIdJs})" title="Excluir">
-                                    <i class="fas fa-trash-alt" style="color: var(--error);"></i>
-                                </button>
-                                </div>
-                            ` : ''}
-                            <button type="button" class="action-btn action-btn-favorite ${promo.isFavorited ? 'active' : ''}" onclick="app.toggleFavorite(${promoIdJs})" title="Salvar">
+                            <button type="button" class="action-btn action-btn-favorite ${promo.isFavorited ? 'active' : ''}" onclick="app.toggleFavorite(${promoIdJs})" aria-label="Salvar">
                                 <i class="${promo.isFavorited ? 'fas' : 'far'} fa-bookmark"></i>
                             </button>
                         </div>
-                        ${!isAuthor && auth.currentUser ? `
-                            <button type="button" class="btn btn-delivery" onclick="app.openDeliveryRequest(${promoIdJs})">
-                                <i class="fas fa-motorcycle"></i> Pedir com entrega
-                            </button>
-                        ` : ''}
                     </div>
+
+                    ${(!isAuthor && (hasWhats || auth.currentUser)) ? `
+                    <div class="pcard-cta">
+                        ${hasWhats ? `
+                        <a class="pcard-btn pcard-btn--whats" href="${esc(safeWhatsappLink)}" target="_blank" rel="noopener noreferrer">
+                            <i class="fab fa-whatsapp" aria-hidden="true"></i> Pedir no WhatsApp
+                        </a>` : ''}
+                        ${auth.currentUser ? `
+                        <button type="button" class="pcard-btn pcard-btn--ghost btn-delivery" onclick="app.openDeliveryRequest(${promoIdJs})">
+                            <i class="fas fa-motorcycle" aria-hidden="true"></i> Entrega
+                        </button>` : ''}
+                    </div>` : ''}
                 </div>
             </article>
         `;
+    },
+
+    /** Texto de validade de uma promoção ("Termina hoje às 18h", "Termina em 3 dias"). */
+    _promoValidity(expiresAt) {
+        if (!expiresAt) return null;
+        const end = new Date(expiresAt);
+        if (isNaN(end)) return null;
+        const now = new Date();
+        const ms = end - now;
+        if (ms <= 0) return { text: 'Encerrada', urgent: true };
+        const startOf = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+        const days = Math.round((startOf(end) - startOf(now)) / 864e5);
+        const hh = end.getHours(), mm = end.getMinutes();
+        const hora = mm ? `${hh}h${String(mm).padStart(2, '0')}` : `${hh}h`;
+        if (days === 0) return { text: `Termina hoje às ${hora}`, urgent: true };
+        if (days === 1) return { text: `Termina amanhã às ${hora}`, urgent: true };
+        if (days < 7) return { text: `Termina em ${days} dias`, urgent: false };
+        return { text: `Válida até ${end.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' }).replace('.', '')}`, urgent: false };
     },
 
     /**
@@ -2749,31 +2745,22 @@ const ui = {
             const logoUrl = safeUrl(m.avatar_url, '');
             const storeName = esc(m.business_name || m.name || 'Loja');
             const userId = esc(String(m.id));
+            const cats = { food: 'Alimentação', clothing: 'Vestuário', services: 'Serviços', health: 'Saúde', tech: 'Tecnologia', other: 'Outros' };
+            const cat = esc(cats[m.business_category] || 'Comércio local');
             return `
-                <button
-                    type="button"
-                    class="partner-store-card"
-                    data-merchant-id="${userId}"
-                    aria-label="Ver loja ${storeName}"
-                    title="${storeName}"
-                >
-                    <img
-                        src="${logoUrl}"
-                        alt="${storeName}"
-                        class="partner-store-logo"
-                        loading="lazy"
-                        onerror="this.closest('.partner-store-card').style.display='none'"
-                    >
+                <button type="button" class="partner-store-card" data-merchant-id="${userId}" aria-label="Ver loja ${storeName}">
+                    <img src="${logoUrl}" alt="" class="partner-store-logo" loading="lazy" decoding="async"
+                         onerror="this.closest('.partner-store-card').style.display='none'">
+                    <span class="partner-store-name">${storeName}</span>
+                    <span class="partner-store-cat">${cat}</span>
                 </button>
             `;
         }).join('');
 
         container.innerHTML = `
-            <div class="partner-stores-header">
-                <h2 class="partner-stores-title">
-                    <i class="fas fa-store" aria-hidden="true"></i>
-                    Lojas parceiras
-                </h2>
+            <div class="home-section-head">
+                <h2 class="home-section-title">Lojas de Ivaí<span class="home-section-sub">Conheça o comércio da cidade</span></h2>
+                <button type="button" class="home-section-link" onclick="extras.goTo('stores')">Ver todas <i class="fas fa-chevron-right" aria-hidden="true"></i></button>
             </div>
             <div class="partner-stores-grid" id="partner-stores-grid">
                 ${cards}

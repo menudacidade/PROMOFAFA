@@ -226,7 +226,7 @@
             try {
                 const { data, error } = await supabaseClient
                     .from('users')
-                    .select('id, name, business_name, avatar_url, business_category, business_hours, business_address, plano, data_expiracao_pro')
+                    .select('id, name, business_name, avatar_url, cover_url, business_category, business_hours, business_address, plano, data_expiracao_pro')
                     .eq('user_type', 'merchant')
                     .order('business_name', { ascending: true })
                     .limit(200);
@@ -245,85 +245,195 @@
         renderStores(list, term = '') {
             const el = document.getElementById('stores-list');
             if (!el) return;
-            const t = String(term || '').trim().toLowerCase();
+            const t = String(term || '').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
             const cats = { food: 'Alimentação', clothing: 'Vestuário', services: 'Serviços', health: 'Saúde', tech: 'Tecnologia', other: 'Outros' };
+            const catIcons = { food: 'fa-utensils', clothing: 'fa-shirt', services: 'fa-screwdriver-wrench', health: 'fa-heart-pulse', tech: 'fa-laptop', other: 'fa-box' };
+            const cat = this._storesCat || 'all';
+
+            // Chips de categoria (só as que existem na lista)
+            const chipsEl = document.getElementById('stores-cats');
+            if (chipsEl) {
+                const present = Object.keys(cats).filter(k => (list || []).some(m => m.business_category === k));
+                chipsEl.innerHTML = present.length > 1 ? ['all', ...present].map(k => `
+                    <button type="button" class="home-cat-chip${k === cat ? ' home-cat-chip--active' : ''}" onclick="extras.setStoresCat(${J(k)})">
+                        <span class="home-cat-chip-icon"><i class="fas ${k === 'all' ? 'fa-border-all' : catIcons[k]}" aria-hidden="true"></i></span>
+                        <span class="home-cat-chip-label">${k === 'all' ? 'Todas' : cats[k]}</span>
+                    </button>`).join('') : '';
+            }
+
             const items = (list || []).filter(m => {
+                if (cat !== 'all' && m.business_category !== cat) return false;
                 if (!t) return true;
-                return String(m.business_name || m.name || '').toLowerCase().includes(t);
+                return String(m.business_name || m.name || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').includes(t);
             });
+            const countEl = document.getElementById('stores-count');
+            if (countEl) countEl.textContent = items.length ? `${items.length} ${items.length === 1 ? 'loja' : 'lojas'}` : '';
             if (!items.length) {
-                el.innerHTML = '<div class="empty-state"><i class="fas fa-store"></i><p>Nenhuma loja encontrada</p></div>';
+                el.innerHTML = '<div class="empty-state"><i class="fas fa-store"></i><h3>Nenhuma loja encontrada</h3><p>Tente outro nome ou categoria.</p></div>';
                 return;
             }
-            const ph = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Crect width='80' height='80' rx='40' fill='%23dbe6ff'/%3E%3C/svg%3E";
             el.innerHTML = items.map(m => {
                 const name = m.business_name || m.name || 'Loja';
                 const hours = ui._parseBusinessHours ? ui._parseBusinessHours(m.business_hours) : null;
                 const status = hours && hours.open !== null
-                    ? `<span class="store-open-badge ${hours.open ? 'is-open' : 'is-closed'}">${hours.open ? 'Aberto' : 'Fechado'}</span>`
+                    ? `<span class="store-card-status ${hours.open ? 'is-open' : 'is-closed'}">${hours.open ? 'Aberto' : 'Fechado'}</span>`
                     : '';
                 const isPro = window.pagamento && pagamento.isPerfilPro && pagamento.isPerfilPro(m);
+                const cover = U(m.cover_url);
+                const logo = U(m.avatar_url);
+                const initial = E((name.trim()[0] || 'L').toUpperCase());
+                const addr = m.business_address ? E(String(m.business_address).split(',')[0].trim()) : '';
                 return `
-                    <button type="button" class="store-card" onclick="app.loadProfileByAuthor(${J(m.id)})">
-                        <img class="store-card-logo" src="${U(m.avatar_url) || ph}" alt="" loading="lazy" onerror="this.src='${ph}'">
-                        <span class="store-card-name">${E(name)}${isPro ? ' <i class="fas fa-circle-check store-card-verified" title="Plano Pro"></i>' : ''}</span>
-                        <span class="store-card-cat">${E(cats[m.business_category] || m.business_category || 'Comércio local')}</span>
-                        ${status}
+                    <button type="button" class="store-card store-card--cover" onclick="app.loadProfileByAuthor(${J(m.id)})" aria-label="Abrir loja ${E(name)}">
+                        <span class="store-card-cover">
+                            ${cover ? `<img src="${cover}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : `<i class="fas ${catIcons[m.business_category] || 'fa-store'}" aria-hidden="true"></i>`}
+                        </span>
+                        <span class="store-card-main">
+                            <span class="store-card-logo-wrap">
+                                ${logo ? `<img class="store-card-logo" src="${logo}" alt="" loading="lazy" decoding="async" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'store-card-initial',textContent:${J(initial)}}))">` : `<span class="store-card-initial">${initial}</span>`}
+                            </span>
+                            <span class="store-card-text">
+                                <span class="store-card-name">${E(name)}${isPro ? ' <i class="fas fa-circle-check store-card-verified" aria-label="Loja verificada"></i>' : ''}</span>
+                                <span class="store-card-meta">
+                                    <span>${E(cats[m.business_category] || 'Comércio local')}</span>
+                                    ${addr ? `<span class="store-card-sep">·</span><span class="store-card-addr">${addr}</span>` : ''}
+                                </span>
+                            </span>
+                            ${status}
+                        </span>
                     </button>`;
             }).join('');
         },
 
-        // ───────────────────────── Eventos ─────────────────────────
-
-        _formatEventDate(ev) {
-            try {
-                const [y, mo, d] = String(ev.event_date).split('-').map(Number);
-                const dt = new Date(y, mo - 1, d);
-                const label = dt.toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: 'short' });
-                const time = ev.event_time ? ' · ' + String(ev.event_time).slice(0, 5) : '';
-                return label + time;
-            } catch (_) {
-                return String(ev.event_date || '');
-            }
+        setStoresCat(cat) {
+            this._storesCat = cat;
+            const filter = document.getElementById('stores-filter');
+            this.renderStores(this._storesCache || [], filter ? filter.value : '');
         },
 
-        _eventCard(ev, opts = {}) {
-            const ph = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='240'%3E%3Crect width='400' height='240' fill='%23dbe6ff'/%3E%3C/svg%3E";
+        // ───────────────────────── Eventos ─────────────────────────
+
+        // Datas de evento (event_date é DATE em America/Sao_Paulo → tratar como data local)
+        _evDate(ev) {
+            const [y, mo, d] = String(ev.event_date || '').split('-').map(Number);
+            return (y && mo && d) ? new Date(y, mo - 1, d) : null;
+        },
+
+        _evTime(ev) {
+            return ev.event_time ? String(ev.event_time).slice(0, 5) : '';
+        },
+
+        _formatEventDate(ev) {
+            const dt = this._evDate(ev);
+            if (!dt) return String(ev.event_date || '');
+            const label = dt.toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: 'short' });
+            const time = this._evTime(ev);
+            return label + (time ? ' · ' + time : '');
+        },
+
+        /** "Hoje", "Amanhã", "Sábado", "12 de dez." */
+        _evWhen(ev) {
+            const dt = this._evDate(ev);
+            if (!dt) return '';
+            const today = new Date(); today.setHours(0, 0, 0, 0);
+            const diff = Math.round((dt - today) / 864e5);
+            let day;
+            if (diff === 0) day = 'Hoje';
+            else if (diff === 1) day = 'Amanhã';
+            else if (diff > 1 && diff < 7) day = dt.toLocaleDateString('pt-BR', { weekday: 'long' });
+            else day = dt.toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' }).replace('.', '');
+            day = day.charAt(0).toUpperCase() + day.slice(1);
+            const t = this._evTime(ev);
+            return t ? `${day} · ${t}` : day;
+        },
+
+        _evDateBlock(ev, cls = '') {
+            const dt = this._evDate(ev);
+            if (!dt) return '';
+            const mon = dt.toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '').toUpperCase();
+            return `<span class="ev-dateblock ${cls}"><span class="ev-dateblock-m">${E(mon)}</span><span class="ev-dateblock-d">${dt.getDate()}</span></span>`;
+        },
+
+        /** Imagem real do evento ou estado vazio elegante (sem imagem falsa). */
+        _evMedia(ev, cls = '') {
             const img = U(ev.image_url);
-            const wa = ev.contact_whatsapp ? `https://wa.me/${E(ev.contact_whatsapp)}?text=${encodeURIComponent('Olá! Vi o evento "' + (ev.name || '') + '" no PromoAppIvaí.')}` : '';
-            const statusMap = { pending: ['Aguardando aprovação', 'info'], approved: ['Publicado', 'ok'], rejected: ['Removido pela administração', 'danger'], removed: ['Removido', 'muted'] };
+            return `<span class="ev-media ${cls}${img ? '' : ' is-empty'}">
+                ${img ? `<img src="${img}" alt="" loading="lazy" decoding="async" onerror="this.parentNode.classList.add('is-empty');this.remove()">` : ''}
+                <i class="far fa-calendar ev-media-icon" aria-hidden="true"></i>
+            </span>`;
+        },
+
+        _remember(events) {
+            this._eventsById = this._eventsById || {};
+            (events || []).forEach(ev => { this._eventsById[ev.id] = ev; });
+        },
+
+        // Card grande de destaque
+        _eventHero(ev) {
+            return `
+                <button type="button" class="ev-hero" onclick="extras.openEvent(${J(ev.id)})" aria-label="Ver evento ${E(ev.name)}">
+                    ${this._evMedia(ev, 'ev-hero-media')}
+                    <span class="ev-hero-shade" aria-hidden="true"></span>
+                    ${this._evDateBlock(ev, 'ev-hero-date')}
+                    <span class="ev-hero-tag">Em destaque</span>
+                    <span class="ev-hero-body">
+                        <span class="ev-hero-when">${E(this._evWhen(ev))}</span>
+                        <span class="ev-hero-title">${E(ev.name)}</span>
+                        <span class="ev-hero-place"><i class="fas fa-location-dot" aria-hidden="true"></i> ${E(ev.place)}</span>
+                        <span class="ev-hero-cta">Ver detalhes <i class="fas fa-arrow-right" aria-hidden="true"></i></span>
+                    </span>
+                </button>`;
+        },
+
+        // Card vertical (trilhos horizontais)
+        _eventTile(ev) {
+            return `
+                <button type="button" class="ev-tile" onclick="extras.openEvent(${J(ev.id)})" aria-label="Ver evento ${E(ev.name)}">
+                    <span class="ev-tile-top">
+                        ${this._evMedia(ev, 'ev-tile-media')}
+                        ${this._evDateBlock(ev, 'ev-tile-date')}
+                    </span>
+                    <span class="ev-tile-body">
+                        <span class="ev-tile-when">${E(this._evWhen(ev))}</span>
+                        <span class="ev-tile-title">${E(ev.name)}</span>
+                        <span class="ev-tile-place"><i class="fas fa-location-dot" aria-hidden="true"></i> ${E(ev.place)}</span>
+                    </span>
+                </button>`;
+        },
+
+        // Linha (lista completa)
+        _eventRow(ev, extra = '') {
+            return `
+                <div class="ev-row-wrap">
+                    <button type="button" class="ev-row" onclick="extras.openEvent(${J(ev.id)})" aria-label="Ver evento ${E(ev.name)}">
+                        <span class="ev-row-thumb">${this._evMedia(ev, 'ev-row-media')}</span>
+                        <span class="ev-row-body">
+                            <span class="ev-row-when">${E(this._evWhen(ev))}</span>
+                            <span class="ev-row-title">${E(ev.name)}</span>
+                            <span class="ev-row-place"><i class="fas fa-location-dot" aria-hidden="true"></i> ${E(ev.place)}</span>
+                        </span>
+                        <i class="fas fa-chevron-right ev-row-chev" aria-hidden="true"></i>
+                    </button>
+                    ${extra}
+                </div>`;
+        },
+
+        // Card usado no painel admin
+        _eventCard(ev, opts = {}) {
+            const statusMap = { pending: ['Pendente', 'info'], approved: ['Publicado', 'ok'], rejected: ['Removido pela administração', 'danger'], removed: ['Retirado', 'muted'] };
             const st = statusMap[ev.status] || ['', ''];
-            const statusPill = opts.showStatus ? `<span class="event-status is-${st[1]}">${E(st[0])}</span>` : '';
-            const reason = opts.showStatus && ev.moderation_reason ? `<p class="event-reason">Motivo: ${E(ev.moderation_reason)}</p>` : '';
-            const ownerActions = opts.owner && ev.status !== 'removed'
-                ? `<button type="button" class="btn btn-secondary btn-sm" onclick="extras.removeMyEvent(${J(ev.id)})"><i class="fas fa-trash"></i> Retirar</button>`
-                : '';
             const adminActions = opts.admin ? `
                 <div class="admin-actions">
-                    ${ev.status !== 'approved' ? `<button type="button" class="btn btn-primary btn-sm" onclick="extras.moderateEvent(${J(ev.id)}, 'approved')"><i class="fas fa-check"></i> Aprovar</button>` : ''}
-                    ${ev.status === 'pending' ? `<button type="button" class="btn btn-secondary btn-sm" onclick="extras.moderateEvent(${J(ev.id)}, 'rejected')"><i class="fas fa-xmark"></i> Rejeitar</button>` : ''}
+                    ${ev.status !== 'approved' ? `<button type="button" class="btn btn-secondary btn-sm" onclick="extras.moderateEvent(${J(ev.id)}, 'approved')"><i class="fas fa-check"></i> Publicar</button>` : ''}
                     <button type="button" class="btn btn-danger btn-sm" onclick="extras.moderateEvent(${J(ev.id)}, 'removed')"><i class="fas fa-trash"></i> Remover</button>
                 </div>` : '';
-            return `
-                <article class="event-card${opts.compact ? ' event-card--compact' : ''}">
-                    <div class="event-card-img" style="background-image:url('${img || ph}')">
-                        <span class="event-date-chip"><i class="far fa-calendar"></i> ${E(this._formatEventDate(ev))}</span>
-                    </div>
-                    <div class="event-card-body">
-                        ${statusPill}
-                        <h3 class="event-card-title">${E(ev.name)}</h3>
-                        <p class="event-card-place"><i class="fas fa-location-dot"></i> ${E(ev.place)}</p>
-                        ${opts.compact ? '' : `<p class="event-card-desc">${E(ev.description)}</p>`}
-                        ${!opts.compact && ev.extra_info ? `<p class="event-card-extra">${E(ev.extra_info)}</p>` : ''}
-                        ${opts.admin && ev.author_name ? `<p class="event-card-extra">Enviado por: ${E(ev.author_name)}</p>` : ''}
-                        ${reason}
-                        <div class="event-card-actions">
-                            ${wa && !opts.compact ? `<a class="btn btn-whatsapp btn-sm" href="${wa}" target="_blank" rel="noopener noreferrer"><i class="fab fa-whatsapp"></i> Contato</a>` : ''}
-                            ${ownerActions}
-                        </div>
-                        ${adminActions}
-                    </div>
-                </article>`;
+            const info = `
+                ${opts.showStatus ? `<span class="event-status is-${st[1]}">${E(st[0])}</span>` : ''}
+                ${opts.admin && ev.author_name ? `<span class="ev-row-meta">Enviado por ${E(ev.author_name)}</span>` : ''}
+                ${opts.showStatus && ev.moderation_reason ? `<span class="event-reason">Motivo: ${E(ev.moderation_reason)}</span>` : ''}
+                ${adminActions}`;
+            this._remember([ev]);
+            return this._eventRow(ev, `<div class="ev-row-extra">${info}</div>`);
         },
 
         async _fetchPublicEvents(limit = 30) {
@@ -331,13 +441,14 @@
             const iso = new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
             const { data, error } = await supabaseClient
                 .from('events')
-                .select('id, name, image_url, description, event_date, event_time, place, extra_info, contact_whatsapp, status')
+                .select('id, name, image_url, description, event_date, event_time, place, extra_info, contact_whatsapp, status, author_id')
                 .eq('status', 'approved')
                 .gte('event_date', iso)
                 .order('event_date', { ascending: true })
                 .order('event_time', { ascending: true, nullsFirst: true })
                 .limit(limit);
             if (error) throw error;
+            this._remember(data);
             return data || [];
         },
 
@@ -347,29 +458,91 @@
             try {
                 const events = await this._fetchPublicEvents(10);
                 if (!events.length) {
-                    el.innerHTML = `<div class="home-events-empty">
-                        <p>Nenhum evento divulgado ainda.</p>
-                        <button type="button" class="btn btn-secondary btn-sm" onclick="extras.openEventForm()"><i class="fas fa-plus"></i> Divulgar evento</button>
+                    el.innerHTML = `<div class="ev-empty-inline">
+                        <span class="ev-empty-icon"><i class="far fa-calendar-plus" aria-hidden="true"></i></span>
+                        <span class="ev-empty-text"><strong>Nenhum evento programado</strong><span>Tem algo acontecendo na cidade? Divulgue grátis.</span></span>
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="extras.openEventForm()">Divulgar</button>
                     </div>`;
                     return;
                 }
-                el.innerHTML = events.map(ev => `<div class="home-event-item" onclick="extras.goTo('events')">${this._eventCard(ev, { compact: true })}</div>`).join('');
+                el.innerHTML = events.map(ev => this._eventTile(ev)).join('');
             } catch (_) {
-                el.innerHTML = '<div class="home-events-empty"><p>Eventos indisponíveis no momento.</p></div>';
+                el.innerHTML = '<div class="home-events-empty">Eventos indisponíveis no momento.</div>';
             }
+        },
+
+        _evFilter: 'all',
+
+        setEventsFilter(f) {
+            this._evFilter = f;
+            this._renderEventsScreen(this._eventsList || []);
+        },
+
+        _matchFilter(ev, f) {
+            const dt = this._evDate(ev);
+            if (!dt) return f === 'all';
+            const today = new Date(); today.setHours(0, 0, 0, 0);
+            const diff = Math.round((dt - today) / 864e5);
+            if (f === 'today') return diff === 0;
+            if (f === 'week') return diff >= 0 && diff < 7;
+            if (f === 'weekend') {
+                // próximo fim de semana (sex–dom) dentro de 7 dias
+                const dow = dt.getDay();
+                return diff >= 0 && diff < 7 && (dow === 5 || dow === 6 || dow === 0);
+            }
+            if (f === 'month') return dt.getMonth() === today.getMonth() && dt.getFullYear() === today.getFullYear();
+            return true;
+        },
+
+        _renderEventsScreen(events) {
+            const el = document.getElementById('events-list');
+            if (!el) return;
+            const f = this._evFilter || 'all';
+            const filters = [['all', 'Todos'], ['today', 'Hoje'], ['weekend', 'Fim de semana'], ['week', 'Próximos 7 dias'], ['month', 'Este mês']];
+            const chips = `<div class="ev-filters" role="group" aria-label="Filtrar eventos por data">${filters.map(([k, l]) =>
+                `<button type="button" class="home-cat-chip${k === f ? ' home-cat-chip--active' : ''}" onclick="extras.setEventsFilter(${J(k)})"><span class="home-cat-chip-label">${l}</span></button>`).join('')}</div>`;
+
+            if (!events.length) {
+                el.innerHTML = `<div class="empty-state"><i class="far fa-calendar"></i><h3>Nenhum evento programado</h3><p>Seja o primeiro a divulgar um evento em Ivaí.</p>
+                    <button type="button" class="btn btn-primary" style="margin-top:16px" onclick="extras.openEventForm()"><i class="fas fa-plus"></i> Divulgar evento</button></div>`;
+                return;
+            }
+            const list = events.filter(ev => this._matchFilter(ev, f));
+            if (!list.length) {
+                el.innerHTML = chips + `<div class="empty-state"><i class="far fa-calendar-xmark"></i><h3>Nada neste período</h3><p>Veja todos os próximos eventos.</p>
+                    <button type="button" class="btn btn-secondary" style="margin-top:16px" onclick="extras.setEventsFilter('all')">Ver todos</button></div>`;
+                return;
+            }
+            const [hero, ...rest] = list;
+            const week = rest.filter(ev => this._matchFilter(ev, 'week'));
+            const later = f === 'all' ? rest.filter(ev => !this._matchFilter(ev, 'week')) : rest;
+            el.innerHTML = `
+                ${chips}
+                <div class="ev-section">${this._eventHero(hero)}</div>
+                ${f === 'all' && week.length ? `
+                <div class="ev-section">
+                    <div class="ev-section-head"><h2>Esta semana</h2><span>${week.length} ${week.length === 1 ? 'evento' : 'eventos'}</span></div>
+                    <div class="ev-rail">${week.map(ev => this._eventTile(ev)).join('')}</div>
+                </div>` : ''}
+                ${later.length ? `
+                <div class="ev-section">
+                    <div class="ev-section-head"><h2>${f === 'all' ? 'Próximos eventos' : 'Também neste período'}</h2></div>
+                    <div class="ev-list">${later.map(ev => this._eventRow(ev)).join('')}</div>
+                </div>` : ''}`;
         },
 
         async loadEvents() {
             const el = document.getElementById('events-list');
             if (!el) return;
-            el.innerHTML = '<div class="stores-loading">Carregando eventos...</div>';
+            if (!this._eventsList) {
+                el.innerHTML = `<div class="ev-section"><div class="ds-skel" style="aspect-ratio:4/5;border-radius:20px"></div></div>
+                    <div class="ev-section"><div class="ds-skel" style="height:96px;margin-bottom:10px"></div><div class="ds-skel" style="height:96px"></div></div>`;
+            }
             try {
-                const events = await this._fetchPublicEvents(60);
-                el.innerHTML = events.length
-                    ? events.map(ev => this._eventCard(ev)).join('')
-                    : '<div class="empty-state"><i class="fas fa-calendar"></i><p>Nenhum evento programado. Que tal divulgar o seu?</p></div>';
+                this._eventsList = await this._fetchPublicEvents(60);
+                this._renderEventsScreen(this._eventsList);
             } catch (_) {
-                el.innerHTML = '<div class="empty-state"><i class="fas fa-triangle-exclamation"></i><p>Não foi possível carregar os eventos.</p></div>';
+                el.innerHTML = '<div class="empty-state"><i class="fas fa-triangle-exclamation"></i><h3>Não foi possível carregar</h3><p>Verifique sua conexão e tente de novo.</p></div>';
             }
             this.loadMyEvents();
         },
@@ -382,37 +555,153 @@
             try {
                 const { data, error } = await supabaseClient
                     .from('events')
-                    .select('id, name, image_url, description, event_date, event_time, place, extra_info, contact_whatsapp, status, moderation_reason')
+                    .select('id, name, image_url, description, event_date, event_time, place, extra_info, contact_whatsapp, status, moderation_reason, author_id')
                     .eq('author_id', auth.currentUser.id)
                     .order('created_at', { ascending: false })
                     .limit(20);
                 if (error) throw error;
-                if (!data || !data.length) { section.classList.add('hidden'); return; }
+                const mine = (data || []).filter(ev => ev.status !== 'removed');
+                if (!mine.length) { section.classList.add('hidden'); return; }
+                this._remember(mine);
                 section.classList.remove('hidden');
-                el.innerHTML = data.map(ev => this._eventCard(ev, { showStatus: true, owner: true, compact: true })).join('');
+                const statusMap = { pending: ['Pendente', 'info'], approved: ['Publicado', 'ok'], rejected: ['Removido pela administração', 'danger'] };
+                el.innerHTML = mine.map(ev => {
+                    const st = statusMap[ev.status] || ['', ''];
+                    const past = this._evDate(ev) && this._evDate(ev) < new Date(new Date().setHours(0, 0, 0, 0));
+                    const canEdit = ev.status === 'approved' || ev.status === 'pending';
+                    return this._eventRow(ev, `
+                        <div class="ev-row-extra">
+                            <span class="event-status is-${past ? 'muted' : st[1]}">${past ? 'Encerrado' : E(st[0])}</span>
+                            ${ev.moderation_reason ? `<span class="event-reason">Motivo: ${E(ev.moderation_reason)}</span>` : ''}
+                            <span class="ev-row-actions">
+                                ${canEdit && !past ? `<button type="button" class="btn btn-secondary btn-sm" onclick="extras.editMyEvent(${J(ev.id)})"><i class="fas fa-pen"></i> Editar</button>` : ''}
+                                <button type="button" class="btn btn-danger btn-sm" onclick="extras.removeMyEvent(${J(ev.id)})"><i class="fas fa-trash"></i> Retirar</button>
+                            </span>
+                        </div>`);
+                }).join('');
             } catch (_) {
                 section.classList.add('hidden');
             }
         },
 
-        openEventForm() {
+        // ── Página do evento ──
+        async openEvent(id) {
+            let ev = this._eventsById && this._eventsById[id];
+            if (!ev) {
+                try {
+                    const { data } = await supabaseClient.from('events')
+                        .select('id, name, image_url, description, event_date, event_time, place, extra_info, contact_whatsapp, status, author_id')
+                        .eq('id', id).maybeSingle();
+                    ev = data;
+                } catch (_) { ev = null; }
+            }
+            if (!ev) return ui.showToast('Evento não encontrado', 'error');
+            this._currentEvent = ev;
+            const el = document.getElementById('event-detail');
+            if (!el) return;
+            const dt = this._evDate(ev);
+            const fullDate = dt ? dt.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }) : '';
+            const fullDateCap = fullDate.charAt(0).toUpperCase() + fullDate.slice(1);
+            const time = this._evTime(ev);
+            const waNum = ev.contact_whatsapp ? utils.normalizeWhatsAppNumber(ev.contact_whatsapp) : '';
+            const wa = waNum ? `https://wa.me/${waNum}?text=${encodeURIComponent('Olá! Vi o evento "' + (ev.name || '') + '" no PromoAppIvaí e gostaria de mais informações.')}` : '';
+            const maps = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent((ev.place || '') + ', Ivaí - PR')}`;
+            const isOwner = auth.currentUser && ev.author_id === auth.currentUser.id;
+            el.innerHTML = `
+                <div class="evd-hero">
+                    ${this._evMedia(ev, 'evd-media')}
+                    <span class="evd-shade" aria-hidden="true"></span>
+                    <button type="button" class="evd-round evd-back" onclick="extras.closeEvent()" aria-label="Voltar"><i class="fas fa-arrow-left"></i></button>
+                    <button type="button" class="evd-round evd-share" onclick="extras.shareEvent()" aria-label="Compartilhar"><i class="fas fa-arrow-up-from-bracket"></i></button>
+                </div>
+                <div class="evd-sheet">
+                    <div class="evd-head">
+                        ${this._evDateBlock(ev, 'evd-date')}
+                        <div class="evd-head-text">
+                            <span class="evd-when">${E(this._evWhen(ev))}</span>
+                            <h1 class="evd-title">${E(ev.name)}</h1>
+                        </div>
+                    </div>
+                    <div class="evd-facts">
+                        <div class="evd-fact"><span class="evd-fact-ico"><i class="far fa-calendar"></i></span><span><strong>${E(fullDateCap)}</strong>${time ? `<em>Às ${E(time)}</em>` : '<em>Horário não informado</em>'}</span></div>
+                        <a class="evd-fact evd-fact--link" href="${maps}" target="_blank" rel="noopener noreferrer"><span class="evd-fact-ico"><i class="fas fa-location-dot"></i></span><span><strong>${E(ev.place)}</strong><em>Abrir no mapa</em></span><i class="fas fa-chevron-right evd-fact-chev"></i></a>
+                    </div>
+                    <section class="evd-block"><h2>Sobre o evento</h2><p>${E(ev.description)}</p></section>
+                    ${ev.extra_info ? `<section class="evd-block"><h2>Informações adicionais</h2><p>${E(ev.extra_info)}</p></section>` : ''}
+                    ${isOwner ? `<div class="evd-owner"><button type="button" class="btn btn-secondary btn-block" onclick="extras.editMyEvent(${J(ev.id)})"><i class="fas fa-pen"></i> Editar meu evento</button></div>` : ''}
+                </div>
+                <div class="evd-bar">
+                    ${wa ? `<a class="btn btn-whatsapp evd-bar-main" href="${wa}" target="_blank" rel="noopener noreferrer"><i class="fab fa-whatsapp"></i> Falar com o organizador</a>`
+                         : `<a class="btn btn-primary evd-bar-main" href="${maps}" target="_blank" rel="noopener noreferrer"><i class="fas fa-route"></i> Como chegar</a>`}
+                    <button type="button" class="btn btn-secondary evd-bar-icon" onclick="extras.shareEvent()" aria-label="Compartilhar"><i class="fas fa-arrow-up-from-bracket"></i></button>
+                </div>`;
+            const cur = window.app && app.state && app.state.currentScreen;
+            this._eventBackTo = (cur && cur !== 'event-detail' && cur !== 'event-form') ? cur : 'events';
+            ui.navigateTo('event-detail');
+            window.scrollTo(0, 0);
+        },
+
+        closeEvent() {
+            this.goTo(this._eventBackTo || 'events');
+        },
+
+        async shareEvent() {
+            const ev = this._currentEvent;
+            if (!ev) return;
+            const text = `${ev.name} — ${this._evWhen(ev)} · ${ev.place}`;
+            const url = window.PROMOCITY_APP_URL || location.origin;
+            try {
+                if (navigator.share) { await navigator.share({ title: ev.name, text, url }); return; }
+                await navigator.clipboard.writeText(`${text}\n${url}`);
+                ui.showToast('Link copiado', 'success', 2000);
+            } catch (_) { /* usuário cancelou */ }
+        },
+
+        // ── Formulário (criar / editar) ──
+        openEventForm(ev = null) {
             if (!auth.isAuthenticated()) {
                 ui.showToast('Entre na sua conta para divulgar um evento', 'warning');
                 ui.navigateTo('login');
                 return;
             }
-            document.getElementById('event-form')?.reset();
-            document.getElementById('event-image-preview')?.classList.add('hidden');
-            const wa = document.getElementById('event-whatsapp');
-            if (wa && auth.currentUser?.profile?.phone) wa.value = auth.currentUser.profile.phone;
+            const form = document.getElementById('event-form');
+            form?.reset();
+            this._editingEvent = ev && ev.id ? ev : null;
+            const set = (id, v) => { const f = document.getElementById(id); if (f) f.value = v ?? ''; };
+            const preview = document.getElementById('event-image-preview');
+            const fileLabel = document.getElementById('event-image-name');
+            if (this._editingEvent) {
+                set('event-name', ev.name); set('event-description', ev.description); set('event-date', ev.event_date);
+                set('event-time', this._evTime(ev)); set('event-place', ev.place); set('event-extra', ev.extra_info);
+                set('event-whatsapp', ev.contact_whatsapp);
+                if (preview) { if (ev.image_url) { preview.src = U(ev.image_url); preview.classList.remove('hidden'); } else preview.classList.add('hidden'); }
+                if (fileLabel) fileLabel.textContent = ev.image_url ? 'Toque para trocar a imagem' : 'JPG, PNG ou WebP';
+            } else {
+                preview?.classList.add('hidden');
+                if (fileLabel) fileLabel.textContent = 'JPG, PNG ou WebP · formato horizontal fica melhor';
+                const wa = document.getElementById('event-whatsapp');
+                if (wa && auth.currentUser?.profile?.phone) wa.value = auth.currentUser.profile.phone;
+            }
+            const title = document.getElementById('event-form-title');
+            if (title) title.textContent = this._editingEvent ? 'Editar evento' : 'Divulgar evento';
+            const btn = document.getElementById('event-submit');
+            if (btn) btn.innerHTML = this._editingEvent ? '<i class="fas fa-check"></i> Salvar alterações' : '<i class="fas fa-paper-plane"></i> Publicar evento';
             ui.navigateTo('event-form');
+        },
+
+        editMyEvent(id) {
+            const ev = this._eventsById && this._eventsById[id];
+            if (!ev) return ui.showToast('Evento não encontrado', 'error');
+            this.openEventForm(ev);
         },
 
         _previewEventImage(e) {
             const file = e.target.files && e.target.files[0];
             const img = document.getElementById('event-image-preview');
+            const name = document.getElementById('event-image-name');
+            if (name) name.textContent = file ? file.name : 'JPG, PNG ou WebP';
             if (!img) return;
-            if (!file) { img.classList.add('hidden'); return; }
+            if (!file) { if (!this._editingEvent?.image_url) img.classList.add('hidden'); return; }
             img.src = URL.createObjectURL(file);
             img.classList.remove('hidden');
         },
@@ -440,19 +729,18 @@
             }
 
             const btn = document.getElementById('event-submit');
+            const editing = this._editingEvent;
             this._eventSubmitting = true;
-            if (btn) btn.disabled = true;
-            ui.showLoading(true);
+            if (btn) { btn.disabled = true; btn.classList.add('is-loading'); }
             try {
-                let imageUrl = null;
+                let imageUrl = editing ? (editing.image_url || null) : null;
                 const file = document.getElementById('event-image')?.files?.[0];
                 if (file) {
                     let toUpload = file;
-                    try { toUpload = await utils.compressImage(file, 1200, 0.8); } catch (_) { toUpload = file; }
+                    try { toUpload = await utils.compressImage(file, 1600, 0.82); } catch (_) { toUpload = file; }
                     imageUrl = await db.uploadImage(toUpload, 'promotions', auth.currentUser.id);
                 }
-                const { error } = await supabaseClient.from('events').insert([{
-                    author_id: auth.currentUser.id,
+                const payload = {
                     name, description,
                     event_date: date,
                     event_time: time || null,
@@ -460,16 +748,25 @@
                     extra_info: extra || null,
                     contact_whatsapp: whatsapp,
                     image_url: imageUrl
-                }]);
-                if (error) throw error;
-                ui.showToast('Evento publicado! Já aparece no app.', 'success', 4000);
+                };
+                if (editing) {
+                    const { error } = await supabaseClient.from('events').update(payload).eq('id', editing.id);
+                    if (error) throw error;
+                    ui.showToast('Evento atualizado', 'success', 3000);
+                } else {
+                    const { error } = await supabaseClient.from('events').insert([{ author_id: auth.currentUser.id, ...payload }]);
+                    if (error) throw error;
+                    ui.showToast('Evento publicado! Já aparece no app.', 'success', 4000);
+                }
+                this._editingEvent = null;
+                this._eventsList = null;
                 this.goTo('events');
+                this.loadHomeEvents();
             } catch (err) {
-                ui.showToast('Não foi possível enviar: ' + (err?.message || err), 'error', 5000);
+                ui.showToast('Não foi possível salvar: ' + (err?.message || err), 'error', 5000);
             } finally {
                 this._eventSubmitting = false;
-                if (btn) btn.disabled = false;
-                ui.showLoading(false);
+                if (btn) { btn.disabled = false; btn.classList.remove('is-loading'); }
             }
         },
 
@@ -479,6 +776,7 @@
                 const { error } = await supabaseClient.from('events').update({ status: 'removed' }).eq('id', id);
                 if (error) throw error;
                 ui.showToast('Evento retirado', 'success');
+                this._eventsList = null;
                 this.loadEvents();
                 this.loadHomeEvents();
             } catch (err) {

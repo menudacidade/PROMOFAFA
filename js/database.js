@@ -1913,7 +1913,7 @@ const db = {
         try {
             const { data, error } = await supabaseClient
                 .from(table)
-                .select(`${authCol}, name, business_name, avatar_url, user_type`)
+                .select(`${authCol}, name, business_name, avatar_url, user_type, business_category`)
                 .eq('user_type', 'merchant')
                 .not('avatar_url', 'is', null)
                 .limit(limit);
