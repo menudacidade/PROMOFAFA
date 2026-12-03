@@ -291,7 +291,7 @@
             const ph = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='240'%3E%3Crect width='400' height='240' fill='%23dbe6ff'/%3E%3C/svg%3E";
             const img = U(ev.image_url);
             const wa = ev.contact_whatsapp ? `https://wa.me/${E(ev.contact_whatsapp)}?text=${encodeURIComponent('Olá! Vi o evento "' + (ev.name || '') + '" no PromoAppIvaí.')}` : '';
-            const statusMap = { pending: ['Aguardando aprovação', 'info'], approved: ['Aprovado', 'ok'], rejected: ['Não aprovado', 'danger'], removed: ['Removido', 'muted'] };
+            const statusMap = { pending: ['Aguardando aprovação', 'info'], approved: ['Publicado', 'ok'], rejected: ['Removido pela administração', 'danger'], removed: ['Removido', 'muted'] };
             const st = statusMap[ev.status] || ['', ''];
             const statusPill = opts.showStatus ? `<span class="event-status is-${st[1]}">${E(st[0])}</span>` : '';
             const reason = opts.showStatus && ev.moderation_reason ? `<p class="event-reason">Motivo: ${E(ev.moderation_reason)}</p>` : '';
@@ -462,7 +462,7 @@
                     image_url: imageUrl
                 }]);
                 if (error) throw error;
-                ui.showToast('Evento enviado! Ele aparece no app após a aprovação.', 'success', 4500);
+                ui.showToast('Evento publicado! Já aparece no app.', 'success', 4000);
                 this.goTo('events');
             } catch (err) {
                 ui.showToast('Não foi possível enviar: ' + (err?.message || err), 'error', 5000);
@@ -510,13 +510,14 @@
                 const motoLabels = { cadastro_incompleto: 'Cadastro incompleto', aguardando_aprovacao: 'Aguardando aprovação', aprovado: 'Aprovado', suspenso: 'Suspenso' };
                 el.innerHTML = `
                     <div class="admin-kpis">
-                        <div class="admin-kpi"><strong>${pend.length}</strong><span>Eventos pendentes</span></div>
+                        <div class="admin-kpi"><strong>${motos.filter(m => m.status === 'aguardando_aprovacao').length}</strong><span>Motoboys aguardando</span></div>
                         <div class="admin-kpi"><strong>${appr.length}</strong><span>Eventos no ar</span></div>
                         <div class="admin-kpi"><strong>${Number(data.available_motoboys) || 0}</strong><span>Motoboys disponíveis</span></div>
                     </div>
-                    <h3 class="events-subtitle">Eventos aguardando aprovação</h3>
-                    ${pend.length ? pend.map(ev => this._eventCard(ev, { admin: true, showStatus: true })).join('') : '<p class="admin-empty">Nenhum evento pendente.</p>'}
+                    ${pend.length ? `<h3 class="events-subtitle">Eventos pendentes (antigos)</h3>
+                    ${pend.map(ev => this._eventCard(ev, { admin: true, showStatus: true })).join('')}` : ''}
                     <h3 class="events-subtitle">Eventos publicados</h3>
+                    <p class="admin-empty" style="padding:0 0 8px;text-align:left">Eventos entram no ar na hora. Remova aqui o que for inadequado.</p>
                     ${appr.length ? appr.map(ev => this._eventCard(ev, { admin: true, compact: true })).join('') : '<p class="admin-empty">Nenhum evento publicado.</p>'}
                     <h3 class="events-subtitle">Motoboys</h3>
                     ${motos.length ? motos.map(m => `

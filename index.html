@@ -39,7 +39,7 @@
     <!-- Leaflet CSS -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-    <link rel="stylesheet" href="css/style.css?v=20261203b">
+    <link rel="stylesheet" href="css/style.css?v=20261203c">
 </head>
 <body>
     <!-- Toast Container -->
@@ -1011,7 +1011,7 @@
             </div>
         </header>
         <div class="publish-container">
-            <p class="event-form-note"><i class="fas fa-shield-halved"></i> Todo evento passa por aprovação antes de aparecer no app. Eventos saem da lista automaticamente depois da data.</p>
+            <p class="event-form-note"><i class="fas fa-shield-halved"></i> Seu evento aparece no app assim que for publicado. Conteúdo inadequado pode ser removido pela administração. Eventos saem da lista automaticamente depois da data.</p>
             <form id="event-form" novalidate>
                 <div class="form-group">
                     <label for="event-name">Nome do evento *</label>
@@ -1049,7 +1049,7 @@
                     <input type="tel" id="event-whatsapp" placeholder="(42) 99999-9999">
                 </div>
                 <button type="submit" class="btn btn-primary btn-block" id="event-submit">
-                    <i class="fas fa-paper-plane"></i> Enviar para aprovação
+                    <i class="fas fa-paper-plane"></i> Publicar evento
                 </button>
             </form>
         </div>
@@ -1133,7 +1133,7 @@
                 <div class="add-menu-icon"><i class="fas fa-calendar-plus"></i></div>
                 <div class="add-menu-text">
                     <strong>Divulgar evento</strong>
-                    <small>Enviado para aprovação</small>
+                    <small>Aparece na hora para todos</small>
                 </div>
             </button>
         </div>
@@ -1491,7 +1491,7 @@
     <script>window.PROMOCITY_APP_URL = 'https://wonderful-dodol-b53606.netlify.app';</script>
     <!-- Logs de diagnóstico (Supabase, botão +, etc.): defina false em produção se quiser console limpo -->
     <script>window.PROMOCITY_DEBUG = false;</script>
-    <script src="js/utils.js?v=20261203b"></script>
+    <script src="js/utils.js?v=20261203c"></script>
     <!-- Credenciais Supabase: gerado pelo build.js no Netlify (produção)
          ou criado manualmente em dev local a partir de js/env.local.example.js -->
     <script src="js/env.js"></script>
@@ -1499,15 +1499,15 @@
     <script>window.PROMOCITY_PROFILE_TABLE = 'users';</script>
     <!-- Tabela oficial de destaques (evita probe legada e 404 no boot) -->
     <script>window.PROMOCITY_HIGHLIGHTS_TABLE = 'merchant_highlights';</script>
-    <script src="js/supabase.js?v=20261203b"></script>
-    <script src="js/database.js?v=20261203b"></script>
-    <script src="js/auth.js?v=20261203b"></script>
-    <script src="js/address.js?v=20261203b"></script>
+    <script src="js/supabase.js?v=20261203c"></script>
+    <script src="js/database.js?v=20261203c"></script>
+    <script src="js/auth.js?v=20261203c"></script>
+    <script src="js/address.js?v=20261203c"></script>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="js/map.js?v=20261203b"></script>
-    <script src="js/ui.js?v=20261203b"></script>
-    <script src="js/pagamento.js?v=20261203b"></script>
-    <script src="js/extras.js?v=20261203b"></script>
-    <script src="js/app.js?v=20261203b"></script>
+    <script src="js/map.js?v=20261203c"></script>
+    <script src="js/ui.js?v=20261203c"></script>
+    <script src="js/pagamento.js?v=20261203c"></script>
+    <script src="js/extras.js?v=20261203c"></script>
+    <script src="js/app.js?v=20261203c"></script>
 </body>
 </html>
