@@ -184,11 +184,57 @@
 
         // ───────────────────────── Promoções / carrossel ─────────────────────────
 
+        _promoCat: 'all',
+        _promoSort: 'recent',
+
+        setPromoFilter(cat, sort) {
+            if (cat) this._promoCat = cat;
+            if (sort) this._promoSort = sort;
+            this.renderPromosScreen();
+        },
+
         renderPromosScreen() {
             const el = document.getElementById('promos-list');
             if (!el) return;
-            const promos = (window.app && app.state && app.state.promotions) || [];
-            ui.renderFeed(promos, el);
+            const all = ((window.app && app.state && app.state.promotions) || []).slice();
+            const cats = { food: 'Alimentação', clothing: 'Vestuário', services: 'Serviços', health: 'Saúde', tech: 'Tecnologia', other: 'Outros' };
+            const icons = { all: 'fa-border-all', food: 'fa-utensils', clothing: 'fa-shirt', services: 'fa-screwdriver-wrench', health: 'fa-heart-pulse', tech: 'fa-laptop', other: 'fa-box' };
+            const present = Object.keys(cats).filter(k => all.some(p => p.category === k));
+            const cat = present.includes(this._promoCat) ? this._promoCat : 'all';
+            const sort = this._promoSort;
+
+            const bar = document.getElementById('promos-toolbar');
+            if (bar) {
+                const sorts = [['recent', 'Recentes'], ['discount', 'Maior desconto'], ['ending', 'Terminando'], ['price', 'Menor preço']];
+                bar.innerHTML = `
+                    ${present.length > 1 ? `<div class="ds-chips">${['all', ...present].map(k => `
+                        <button type="button" class="home-cat-chip${k === cat ? ' home-cat-chip--active' : ''}" onclick="extras.setPromoFilter(${J(k)})">
+                            <span class="home-cat-chip-icon"><i class="fas ${icons[k]}" aria-hidden="true"></i></span>
+                            <span class="home-cat-chip-label">${k === 'all' ? 'Todas' : cats[k]}</span>
+                        </button>`).join('')}</div>` : ''}
+                    <div class="ds-sortbar">
+                        <span class="ds-sortbar-count" id="promos-count"></span>
+                        <label class="ds-select-inline"><span class="sr-only">Ordenar por</span>
+                            <i class="fas fa-arrow-down-wide-short" aria-hidden="true"></i>
+                            <select onchange="extras.setPromoFilter(null, this.value)" aria-label="Ordenar promoções">
+                                ${sorts.map(([k, l]) => `<option value="${k}"${k === sort ? ' selected' : ''}>${l}</option>`).join('')}
+                            </select>
+                        </label>
+                    </div>`;
+            }
+
+            let list = all.filter(p => cat === 'all' || p.category === cat);
+            const off = (p) => (p.old_price && p.new_price && +p.old_price > +p.new_price) ? (1 - p.new_price / p.old_price) : 0;
+            if (sort === 'discount') list.sort((a, b) => off(b) - off(a));
+            else if (sort === 'ending') list.sort((a, b) => new Date(a.expires_at || 8.64e15) - new Date(b.expires_at || 8.64e15));
+            else if (sort === 'price') list.sort((a, b) => (+a.new_price || 0) - (+b.new_price || 0));
+            const countEl = document.getElementById('promos-count');
+            if (countEl) countEl.textContent = list.length ? `${list.length} ${list.length === 1 ? 'oferta' : 'ofertas'}` : '';
+            if (!list.length) {
+                el.innerHTML = `<div class="empty-state"><i class="fas fa-tag"></i><h3>Nenhuma promoção ${cat === 'all' ? 'ativa' : 'nesta categoria'}</h3><p>${cat === 'all' ? 'Volte mais tarde para ver novas ofertas.' : 'Tente outra categoria.'}</p></div>`;
+                return;
+            }
+            ui.renderFeed(list, el);
         },
 
         _setupCarousel() {
@@ -800,8 +846,9 @@
             if (!el) return;
             el.innerHTML = '<div class="stores-loading">Carregando...</div>';
             try {
-                const { data, error } = await supabaseClient.rpc('admin_overview');
+                let { data, error } = await supabaseClient.rpc('admin_overview');
                 if (error) throw error;
+                data = data || {};
                 const pend = data.pending_events || [];
                 const appr = data.approved_events || [];
                 const motos = data.motoboys || [];

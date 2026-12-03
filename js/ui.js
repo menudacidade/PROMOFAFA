@@ -233,6 +233,9 @@ const ui = {
      * Toast notifications
      */
     showToast(message, type = 'info', duration = 3000) {
+        // Mantém no máximo 2 avisos na tela (evita pilha ao tocar várias vezes)
+        const box = this.elements && this.elements.toastContainer;
+        if (box) { while (box.children.length >= 2) box.firstElementChild.remove(); }
         const toast = document.createElement('div');
         toast.className = `toast ${type}`;
         
@@ -955,8 +958,8 @@ const ui = {
 
         const avatarUrlRaw = author.avatar_url
             ? author.avatar_url
-            : 'data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'40\' height=\'40\' viewBox=\'0 0 40 40\'%3E%3Crect width=\'40\' height=\'40\' fill=\'%23333\'/%3E%3C/svg%3E';
-        const avatarUrl = safeUrl(avatarUrlRaw, 'data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'40\' height=\'40\' viewBox=\'0 0 40 40\'%3E%3Crect width=\'40\' height=\'40\' fill=\'%23333\'/%3E%3C/svg%3E');
+            : 'data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'40\' height=\'40\' viewBox=\'0 0 40 40\'%3E%3Crect width=\'40\' height=\'40\' fill=\'%23e2e8f0\'/%3E%3C/svg%3E';
+        const avatarUrl = safeUrl(avatarUrlRaw, 'data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'40\' height=\'40\' viewBox=\'0 0 40 40\'%3E%3Crect width=\'40\' height=\'40\' fill=\'%23e2e8f0\'/%3E%3C/svg%3E');
 
         const placeholderImage = 'data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'400\' height=\'300\' viewBox=\'0 0 400 300\'%3E%3Crect width=\'400\' height=\'300\' fill=\'%23cccccc\'/%3E%3Ctext x=\'50%25\' y=\'50%25\' text-anchor=\'middle\' dy=\'.3em\' fill=\'%23999\' font-size=\'24\' font-family=\'Arial\'%3EImagem não disponível%3C/text%3E%3C/svg%3E';
         const promoImage = safeUrl(promo.image_url, placeholderImage);
@@ -1102,7 +1105,7 @@ const ui = {
             return;
         }
 
-        const defaultAvatar = 'data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'36\' height=\'36\' viewBox=\'0 0 36 36\'%3E%3Crect width=\'36\' height=\'36\' fill=\'%23333\'/%3E%3C/svg%3E';
+        const defaultAvatar = 'data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'36\' height=\'36\' viewBox=\'0 0 36 36\'%3E%3Crect width=\'36\' height=\'36\' fill=\'%23e2e8f0\'/%3E%3C/svg%3E';
         list.innerHTML = comments.map(c => {
             const author = c.author || {};
             const name = esc(author.business_name || author.name || 'Usuário');
@@ -1227,10 +1230,10 @@ const ui = {
 
             const avatarUrl = profile.avatar_url 
                 ? profile.avatar_url 
-                : 'data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'120\' height=\'120\' viewBox=\'0 0 120 120\'%3E%3Crect width=\'120\' height=\'120\' fill=\'%23333\'/%3E%3C/svg%3E';
+                : 'data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'120\' height=\'120\' viewBox=\'0 0 120 120\'%3E%3Crect width=\'120\' height=\'120\' fill=\'%23e2e8f0\'/%3E%3C/svg%3E';
             const safeAvatarUrl = safeUrl(
                 avatarUrl,
-                'data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'120\' height=\'120\' viewBox=\'0 0 120 120\'%3E%3Crect width=\'120\' height=\'120\' fill=\'%23333\'/%3E%3C/svg%3E',
+                'data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'120\' height=\'120\' viewBox=\'0 0 120 120\'%3E%3Crect width=\'120\' height=\'120\' fill=\'%23e2e8f0\'/%3E%3C/svg%3E',
                 true
             );
 
@@ -1341,7 +1344,7 @@ const ui = {
                 html = `
                     <div class="profile-header">
                         <img src="${safeAvatarUrl}" alt="${safeName}" class="profile-avatar"
-                             onerror="this.src='data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'120\' height=\'120\' viewBox=\'0 0 120 120\'%3E%3Crect width=\'120\' height=\'120\' fill=\'%23333\'/%3E%3C/svg%3E'">
+                             onerror="this.src='data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'120\' height=\'120\' viewBox=\'0 0 120 120\'%3E%3Crect width=\'120\' height=\'120\' fill=\'%23e2e8f0\'/%3E%3C/svg%3E'">
                         <h2 class="profile-name">${safeName}</h2>
                         <span class="profile-type">
                             <i class="fas fa-user"></i>
@@ -1628,7 +1631,7 @@ const ui = {
 
         const avatarPreview = document.getElementById('edit-avatar-preview');
         if (avatarPreview) {
-            avatarPreview.src = profile.avatar_url || 'data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'120\' height=\'120\' viewBox=\'0 0 120 120\'%3E%3Crect width=\'120\' height=\'120\' fill=\'%23333\'/%3E%3C/svg%3E';
+            avatarPreview.src = profile.avatar_url || 'data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'120\' height=\'120\' viewBox=\'0 0 120 120\'%3E%3Crect width=\'120\' height=\'120\' fill=\'%23e2e8f0\'/%3E%3C/svg%3E';
         }
 
         // Preenche preview da foto de capa
@@ -2396,22 +2399,29 @@ const ui = {
                 <i class="fas fa-cart-shopping"></i>
                 <span class="cart-fab-count" id="store-cart-count">0</span>
             </button>
-            <div class="cart-modal hidden" id="store-cart-modal">
+            <div class="cart-modal hidden" id="store-cart-modal" role="dialog" aria-modal="true" aria-labelledby="store-cart-title">
                 <div class="cart-overlay" onclick="ui._closeCart()"></div>
                 <div class="cart-drawer">
+                    <div class="cart-grabber" aria-hidden="true"></div>
                     <div class="cart-drawer-header">
-                        <h3>Seu pedido</h3>
-                        <button type="button" onclick="ui._closeCart()" aria-label="Fechar"><i class="fas fa-times"></i></button>
+                        <div>
+                            <h3 id="store-cart-title">Seu pedido</h3>
+                            <span class="cart-drawer-sub" id="store-cart-items-count"></span>
+                        </div>
+                        <button type="button" class="icon-btn" onclick="ui._closeCart()" aria-label="Fechar"><i class="fas fa-xmark"></i></button>
                     </div>
                     <div class="cart-items-list" id="store-cart-items"></div>
                     <div class="cart-footer">
+                        <div class="cart-sum-row"><span>Subtotal</span><span id="store-cart-subtotal">R$ 0,00</span></div>
+                        <div class="cart-sum-row cart-sum-note"><span>Entrega</span><span>Combine com a loja</span></div>
                         <div class="cart-total-row">
                             <span>Total</span>
                             <span class="cart-total-value" id="store-cart-total">R$ 0,00</span>
                         </div>
-                        <button type="button" class="btn btn-primary btn-block" onclick="ui._sendCartWhatsApp()">
-                            <i class="fab fa-whatsapp"></i> Pedir via WhatsApp
+                        <button type="button" class="btn btn-whatsapp btn-block cart-send" id="store-cart-send" onclick="ui._sendCartWhatsApp()">
+                            <i class="fab fa-whatsapp"></i> Enviar pedido pelo WhatsApp
                         </button>
+                        <p class="cart-hint">O pedido abre no WhatsApp da loja para você confirmar.</p>
                     </div>
                 </div>
             </div>
@@ -2531,10 +2541,10 @@ const ui = {
         return key;
     },
 
-    _addToCartKey(key) {
+    _addToCartKey(key, silent = false) {
         const item = this._cartRegistry[key];
         if (!item) return;
-        this._addToCart(item.id, item.title, item.price, item.image);
+        this._addToCart(item.id, item.title, item.price, item.image, silent);
     },
 
     // ── Countdown manager ─────────────────────────────────────────────────────
@@ -2595,6 +2605,12 @@ const ui = {
     },
 
     _initCart(merchantId, phone) {
+        // O modal do carrinho vai para o <body>: ancestrais com transform quebram position:fixed
+        const fresh = document.querySelector('#profile-content #store-cart-modal');
+        if (fresh) {
+            document.querySelectorAll('body > #store-cart-modal').forEach(m => m.remove());
+            document.body.appendChild(fresh);
+        }
         this._cart = {
             merchantId,
             merchantPhone: utils.normalizeWhatsAppNumber(phone || ''),
@@ -2603,7 +2619,7 @@ const ui = {
         this._updateCartFAB();
     },
 
-    _addToCart(id, title, price, image) {
+    _addToCart(id, title, price, image, silent = false) {
         const existing = this._cart.items.find(i => i.id === id);
         if (existing) {
             existing.qty += 1;
@@ -2612,7 +2628,11 @@ const ui = {
         }
         this._updateCartFAB();
         this._renderCartItems();
-        this.showToast(title + ' adicionado ao carrinho', 'success', 1500);
+        if (!silent) {
+            this.showToast(title + ' adicionado ao pedido', 'success', 1500);
+            const fab = document.getElementById('store-cart-fab');
+            if (fab) { fab.classList.remove('is-bump'); void fab.offsetWidth; fab.classList.add('is-bump'); }
+        }
     },
 
     _removeFromCart(id) {
@@ -2651,40 +2671,65 @@ const ui = {
     _renderCartItems() {
         const list = document.getElementById('store-cart-items');
         const totalEl = document.getElementById('store-cart-total');
+        const subEl = document.getElementById('store-cart-subtotal');
+        const countEl = document.getElementById('store-cart-items-count');
+        const sendBtn = document.getElementById('store-cart-send');
         if (!list) return;
-        const ph = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='50' height='50'%3E%3Crect width='50' height='50' fill='%23e5e7eb'/%3E%3C/svg%3E";
+        const ph = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='50' height='50'%3E%3Crect width='50' height='50' fill='%23eef1f5'/%3E%3C/svg%3E";
+        const items = this._cart.items;
+        const qty = items.reduce((s, i) => s + i.qty, 0);
+        const total = items.reduce((s, i) => s + i.price * i.qty, 0);
+        if (countEl) countEl.textContent = qty ? `${qty} ${qty === 1 ? 'item' : 'itens'}` : '';
+        if (sendBtn) sendBtn.disabled = items.length === 0;
 
-        if (this._cart.items.length === 0) {
-            list.innerHTML = '<p style="text-align:center;color:var(--text-muted);padding:32px 16px">Nenhum item no carrinho</p>';
+        if (items.length === 0) {
+            list.innerHTML = `<div class="cart-empty">
+                <span class="cart-empty-icon"><i class="fas fa-bag-shopping" aria-hidden="true"></i></span>
+                <strong>Seu pedido está vazio</strong>
+                <span>Toque no + dos produtos para adicionar.</span>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="ui._closeCart()">Ver produtos</button>
+            </div>`;
             if (totalEl) totalEl.textContent = 'R$ 0,00';
+            if (subEl) subEl.textContent = 'R$ 0,00';
             return;
         }
 
-        list.innerHTML = this._cart.items.map(item => {
+        list.innerHTML = items.map(item => {
             if (!this._cartRegistry[item.id]) this._registerCartItem(item.id, item);
             return `
                 <div class="cart-item">
-                    <img src="${_u(item.image) || ph}" alt="${_e(item.title || '')}" class="cart-item-img"
-                         onerror="this.src='${ph}'">
+                    <img src="${_u(item.image) || ph}" alt="" class="cart-item-img" loading="lazy" onerror="this.onerror=null;this.src='${ph}'">
                     <div class="cart-item-info">
                         <div class="cart-item-name">${_e(item.title || '')}</div>
-                        <div class="cart-item-price">${utils.formatCurrency(item.price * item.qty)}</div>
+                        <div class="cart-item-unit">${utils.formatCurrency(item.price)} cada</div>
+                        <div class="cart-item-bottom">
+                            <div class="cart-item-controls" role="group" aria-label="Quantidade">
+                                <button type="button" class="cart-qty-btn" onclick="ui._removeFromCart(${_js(item.id)})" aria-label="${item.qty > 1 ? 'Diminuir quantidade' : 'Remover item'}">
+                                    <i class="fas ${item.qty > 1 ? 'fa-minus' : 'fa-trash-can'}"></i>
+                                </button>
+                                <span class="cart-qty-val" aria-live="polite">${item.qty}</span>
+                                <button type="button" class="cart-qty-btn" onclick="ui._addToCartKey(${_js(item.id)}, true)" aria-label="Aumentar quantidade">
+                                    <i class="fas fa-plus"></i>
+                                </button>
+                            </div>
+                            <div class="cart-item-price">${utils.formatCurrency(item.price * item.qty)}</div>
+                        </div>
                     </div>
-                    <div class="cart-item-controls">
-                        <button type="button" class="cart-qty-btn" onclick="ui._removeFromCart(${_js(item.id)})" aria-label="Remover um">
-                            <i class="fas fa-minus"></i>
-                        </button>
-                        <span class="cart-qty-val">${item.qty}</span>
-                        <button type="button" class="cart-qty-btn" onclick="ui._addToCartKey(${_js(item.id)})" aria-label="Adicionar um">
-                            <i class="fas fa-plus"></i>
-                        </button>
-                    </div>
+                    <button type="button" class="cart-item-del" onclick="ui._deleteFromCart(${_js(item.id)})" aria-label="Remover ${_e(item.title || '')} do pedido"><i class="fas fa-xmark"></i></button>
                 </div>
             `;
         }).join('');
 
-        const total = this._cart.items.reduce((s, i) => s + i.price * i.qty, 0);
+        if (subEl) subEl.textContent = utils.formatCurrency(total);
         if (totalEl) totalEl.textContent = utils.formatCurrency(total);
+    },
+
+    _deleteFromCart(id) {
+        const idx = this._cart.items.findIndex(i => i.id === id);
+        if (idx === -1) return;
+        this._cart.items.splice(idx, 1);
+        this._updateCartFAB();
+        this._renderCartItems();
     },
 
     _sendCartWhatsApp() {

@@ -455,10 +455,12 @@
                 </div>
 
                 <div class="form-group">
-                    <label class="checkbox-label">
-                        <input type="checkbox" id="promo-hot">
-                        <span class="checkmark"></span>
-                        Destacar como HOT 🔥
+                    <label class="ds-switch-row" for="promo-hot">
+                        <span class="ds-switch-text">
+                            <strong>Destacar como "Em alta"</strong>
+                            <span>A oferta ganha selo e contador de tempo</span>
+                        </span>
+                        <input type="checkbox" id="promo-hot" class="ds-switch">
                     </label>
                 </div>
 
@@ -961,6 +963,7 @@
                 <span class="header-title">Promoções</span>
             </div>
         </header>
+        <div class="promos-toolbar" id="promos-toolbar"></div>
         <div class="feed-container ds-feed" id="promos-list"></div>
         <div class="bottom-spacer"></div>
     </section>
