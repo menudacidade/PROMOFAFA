@@ -112,6 +112,30 @@ const sanitizeUrl = (url, options = {}) => {
 };
 
 // Compressão de imagem antes do upload
+/** Date -> 'YYYY-MM-DDTHH:mm' no horário LOCAL do aparelho (para <input type="datetime-local">). */
+const toLocalInputValue = (date) => {
+    const d = date instanceof Date ? date : new Date(date);
+    if (isNaN(d)) return '';
+    const p = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+};
+
+/** Define min/max/valor padrão do campo de validade da promoção (horário local). */
+const setupPromoExpiresInput = (input, { keepValue = false, defaultDays = 7, maxDays = 60 } = {}) => {
+    if (!input) return;
+    const now = new Date();
+    const min = new Date(now.getTime() + 5 * 60000);
+    const max = new Date(now.getTime() + maxDays * 864e5);
+    input.min = toLocalInputValue(min);
+    input.max = toLocalInputValue(max);
+    if (!keepValue || !input.value) {
+        const def = new Date(now.getTime() + defaultDays * 864e5);
+        def.setHours(23, 59, 0, 0);
+        input.value = toLocalInputValue(def);
+    }
+    if (typeof window !== 'undefined' && window.app && window.app._updatePromoEndHint) window.app._updatePromoEndHint();
+};
+
 const compressImage = (file, maxWidth = 1200, quality = 0.8) => {
     return new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -399,6 +423,8 @@ window.utils = {
     escapeHTML,
     sanitizeUrl,
     compressImage,
+    toLocalInputValue,
+    setupPromoExpiresInput,
     generateFileName,
     debounce,
     throttle,

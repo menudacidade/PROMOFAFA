@@ -711,6 +711,12 @@
             form?.reset();
             this._editingEvent = ev && ev.id ? ev : null;
             const set = (id, v) => { const f = document.getElementById(id); if (f) f.value = v ?? ''; };
+            {
+                // limites no calendário do aparelho (data local, não UTC)
+                const dIn = document.getElementById('event-date');
+                const loc = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+                if (dIn) { const now = new Date(); dIn.min = loc(now); dIn.max = loc(new Date(now.getTime() + 365 * 864e5)); }
+            }
             const preview = document.getElementById('event-image-preview');
             const fileLabel = document.getElementById('event-image-name');
             if (this._editingEvent) {

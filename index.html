@@ -39,8 +39,8 @@
     <!-- Leaflet CSS -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-    <link rel="stylesheet" href="css/style.css?v=20261203f">
-    <link rel="stylesheet" href="css/ds.css?v=20261203f">
+    <link rel="stylesheet" href="css/style.css?v=20261204a">
+    <link rel="stylesheet" href="css/ds.css?v=20261204a">
 </head>
 <body>
     <!-- Toast Container -->
@@ -465,8 +465,9 @@
                 </div>
 
                 <div class="form-group">
-                    <label>Validade</label>
-                    <input type="datetime-local" id="promo-expires" required>
+                    <label for="promo-expires">Validade (até quando vale)</label>
+                    <input type="datetime-local" id="promo-expires" required oninput="app._updatePromoEndHint()">
+                    <small class="form-hint" id="promo-end-hint"></small>
                 </div>
 
                 <button type="submit" class="btn btn-primary btn-block">
@@ -518,10 +519,17 @@
                     <textarea id="story-caption" rows="2" placeholder="Digite uma mensagem para esta vitrine..."></textarea>
                 </div>
 
-                <!-- Validade (padrão 24h) -->
+                <!-- Duração (máx. 24h) -->
                 <div class="form-group">
-                    <label>Validade</label>
-                    <input type="datetime-local" id="story-expires" required>
+                    <label for="story-expires">Duração</label>
+                    <select id="story-expires" required onchange="app._updateStoryEndHint()">
+                        <option value="1">1 hora</option>
+                        <option value="3">3 horas</option>
+                        <option value="6">6 horas</option>
+                        <option value="12">12 horas</option>
+                        <option value="24" selected>24 horas</option>
+                    </select>
+                    <small class="form-hint" id="story-end-hint"></small>
                 </div>
 
                 <!-- Botão de publicar -->
@@ -1522,7 +1530,7 @@
     <script>window.PROMOCITY_APP_URL = 'https://wonderful-dodol-b53606.netlify.app';</script>
     <!-- Logs de diagnóstico (Supabase, botão +, etc.): defina false em produção se quiser console limpo -->
     <script>window.PROMOCITY_DEBUG = false;</script>
-    <script src="js/utils.js?v=20261203f"></script>
+    <script src="js/utils.js?v=20261204a"></script>
     <!-- Credenciais Supabase: gerado pelo build.js no Netlify (produção)
          ou criado manualmente em dev local a partir de js/env.local.example.js -->
     <script src="js/env.js"></script>
@@ -1530,16 +1538,16 @@
     <script>window.PROMOCITY_PROFILE_TABLE = 'users';</script>
     <!-- Tabela oficial de destaques (evita probe legada e 404 no boot) -->
     <script>window.PROMOCITY_HIGHLIGHTS_TABLE = 'merchant_highlights';</script>
-    <script src="js/supabase.js?v=20261203f"></script>
-    <script src="js/database.js?v=20261203f"></script>
-    <script src="js/auth.js?v=20261203f"></script>
-    <script src="js/address.js?v=20261203f"></script>
+    <script src="js/supabase.js?v=20261204a"></script>
+    <script src="js/database.js?v=20261204a"></script>
+    <script src="js/auth.js?v=20261204a"></script>
+    <script src="js/address.js?v=20261204a"></script>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="js/map.js?v=20261203f"></script>
-    <script src="js/ui.js?v=20261203f"></script>
-    <script src="js/pagamento.js?v=20261203f"></script>
-    <script src="js/extras.js?v=20261203f"></script>
-    <script src="js/storecats.js?v=20261203f"></script>
-    <script src="js/app.js?v=20261203f"></script>
+    <script src="js/map.js?v=20261204a"></script>
+    <script src="js/ui.js?v=20261204a"></script>
+    <script src="js/pagamento.js?v=20261204a"></script>
+    <script src="js/extras.js?v=20261204a"></script>
+    <script src="js/storecats.js?v=20261204a"></script>
+    <script src="js/app.js?v=20261204a"></script>
 </body>
 </html>

@@ -167,6 +167,13 @@ const ui = {
             window.app.state.currentScreen = screenName;
         }
 
+        if (screenName === 'story-publish' && window.app && window.app._updateStoryEndHint) window.app._updateStoryEndHint();
+        if (screenName === 'publish') {
+            const ex = document.getElementById('promo-expires');
+            if (ex && !ex.value && typeof utils !== 'undefined' && utils.setupPromoExpiresInput) utils.setupPromoExpiresInput(ex);
+            else if (ex && !ex.max && typeof utils !== 'undefined' && utils.setupPromoExpiresInput) utils.setupPromoExpiresInput(ex, { keepValue: true });
+        }
+        if (screenName === 'publish' && window.app && window.app._updatePromoEndHint) window.app._updatePromoEndHint();
         // Atualiza saldo de créditos gratuitos ao abrir telas de publicação
         if ((screenName === 'publish' || screenName === 'story-publish') && window.pagamento) {
             window.pagamento._atualizarEstadoPlano().then(() => window.pagamento.renderCreditos()).catch(() => {});
@@ -482,16 +489,7 @@ const ui = {
                 }
                 ui.navigateTo('story-publish');
                 const expiresInput = document.getElementById('story-expires');
-                if (expiresInput) {
-                    const now = new Date();
-                    now.setHours(now.getHours() + 24);
-                    const year = now.getFullYear();
-                    const month = String(now.getMonth() + 1).padStart(2, '0');
-                    const day = String(now.getDate()).padStart(2, '0');
-                    const hours = String(now.getHours()).padStart(2, '0');
-                    const minutes = String(now.getMinutes()).padStart(2, '0');
-                    expiresInput.value = `${year}-${month}-${day}T${hours}:${minutes}`;
-                }
+                if (expiresInput) { expiresInput.value = '24'; app._updateStoryEndHint?.(); }
             });
         }
     },

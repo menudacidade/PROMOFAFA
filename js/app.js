@@ -1676,12 +1676,8 @@ const app = {
 
         const whatsapp = whatsappInput.value.trim();
         const caption = captionInput.value.trim();
-        const expiresAt = expiresInput.value;
-
-        if (!expiresAt) {
-            ui.showToast('Defina a validade do story', 'warning');
-            return;
-        }
+        const hours = Math.min(24, Math.max(1, parseInt(expiresInput.value, 10) || 24));
+        const expiresAt = new Date(Date.now() + hours * 3600000);
 
         // Verifica limite de vitrines do plano freemium
         if (auth.isMerchant()) {
@@ -1706,7 +1702,8 @@ const app = {
                 fileToUpload = file;
             }
             const imageUrl = await db.uploadImage(fileToUpload, 'stories', auth.currentUser.id);
-            await db.createStory(imageUrl, whatsapp || null, caption || null, new Date(expiresAt).toISOString());
+            // recalcula no envio: o upload pode levar alguns segundos
+            await db.createStory(imageUrl, whatsapp || null, caption || null, new Date(Date.now() + hours * 3600000).toISOString());
 
             const authorName = auth.currentUser?.profile?.business_name || auth.currentUser?.profile?.name || 'Um comerciante';
             db.notifyUsersAboutNewStory(auth.currentUser.id, authorName).catch(() => {});
@@ -1739,8 +1736,30 @@ const app = {
         }
     },
 
+    _fmtEnd(d) {
+        if (!d || isNaN(d)) return '';
+        const dia = d.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' });
+        const hora = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+        return `${dia.charAt(0).toUpperCase() + dia.slice(1)} às ${hora}`;
+    },
+
+    _updatePromoEndHint() {
+        const el = document.getElementById('promo-end-hint');
+        const v = document.getElementById('promo-expires')?.value;
+        if (!el) return;
+        const d = v ? new Date(v) : null;
+        el.textContent = d && !isNaN(d) ? `A promoção sai do ar: ${this._fmtEnd(d)} (horário do seu celular).` : '';
+    },
+
+    _updateStoryEndHint() {
+        const el = document.getElementById('story-end-hint');
+        const h = parseInt(document.getElementById('story-expires')?.value, 10) || 24;
+        if (el) el.textContent = `O story sai do ar: ${this._fmtEnd(new Date(Date.now() + h * 3600000))}.`;
+    },
+
     navigateToPublish() {
         ui.navigateTo('publish');
+        utils.setupPromoExpiresInput(document.getElementById('promo-expires'), { keepValue: false });
         const publishForm = document.getElementById('publish-form');
         if (publishForm) {
             publishForm.dataset.mode = '';
@@ -1753,12 +1772,7 @@ const app = {
             if (preview) preview.classList.add('hidden');
             publishForm.reset();
             // Valor padrão para validade (mobile: datetime-local pode vir vazio)
-            const expiresInput = document.getElementById('promo-expires');
-            if (expiresInput) {
-                const d = new Date();
-                d.setDate(d.getDate() + 7);
-                expiresInput.value = d.toISOString().slice(0, 16);
-            }
+            utils.setupPromoExpiresInput(document.getElementById('promo-expires'));
         }
     },
 
@@ -1798,8 +1812,12 @@ const app = {
             document.getElementById('promo-category').value = promo.category || '';
 
             if (promo.expires_at) {
-                const expiresDate = new Date(promo.expires_at).toISOString().slice(0, 16);
-                document.getElementById('promo-expires').value = expiresDate;
+                const exInput = document.getElementById('promo-expires');
+                utils.setupPromoExpiresInput(exInput, { keepValue: true });
+                // horário local do aparelho (antes ia em UTC e aparecia 3h adiantado)
+                exInput.value = utils.toLocalInputValue(new Date(promo.expires_at));
+                exInput.min = '';
+                this._updatePromoEndHint();
             }
 
             const preview = document.getElementById('image-preview');
@@ -2152,6 +2170,20 @@ const app = {
             ui.showToast('Preencha todos os campos obrigatórios', 'warning');
             ui.showLoading(false);
             return;
+        }
+        {
+            // datetime-local é interpretado no horário local do aparelho
+            const exp = new Date(promoData.expiresAt);
+            if (isNaN(exp) || exp.getTime() <= Date.now() + 60000) {
+                ui.showToast('A validade precisa ser uma data e hora futura', 'warning');
+                ui.showLoading(false);
+                return;
+            }
+            if (exp.getTime() > Date.now() + 60 * 864e5) {
+                ui.showToast('A validade máxima é de 60 dias', 'warning');
+                ui.showLoading(false);
+                return;
+            }
         }
 
         this._publishSubmitting = true;

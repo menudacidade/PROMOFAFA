@@ -16,7 +16,7 @@ quem bloqueia é o servidor. Editar o navegador não libera nada.
 - **Excluir não devolve crédito.** Sem isso, publicar → apagar → publicar seria ilimitado.
 - **Reativar uma promoção vencida consome 1 crédito** (equivale a publicar de novo).
 - Editar texto, preço ou imagem de uma promoção ativa **não** consome crédito.
-- Stories sempre duram **24 h** (`story_hours`). O cliente não consegue mudar isso.
+- Stories duram o tempo escolhido (1, 3, 6, 12 ou 24 h); o banco limita ao máximo de `story_hours` (24 h).
 - Promoções podem durar no máximo **60 dias** (`promo_max_days`), e a data de fim precisa estar no futuro.
 - Os créditos gratuitos são **vitalícios por conta**, sem renovação mensal. Para mudar
   isso é preciso uma decisão de negócio e um job agendado. Hoje não existe.
