@@ -1609,7 +1609,9 @@ const ui = {
 
             // Inicializa o carrinho ao entrar na loja do comerciante
             if (isMerchant && !isOwner) {
-                this._initCart(user.id, profile.phone);
+                this._initCart(user.id, profile.phone, {
+                    lat: profile.latitude, lng: profile.longitude, address: profile.business_address || ''
+                });
             }
 
         } catch (error) {
@@ -2417,7 +2419,10 @@ const ui = {
                         </div>
                         <button type="button" class="icon-btn" onclick="ui._closeCart()" aria-label="Fechar"><i class="fas fa-xmark"></i></button>
                     </div>
-                    <div class="cart-items-list" id="store-cart-items"></div>
+                    <div class="cart-scroll">
+                        <div class="cart-items-list" id="store-cart-items"></div>
+                        <section class="cart-delivery" id="cart-delivery" aria-label="Entrega e localização"></section>
+                    </div>
                     <div class="cart-footer">
                         <div class="cart-sum-row"><span>Subtotal</span><span id="store-cart-subtotal">R$ 0,00</span></div>
                         <div class="cart-sum-row cart-sum-note"><span>Entrega</span><span>Combine com a loja</span></div>
@@ -2794,7 +2799,8 @@ const ui = {
         }
     },
 
-    _initCart(merchantId, phone) {
+    _initCart(merchantId, phone, store = null) {
+        if (window.deliveryLoc) deliveryLoc.initForStore(store);
         // O modal do carrinho vai para o <body>: ancestrais com transform quebram position:fixed
         const fresh = document.querySelector('#profile-content #store-cart-modal');
         if (fresh) {
@@ -2851,6 +2857,17 @@ const ui = {
         if (!modal) return;
         this._renderCartItems();
         modal.classList.remove('hidden');
+        if (window.deliveryLoc) {
+            deliveryLoc.render();
+            // se a permissão já foi dada antes, atualiza sozinho (sem abrir pedido de permissão)
+            try {
+                if (!deliveryLoc.loc && navigator.permissions && navigator.permissions.query) {
+                    navigator.permissions.query({ name: 'geolocation' }).then(st => {
+                        if (st.state === 'granted') deliveryLoc.locate(false);
+                    }).catch(() => {});
+                }
+            } catch (_) {}
+        }
     },
 
     _closeCart() {
@@ -2940,7 +2957,8 @@ const ui = {
             '',
             ...lines,
             '',
-            `*Total: ${utils.formatCurrency(total)}*`
+            `*Total: ${utils.formatCurrency(total)}*`,
+            ...(window.deliveryLoc ? deliveryLoc.messageLines() : [])
         ].join('\n');
         window.open(`https://wa.me/${this._cart.merchantPhone}?text=${encodeURIComponent(msg)}`, '_blank');
     },

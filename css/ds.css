@@ -1062,3 +1062,62 @@ body.pm-open { overflow: hidden; }
 .pm-qty span { min-width: 24px; text-align: center; font-weight: 700; color: var(--ds-ink); }
 .pm-add { flex: 1; justify-content: space-between !important; display: inline-flex !important; align-items: center; gap: 8px; min-height: 48px; padding: 0 18px !important; }
 .sf-card[role="button"] { cursor: pointer; }
+
+/* =====================================================================
+   CARRINHO — ENTREGA PROMOCITY (motoboy + localização real)
+   ===================================================================== */
+.cart-scroll { flex: 1; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; }
+.cart-scroll > .cart-items-list { flex: none; overflow: visible; }
+.cart-delivery:empty { display: none; }
+.cart-delivery { margin: 4px 16px 16px; padding: 16px; border: 1px solid var(--ds-line); border-radius: 18px; background: linear-gradient(180deg, #f5f8ff 0%, #fff 70%); }
+.cdl-hero { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; margin-bottom: 14px; }
+.cdl-mascot { line-height: 0; }
+.cdl-hero-text { display: flex; flex-direction: column; gap: 3px; max-width: 290px; }
+.cdl-hero-text strong { font-size: 15px; font-weight: 800; color: var(--ds-ink); letter-spacing: -0.01em; }
+.cdl-hero-text span { font-size: 12.5px; line-height: 1.45; color: var(--ds-text-3); }
+
+/* animação do mascote */
+.pc-motoboy .pc-mb-body { animation: pc-mb-bob 0.9s ease-in-out infinite; transform-origin: 60px 70px; }
+.pc-motoboy .pc-mb-speed line { animation: pc-mb-speed 0.9s linear infinite; }
+.pc-motoboy .pc-mb-speed line:nth-child(2) { animation-delay: .3s; }
+.pc-motoboy .pc-mb-speed line:nth-child(3) { animation-delay: .6s; }
+@keyframes pc-mb-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1.6px); } }
+@keyframes pc-mb-speed { 0% { opacity: 0; transform: translateX(8px); } 40% { opacity: 1; } 100% { opacity: 0; transform: translateX(-8px); } }
+@media (prefers-reduced-motion: reduce) { .pc-motoboy * { animation: none !important; } }
+
+/* mapa real com pino no centro */
+.cdl-map {
+    position: relative; display: block; width: 100%; height: 168px; padding: 0; border: 1px solid var(--ds-line);
+    border-radius: 14px; overflow: hidden; background: #e8eef7; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.cdl-map-canvas { position: absolute; inset: 0; display: block; z-index: 0; }
+.cdl-map-canvas .leaflet-control-attribution { font-size: 9px; padding: 0 4px; background: rgba(255,255,255,.75); }
+.cdl-pin { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -100%); z-index: 500; pointer-events: none; line-height: 0; filter: drop-shadow(0 3px 4px rgba(15,23,42,.3)); }
+.cdl-pin-pulse { position: absolute; left: 50%; bottom: -5px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: rgba(37,99,235,.35); animation: cdl-pulse 1.8s ease-out infinite; z-index: -1; }
+@keyframes cdl-pulse { 0% { transform: scale(.6); opacity: .9; } 100% { transform: scale(3.2); opacity: 0; } }
+.cdl-map-open { position: absolute; right: 8px; bottom: 8px; z-index: 500; font-size: 11.5px; font-weight: 700; color: var(--ds-blue-600); background: #fff; padding: 5px 9px; border-radius: 999px; box-shadow: 0 1px 6px rgba(15,23,42,.15); pointer-events: none; }
+.cdl-map-open i { font-size: 10px; margin-right: 3px; }
+
+.cdl-addr { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
+.cdl-addr-ico { width: 36px; height: 36px; flex: none; border-radius: 10px; background: var(--ds-blue-50); color: var(--ds-blue-600); display: inline-flex; align-items: center; justify-content: center; }
+.cdl-addr-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.cdl-addr-text small { font-size: 11.5px; color: var(--ds-text-3); font-weight: 600; }
+.cdl-addr-text a { font-size: 14px; font-weight: 700; color: var(--ds-ink); text-decoration: none; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.cdl-addr-text a:active { color: var(--ds-blue-600); }
+.cdl-addr-text em { font-style: normal; font-size: 11px; color: var(--ds-text-4); }
+.cdl-refresh { width: 38px; height: 38px; flex: none; border-radius: 50%; border: 1px solid var(--ds-line); background: #fff; color: var(--ds-blue-600); cursor: pointer; }
+.cdl-ref { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
+.cdl-ref span { font-size: 12px; font-weight: 600; color: var(--ds-text-2); }
+.cdl-ref input { width: 100%; min-height: 44px; padding: 0 12px; border: 1px solid var(--ds-line); border-radius: 12px; font-size: 16px; background: #fff; color: var(--ds-ink); }
+.cdl-ref input:focus { outline: none; border-color: var(--ds-blue-500); box-shadow: 0 0 0 3px var(--ds-blue-100); }
+
+.cdl-empty {
+    display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 14px; cursor: pointer;
+    border: 1.5px dashed #b9c9ea; border-radius: 14px; background: #fff; color: var(--ds-blue-600); font: inherit;
+}
+.cdl-empty:disabled { opacity: .75; cursor: progress; }
+.cdl-empty-pin { flex: none; line-height: 0; }
+.cdl-empty-pin svg { width: 26px; height: 34px; }
+.cdl-empty-text { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.cdl-empty-text strong { font-size: 14.5px; color: var(--ds-ink); }
+.cdl-empty-text span { font-size: 12px; color: var(--ds-text-3); }
