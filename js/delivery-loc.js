@@ -17,39 +17,14 @@ const deliveryLoc = {
 
     // ---------- Mascote (SVG original PromoCity) ----------
     motoboySVG(size = 96) {
+        // Mascote oficial (guaxinim entregador PromoCity), animado por CSS
         return `
-<svg class="pc-motoboy" width="${size}" height="${Math.round(size * 0.78)}" viewBox="0 0 120 94" role="img" aria-label="Motoboy PromoCity">
-  <g class="pc-mb-speed" stroke="#93b4ff" stroke-width="3" stroke-linecap="round">
-    <line x1="2" y1="44" x2="16" y2="44"/><line x1="6" y1="54" x2="22" y2="54"/><line x1="0" y1="64" x2="12" y2="64"/>
-  </g>
-  <g class="pc-mb-body">
-    <!-- baú de entrega -->
-    <rect x="18" y="30" width="30" height="27" rx="5" fill="#1d4ed8"/>
-    <rect x="18" y="30" width="30" height="8" rx="4" fill="#2563eb"/>
-    <circle cx="33" cy="46" r="7" fill="#fff"/>
-    <path d="M30.6 49.6V42.4h3.1a2.4 2.4 0 0 1 0 4.8h-3.1" fill="none" stroke="#1d4ed8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-    <!-- moto -->
-    <path d="M30 66 H70 L80 52 H92 L98 66" fill="none" stroke="#0f172a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="M44 66 C46 58 54 56 62 58 L72 58" fill="none" stroke="#2563eb" stroke-width="7" stroke-linecap="round"/>
-    <path d="M86 52 L90 40 H97" fill="none" stroke="#0f172a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-    <circle cx="98" cy="58" r="2.6" fill="#fbbf24"/>
-    <!-- piloto -->
-    <path d="M58 57 L52 40 C51 36 54 33 58 33 L66 33 C70 33 72 36 71 40 L68 50" fill="#2563eb"/>
-    <path d="M66 41 L82 45" stroke="#2563eb" stroke-width="6" stroke-linecap="round"/>
-    <circle cx="83.5" cy="45.5" r="3.2" fill="#f2c7a5"/>
-    <path d="M57 57 L64 66" stroke="#0f172a" stroke-width="6" stroke-linecap="round"/>
-    <!-- capacete -->
-    <circle cx="62" cy="22" r="13" fill="#1d4ed8"/>
-    <path d="M62 9 A13 13 0 0 1 75 22 L66 22 C66 17 64 13 62 9 Z" fill="#2563eb"/>
-    <path d="M64 20 H76 A3 3 0 0 1 76 27 H66 A3 3 0 0 1 64 24 Z" fill="#e0ecff"/>
-    <rect x="52" y="18" width="6" height="3" rx="1.5" fill="#fff" opacity=".85"/>
-  </g>
-  <g class="pc-mb-wheels">
-    <g class="pc-mb-wheel"><circle cx="30" cy="70" r="11" fill="#0f172a"/><circle cx="30" cy="70" r="4.5" fill="#cbd5e1"/></g>
-    <g class="pc-mb-wheel"><circle cx="96" cy="70" r="11" fill="#0f172a"/><circle cx="96" cy="70" r="4.5" fill="#cbd5e1"/></g>
-  </g>
-  <ellipse cx="63" cy="88" rx="44" ry="3.5" fill="#0f172a" opacity=".08"/>
-</svg>`;
+<div class="pc-mascot" style="--pc-mascot-w:${size}px" role="img" aria-label="Mascote entregador PromoCity">
+  <span class="pc-mascot-speed" aria-hidden="true"><i></i><i></i><i></i></span>
+  <span class="pc-mascot-shadow" aria-hidden="true"></span>
+  <img class="pc-mascot-img" src="imagem/mascote-entregador.webp" alt="" width="520" height="580" decoding="async">
+  <span class="pc-mascot-road" aria-hidden="true"></span>
+</div>`;
     },
 
     _pinSVG() {
@@ -100,7 +75,7 @@ const deliveryLoc = {
         const esc = (v) => (typeof utils !== 'undefined' && utils.escapeHTML) ? utils.escapeHTML(v) : String(v ?? '');
         el.innerHTML = `
             <div class="cdl-hero">
-                <div class="cdl-mascot">${this.motoboySVG(92)}</div>
+                <div class="cdl-mascot">${this.motoboySVG(150)}</div>
                 <div class="cdl-hero-text">
                     <strong>Entrega PromoCity</strong>
                     <span>Envie sua localização e a loja combina a entrega pelo WhatsApp.</span>
