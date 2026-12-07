@@ -33,7 +33,11 @@ const app = {
     async init() {
         ui.init();
         if (window.extras) { try { extras.init(); } catch (e) { console.warn('[extras] init falhou:', e); } }
-        ui.showLoading(true);
+        // Com sessão salva o início já aparece com placeholders (ver script no index.html):
+        // nada de spinner por cima nem tela de login ao fundo.
+        const bootSession = !!window.__pcBootSession;
+        if (bootSession) ui.navigateTo('main', { historyMode: 'replace' });
+        else ui.showLoading(true);
 
         // Captura deep link antes de qualquer navegação (preserva mesmo se a URL for limpa)
         this.state.pendingPromoDeepLink = new URLSearchParams(window.location.search).get('promo') || null;
@@ -42,6 +46,14 @@ const app = {
             const isConnected = await window.checkSupabaseConnection();
             if (!isConnected) {
                 throw new Error('Não foi possível conectar ao Supabase. Verifique sua conexão.');
+            }
+
+            // Busca o feed em paralelo com o perfil (antes era tudo em sequência)
+            if (bootSession) {
+                this._prefetchFeed = Promise.allSettled([
+                    db.getActiveStories(),
+                    db.getPromotions({ limit: 20, offset: 0 })
+                ]);
             }
 
             const hasSession = await auth.init();
@@ -68,6 +80,7 @@ const app = {
                     pagamento.init().catch(() => {});
                 }
             } else {
+                this._prefetchFeed = null;
                 if (this._notificationsPollStop) this._notificationsPollStop();
                 ui.navigateTo('login', { historyMode: 'replace' });
             }
@@ -240,10 +253,12 @@ const app = {
             this._feedHasMore = true;
 
             try {
-                const [storiesResult, promotionsResult] = await Promise.allSettled([
+                const prefetched = this._prefetchFeed;
+                this._prefetchFeed = null;
+                const [storiesResult, promotionsResult] = await (prefetched || Promise.allSettled([
                     db.getActiveStories(),
                     db.getPromotions({ limit: 20, offset: 0 })
-                ]);
+                ]));
 
                 // Stories são opcionais — falha silenciosa para não bloquear o feed
                 const stories = storiesResult.status === 'fulfilled' ? storiesResult.value : [];

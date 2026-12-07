@@ -271,38 +271,39 @@ const db = {
         
         // Se for comerciante: lista de promoções ativas (vitrine no perfil) + total de curtidas
         if (profile.user_type === 'merchant') {
-            const { data: promotions, error: promoError } = await supabaseClient
-                .from('promotions')
-                .select('*')
-                .eq('author_id', user.id)
-                .gt('expires_at', new Date().toISOString())
-                .order('created_at', { ascending: false });
+            // As 4 consultas da vitrine rodam em paralelo (antes eram em sequência)
+            const [promoRes, likesRes, highlights, categories] = await Promise.all([
+                supabaseClient
+                    .from('promotions')
+                    .select('*')
+                    .eq('author_id', user.id)
+                    .gt('expires_at', new Date().toISOString())
+                    .order('created_at', { ascending: false }),
+                supabaseClient
+                    .from('promotions')
+                    .select('likes_count')
+                    .eq('author_id', user.id),
+                (async () => {
+                    try {
+                        await this._syncLocalHighlightsToTable(user.id);
+                        return await this.getStoreHighlights(user.id);
+                    } catch (_) { return []; }
+                })(),
+                this.getStoreCategories(user.id).catch(() => [])
+            ]);
 
-            if (!promoError) {
-                profile.promotions = promotions || [];
+            if (!promoRes.error) {
+                profile.promotions = promoRes.data || [];
                 profile.promotions_count = profile.promotions.length;
             } else {
                 profile.promotions = [];
                 profile.promotions_count = 0;
             }
-
-            // Soma de likes das promoções do comerciante
-            const { data: likesData, error: likesError } = await supabaseClient
-                .from('promotions')
-                .select('likes_count')
-                .eq('author_id', user.id);
-                
-            if (!likesError) {
-                profile.total_likes = likesData.reduce((sum, p) => sum + (p.likes_count || 0), 0);
+            if (!likesRes.error) {
+                profile.total_likes = (likesRes.data || []).reduce((sum, p) => sum + (p.likes_count || 0), 0);
             }
-
-            try {
-                await this._syncLocalHighlightsToTable(user.id);
-                profile.store_highlights = await this.getStoreHighlights(user.id);
-            } catch (_) {
-                profile.store_highlights = [];
-            }
-            profile.store_categories = await this.getStoreCategories(user.id);
+            profile.store_highlights = highlights || [];
+            profile.store_categories = categories || [];
         }
         
         return { ...user, profile };
@@ -421,6 +422,13 @@ const db = {
         if (cache.value && (now - cache.fetchedAt) < cache.ttlMs) {
             return cache.value;
         }
+        // Chamadas simultâneas (stories + promoções) compartilham a mesma requisição
+        if (this._serverTimeInflight) return this._serverTimeInflight;
+        this._serverTimeInflight = this._fetchServerTime(now, cache).finally(() => { this._serverTimeInflight = null; });
+        return this._serverTimeInflight;
+    },
+
+    async _fetchServerTime(now, cache) {
         try {
             const { data, error } = await supabaseClient.rpc('get_server_time');
             if (error) {
@@ -1868,7 +1876,9 @@ const db = {
      * Usado para marcar isLiked=true ao renderizar o feed.
      */
     async getUserLikedPromoIds(promoIds) {
-        const { data: { user } } = await supabaseClient.auth.getUser();
+        // Usa o usuário já carregado (evita mais uma ida ao servidor de autenticação)
+        let user = (window.auth && auth.currentUser && auth.currentUser.id) ? { id: auth.currentUser.id } : null;
+        if (!user) { const { data } = await supabaseClient.auth.getSession(); user = data?.session?.user || null; }
         if (!user || !promoIds || !promoIds.length) return [];
 
         const ids = promoIds.map(id =>

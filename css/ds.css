@@ -1317,3 +1317,10 @@ body.pm-open .ad-fab, body:has(#store-cart-fab) .ad-fab { display: none !importa
 .cf-admin-row > div:nth-child(2) { flex: 1; min-width: 150px; display: flex; flex-direction: column; gap: 2px; }
 #classifieds-screen .cf-list:last-of-type, #classifieds-mine { padding-bottom: 96px; }
 .cf-sum-row strong.cf-free, .cf-sum-total strong.cf-free { color: #15803d; }
+
+/* Placeholders da abertura (substituídos quando o feed chega) */
+.boot-skel-story { flex: none; width: 64px; height: 64px; border-radius: 18px; margin-right: 12px; }
+.boot-skel-card { flex: none; width: calc(100% - 2 * var(--ds-gutter, 16px)); margin: 0 auto; background: #fff; border: 1px solid var(--ds-line, #e5e7eb); border-radius: 20px; overflow: hidden; padding-bottom: 14px; }
+.boot-skel-media { aspect-ratio: 1 / 1; width: 100%; border-radius: 0; }
+.boot-skel-line { height: 14px; border-radius: 7px; margin: 14px 14px 0; width: 70%; }
+.boot-skel-line--short { width: 40%; }

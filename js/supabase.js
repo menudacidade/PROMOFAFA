@@ -335,6 +335,26 @@ const checkConnection = async () => {
     try {
         const { error } = await supabaseClientInstance.auth.getSession();
         if (error) throw error;
+        // Caminho rápido: o esquema (tabela/coluna de perfil, tabela de destaques) já foi
+        // descoberto numa abertura anterior. Usa o cache e revalida em segundo plano,
+        // sem segurar a abertura do app com 3-4 consultas em sequência.
+        let cTable = '', cCol = '', cMh = '';
+        try {
+            cTable = localStorage.getItem(PC_PROFILE_TABLE_CACHE_KEY) || '';
+            cCol = localStorage.getItem(PC_PROFILE_AUTH_COLUMN_CACHE_KEY) || '';
+            cMh = localStorage.getItem(PC_MERCHANT_HIGHLIGHTS_AVAILABLE_CACHE_KEY) || '';
+        } catch (_) {}
+        if (cTable && (cCol === 'id' || cCol === 'user_id') && (cMh === 'true' || cMh === 'false')) {
+            if (!window.PROMOCITY_PROFILE_TABLE_RUNTIME) window.PROMOCITY_PROFILE_TABLE_RUNTIME = cTable;
+            if (!window.PROMOCITY_PROFILE_AUTH_COLUMN_RUNTIME) window.PROMOCITY_PROFILE_AUTH_COLUMN_RUNTIME = cCol;
+            if (typeof window.PROMOCITY_MH_AVAILABLE_RUNTIME !== 'boolean') window.PROMOCITY_MH_AVAILABLE_RUNTIME = cMh === 'true';
+            setTimeout(() => {
+                (async () => {
+                    try { await resolveProfileTable(); await resolveProfileAuthColumn(); await resolveMerchantHighlightsAvailability(true); } catch (_) {}
+                })();
+            }, 4000);
+            return true;
+        }
         await resolveProfileTable();
         await resolveProfileAuthColumn();
         await resolveMerchantHighlightsAvailability(true);

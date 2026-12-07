@@ -39,8 +39,8 @@
     <!-- Leaflet CSS -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-    <link rel="stylesheet" href="css/style.css?v=20261207c">
-    <link rel="stylesheet" href="css/ds.css?v=20261207c">
+    <link rel="stylesheet" href="css/style.css?v=20261208a">
+    <link rel="stylesheet" href="css/ds.css?v=20261208a">
 </head>
 <body>
     <!-- Toast Container -->
@@ -97,7 +97,7 @@
     </div>
 
     <!-- TELA DE LOGIN -->
-    <section id="login-screen" class="screen auth-screen">
+    <section id="login-screen" class="screen auth-screen hidden">
         <div class="auth-container">
             <div class="logo">
                 <img src="imagem/promologo.png" alt="PromoAppIvaí — Ivaí-PR" class="logo-image">
@@ -308,7 +308,7 @@
         <!-- Stories -->
         <div class="stories-container">
             <div class="stories-scroll" id="stories-list">
-                <!-- Stories injetados via JS -->
+                <div class="boot-skel-story ds-skel"></div><div class="boot-skel-story ds-skel"></div><div class="boot-skel-story ds-skel"></div><div class="boot-skel-story ds-skel"></div>
             </div>
         </div>
 
@@ -320,7 +320,7 @@
         </div>
         <div class="promo-carousel-wrap">
             <div class="feed-container home-carousel" id="feed-list" aria-roledescription="carrossel" aria-label="Promoções">
-                <!-- Promoções injetadas via JS -->
+                <div class="boot-skel-card"><div class="boot-skel-media ds-skel"></div><div class="boot-skel-line ds-skel"></div><div class="boot-skel-line boot-skel-line--short ds-skel"></div></div>
             </div>
             <div class="carousel-dots" id="home-carousel-dots" aria-hidden="true"></div>
         </div>
@@ -1656,7 +1656,24 @@
     <script>window.PROMOCITY_APP_URL = 'https://wonderful-dodol-b53606.netlify.app';</script>
     <!-- Logs de diagnóstico (Supabase, botão +, etc.): defina false em produção se quiser console limpo -->
     <script>window.PROMOCITY_DEBUG = false;</script>
-    <script src="js/utils.js?v=20261207c"></script>
+    <script>
+    // Abre direto na tela certa (sem piscar o login): com sessão salva mostra o início
+    // com placeholders enquanto carrega; sem sessão mostra o login.
+    (function () {
+        var has = false;
+        try {
+            for (var i = 0; i < localStorage.length; i++) {
+                var k = localStorage.key(i);
+                if (/^sb-.+-auth-token$/.test(k) && (localStorage.getItem(k) || '').indexOf('refresh_token') > -1) { has = true; break; }
+            }
+        } catch (e) {}
+        window.__pcBootSession = has;
+        var el = document.getElementById(has ? 'main-screen' : 'login-screen');
+        if (el) el.classList.remove('hidden');
+        if (has) { var nav = document.querySelector('.bottom-nav'); if (nav) nav.classList.remove('hidden'); }
+    })();
+    </script>
+    <script src="js/utils.js?v=20261208a"></script>
     <!-- Credenciais Supabase: gerado pelo build.js no Netlify (produção)
          ou criado manualmente em dev local a partir de js/env.local.example.js -->
     <script src="js/env.js"></script>
@@ -1664,18 +1681,18 @@
     <script>window.PROMOCITY_PROFILE_TABLE = 'users';</script>
     <!-- Tabela oficial de destaques (evita probe legada e 404 no boot) -->
     <script>window.PROMOCITY_HIGHLIGHTS_TABLE = 'merchant_highlights';</script>
-    <script src="js/supabase.js?v=20261207c"></script>
-    <script src="js/database.js?v=20261207c"></script>
-    <script src="js/auth.js?v=20261207c"></script>
-    <script src="js/address.js?v=20261207c"></script>
+    <script src="js/supabase.js?v=20261208a"></script>
+    <script src="js/database.js?v=20261208a"></script>
+    <script src="js/auth.js?v=20261208a"></script>
+    <script src="js/address.js?v=20261208a"></script>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="js/map.js?v=20261207c"></script>
-    <script src="js/ui.js?v=20261207c"></script>
-    <script src="js/pagamento.js?v=20261207c"></script>
-    <script src="js/extras.js?v=20261207c"></script>
-    <script src="js/storecats.js?v=20261207c"></script>
-    <script src="js/delivery-loc.js?v=20261207c"></script>
-    <script src="js/classifieds.js?v=20261207c"></script>
-    <script src="js/app.js?v=20261207c"></script>
+    <script src="js/map.js?v=20261208a"></script>
+    <script src="js/ui.js?v=20261208a"></script>
+    <script src="js/pagamento.js?v=20261208a"></script>
+    <script src="js/extras.js?v=20261208a"></script>
+    <script src="js/storecats.js?v=20261208a"></script>
+    <script src="js/delivery-loc.js?v=20261208a"></script>
+    <script src="js/classifieds.js?v=20261208a"></script>
+    <script src="js/app.js?v=20261208a"></script>
 </body>
 </html>
