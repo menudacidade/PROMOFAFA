@@ -39,8 +39,8 @@
     <!-- Leaflet CSS -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-    <link rel="stylesheet" href="css/style.css?v=20261205a">
-    <link rel="stylesheet" href="css/ds.css?v=20261205a">
+    <link rel="stylesheet" href="css/style.css?v=20261207a">
+    <link rel="stylesheet" href="css/ds.css?v=20261207a">
 </head>
 <body>
     <!-- Toast Container -->
@@ -333,6 +333,13 @@
         <div class="home-events-rail" id="home-events-list">
             <div class="home-events-empty">Carregando eventos...</div>
         </div>
+
+        <!-- Classificados (Desapega Ivaí) -->
+        <div class="home-section-head">
+            <h2 class="home-section-title">Desapega Ivaí<span class="home-section-sub">Classificados da cidade</span></h2>
+            <button type="button" class="home-section-link" data-goto="classifieds">Ver todos <i class="fas fa-chevron-right"></i></button>
+        </div>
+        <div class="cf-rail" id="home-classifieds-list"></div>
 
         <!-- Lojas Parceiras -->
         <div id="partner-stores-section" class="partner-stores-section hidden">
@@ -1095,6 +1102,119 @@
     </section>
 
     <!-- TELA ADMIN (moderação) -->
+    <!-- CLASSIFICADOS -->
+    <section id="classifieds-screen" class="screen main-screen hidden">
+        <header class="app-header">
+            <div class="header-content">
+                <button type="button" class="back-btn" data-goto="main" aria-label="Voltar">
+                    <i class="fas fa-arrow-left"></i>
+                </button>
+                <span class="header-title">Desapega Ivaí</span>
+                <button type="button" class="btn btn-primary btn-sm cf-head-btn" onclick="classifieds.openForm()"><i class="fas fa-plus"></i> Anunciar</button>
+            </div>
+        </header>
+        <div class="cf-intro">
+            <strong>Classificados da cidade</strong>
+            <span>Carros, motos, casas, eletrodomésticos e tudo que você quer vender ou encontrar em Ivaí.</span>
+        </div>
+        <div class="ds-chips cf-chips" id="classifieds-cats" role="group" aria-label="Categorias"></div>
+        <div class="cf-list" id="classifieds-list"></div>
+        <div class="cf-list" id="classifieds-mine"></div>
+        <div class="bottom-spacer"></div>
+    </section>
+
+    <!-- FORMULÁRIO DE ANÚNCIO -->
+    <section id="classified-form-screen" class="screen main-screen hidden">
+        <header class="app-header">
+            <div class="header-content">
+                <button type="button" class="back-btn" data-goto="classifieds" aria-label="Voltar">
+                    <i class="fas fa-arrow-left"></i>
+                </button>
+                <span class="header-title">Anunciar</span>
+            </div>
+        </header>
+        <input type="file" id="cf-photo-input" accept="image/*" multiple hidden>
+        <input type="file" id="cf-photo-camera" accept="image/*" capture="environment" hidden>
+        <div class="cf-hero" id="cf-hero"></div>
+        <div class="cf-thumbs hidden" id="cf-thumbs"></div>
+
+        <form id="cf-form" class="cf-form" novalidate>
+            <div class="cf-block">
+                <h3 class="cf-block-title">O que você está vendendo?</h3>
+                <div class="form-group">
+                    <label for="cf-title">Título do anúncio</label>
+                    <input type="text" id="cf-title" maxlength="80" required placeholder="Ex.: Geladeira Brastemp 375 L frost free">
+                </div>
+                <div class="form-group">
+                    <label for="cf-category">Categoria</label>
+                    <select id="cf-category" required>
+                        <option value="">Selecione</option>
+                        <option value="vehicles">Veículos (carro, moto, bicicleta)</option>
+                        <option value="real_estate">Imóveis (casa, terreno, aluguel)</option>
+                        <option value="appliances">Eletrodomésticos (geladeira, fogão, máquina)</option>
+                        <option value="furniture">Móveis</option>
+                        <option value="electronics">Eletrônicos (celular, TV, informática)</option>
+                        <option value="fashion">Moda e acessórios</option>
+                        <option value="other">Outros</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Estado do produto</label>
+                    <div class="cf-opts" id="cf-conds"></div>
+                </div>
+                <div class="form-group">
+                    <label for="cf-description">Descrição</label>
+                    <textarea id="cf-description" rows="5" maxlength="2000" required placeholder="Conte detalhes: marca, modelo, ano, tamanho, tempo de uso, defeitos, motivo da venda…"></textarea>
+                </div>
+            </div>
+
+            <div class="cf-block">
+                <h3 class="cf-block-title">Preço e contato</h3>
+                <div class="form-group">
+                    <label for="cf-price">Preço (R$)</label>
+                    <input type="text" id="cf-price" inputmode="decimal" placeholder="Deixe vazio para &quot;a combinar&quot;">
+                </div>
+                <div class="form-group">
+                    <label class="ds-switch-row" for="cf-negotiable">
+                        <span class="ds-switch-text"><strong>Aceito negociar</strong><span>Mostra que o preço pode baixar</span></span>
+                        <input type="checkbox" id="cf-negotiable" class="ds-switch">
+                    </label>
+                </div>
+                <div class="form-group">
+                    <label class="ds-switch-row" for="cf-trade">
+                        <span class="ds-switch-text"><strong>Aceito troca</strong><span>Topa trocar por outro item</span></span>
+                        <input type="checkbox" id="cf-trade" class="ds-switch">
+                    </label>
+                </div>
+                <div class="form-group">
+                    <label for="cf-whatsapp">WhatsApp para contato</label>
+                    <input type="tel" id="cf-whatsapp" inputmode="tel" maxlength="16" placeholder="DDD + número">
+                </div>
+                <div class="form-group">
+                    <label for="cf-location">Bairro / local</label>
+                    <input type="text" id="cf-location" maxlength="120" placeholder="Ex.: Centro, Ivaí - PR">
+                </div>
+            </div>
+
+            <div class="cf-block">
+                <h3 class="cf-block-title">Por quanto tempo anunciar?</h3>
+                <div class="cf-plans" id="cf-plans"></div>
+            </div>
+
+            <div class="cf-block">
+                <h3 class="cf-block-title">Forma de pagamento</h3>
+                <div class="cf-pays" id="cf-payments"></div>
+                <div class="cf-summary" id="cf-summary"></div>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block cf-submit" id="cf-submit">
+                <i class="fas fa-bullseye"></i> <span id="cf-submit-label">Enviar anúncio</span>
+            </button>
+            <p class="cf-terms">Ao anunciar você confirma que o item é seu e que as informações são verdadeiras. Anúncios proibidos ou enganosos são removidos.</p>
+        </form>
+        <div class="bottom-spacer"></div>
+    </section>
+
     <section id="admin-screen" class="screen main-screen hidden">
         <header class="app-header">
             <div class="header-content">
@@ -1143,6 +1263,12 @@
             <span>Perfil</span>
         </button>
     </nav>
+
+    <!-- Botão flutuante "Anuncie agora" (classificados) -->
+    <button type="button" class="ad-fab" id="ad-fab" aria-label="Anuncie agora nos classificados">
+        <span class="ad-target" aria-hidden="true"><i></i><i></i><i></i><b class="fas fa-bullseye"></b></span>
+        <span class="ad-fab-text"><strong>Anuncie agora</strong><small>Desapega Ivaí</small></span>
+    </button>
 
     <!-- Botão flutuante de publicar (comerciantes) -->
     <button type="button" class="nav-item-center publish-fab" id="btn-add-menu" aria-label="Publicar" style="display:none">
@@ -1530,7 +1656,7 @@
     <script>window.PROMOCITY_APP_URL = 'https://wonderful-dodol-b53606.netlify.app';</script>
     <!-- Logs de diagnóstico (Supabase, botão +, etc.): defina false em produção se quiser console limpo -->
     <script>window.PROMOCITY_DEBUG = false;</script>
-    <script src="js/utils.js?v=20261205a"></script>
+    <script src="js/utils.js?v=20261207a"></script>
     <!-- Credenciais Supabase: gerado pelo build.js no Netlify (produção)
          ou criado manualmente em dev local a partir de js/env.local.example.js -->
     <script src="js/env.js"></script>
@@ -1538,17 +1664,18 @@
     <script>window.PROMOCITY_PROFILE_TABLE = 'users';</script>
     <!-- Tabela oficial de destaques (evita probe legada e 404 no boot) -->
     <script>window.PROMOCITY_HIGHLIGHTS_TABLE = 'merchant_highlights';</script>
-    <script src="js/supabase.js?v=20261205a"></script>
-    <script src="js/database.js?v=20261205a"></script>
-    <script src="js/auth.js?v=20261205a"></script>
-    <script src="js/address.js?v=20261205a"></script>
+    <script src="js/supabase.js?v=20261207a"></script>
+    <script src="js/database.js?v=20261207a"></script>
+    <script src="js/auth.js?v=20261207a"></script>
+    <script src="js/address.js?v=20261207a"></script>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="js/map.js?v=20261205a"></script>
-    <script src="js/ui.js?v=20261205a"></script>
-    <script src="js/pagamento.js?v=20261205a"></script>
-    <script src="js/extras.js?v=20261205a"></script>
-    <script src="js/storecats.js?v=20261205a"></script>
-    <script src="js/delivery-loc.js?v=20261205a"></script>
-    <script src="js/app.js?v=20261205a"></script>
+    <script src="js/map.js?v=20261207a"></script>
+    <script src="js/ui.js?v=20261207a"></script>
+    <script src="js/pagamento.js?v=20261207a"></script>
+    <script src="js/extras.js?v=20261207a"></script>
+    <script src="js/storecats.js?v=20261207a"></script>
+    <script src="js/delivery-loc.js?v=20261207a"></script>
+    <script src="js/classifieds.js?v=20261207a"></script>
+    <script src="js/app.js?v=20261207a"></script>
 </body>
 </html>

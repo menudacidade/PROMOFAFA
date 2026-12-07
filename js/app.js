@@ -140,6 +140,10 @@ const app = {
             this.openMyDeliveries();
         } else if (u === 'promocity://motoboy-dashboard') {
             this.openMotoboyDashboard();
+        } else if (u === 'promocity://classifieds' && window.extras) {
+            extras.goTo('classifieds');
+        } else if (u === 'promocity://admin' && window.extras) {
+            extras.goTo('admin');
         }
     },
 

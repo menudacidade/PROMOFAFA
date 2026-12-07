@@ -89,6 +89,8 @@
             else if (screen === 'stores') this.loadStores();
             else if (screen === 'events') this.loadEvents();
             else if (screen === 'admin') this.loadAdmin();
+            else if (screen === 'classifieds' && window.classifieds) classifieds.loadScreen();
+            else if (screen === 'main' && window.classifieds) classifieds.loadHome();
             else if (screen === 'profile' && window.app && typeof app.loadProfile === 'function') app.loadProfile();
         },
 
@@ -881,6 +883,7 @@
                             </div>
                         </div>`).join('') : '<p class="admin-empty">Nenhum motoboy cadastrado.</p>'}
                 `;
+                if (window.classifieds) classifieds.renderAdmin(el);
             } catch (err) {
                 el.innerHTML = `<div class="empty-state"><i class="fas fa-lock"></i><p>${E(err?.message || 'Acesso negado')}</p></div>`;
             }

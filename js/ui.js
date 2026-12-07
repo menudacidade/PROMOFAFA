@@ -73,7 +73,9 @@ const ui = {
             events: document.getElementById('events-screen'),
             'event-form': document.getElementById('event-form-screen'),
             'event-detail': document.getElementById('event-detail-screen'),
-            admin: document.getElementById('admin-screen')
+            admin: document.getElementById('admin-screen'),
+            classifieds: document.getElementById('classifieds-screen'),
+            'classified-form': document.getElementById('classified-form-screen')
         };
 
         // Containers
@@ -190,7 +192,9 @@ const ui = {
         }
 
         // Mostrar/esconder bottom nav
-        const navScreens = ['main', 'search', 'favorites', 'profile', 'map', 'promos', 'stores', 'events'];
+        const navScreens = ['main', 'search', 'favorites', 'profile', 'map', 'promos', 'stores', 'events', 'classifieds'];
+        document.body.classList.toggle('show-ad-fab', ['main', 'classifieds'].includes(screenName));
+        if (screenName !== 'classifieds' && screenName !== 'classified-form' && window.classifieds) classifieds.close();
         if (navScreens.includes(screenName)) {
             this.elements.bottomNav.classList.remove('hidden');
             this.updateNavActive(screenName);
