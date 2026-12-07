@@ -56,6 +56,7 @@ const app = {
                 // Sinaliza que init() irá tratar o primeiro SIGNED_IN do listener de auth,
                 // evitando que loadInitialData() seja executado duas vezes.
                 this._initialSessionHandled = true;
+                this._sessionUserId = auth.currentUser?.id || null;
                 await this.loadInitialData();
                 ui.navigateTo('main', { historyMode: 'replace' });
                 this.updateHeaderAvatar();
@@ -63,6 +64,9 @@ const app = {
                 if (this._notificationsPollStart) this._notificationsPollStart();
                 // Abre promoção via deep link (?promo=ID) se houver
                 this.handleDeepLink();
+                if (auth.isMerchant() && typeof pagamento !== 'undefined') {
+                    pagamento.init().catch(() => {});
+                }
             } else {
                 if (this._notificationsPollStop) this._notificationsPollStop();
                 ui.navigateTo('login', { historyMode: 'replace' });
@@ -1381,6 +1385,16 @@ const app = {
     setupAuthListener() {
         auth.onAuthStateChange((event, user) => {
             if (event === 'SIGNED_IN') {
+                // O Supabase reenvia SIGNED_IN toda vez que o app volta ao primeiro plano
+                // (ex.: depois de escolher uma foto na galeria/câmera). Se é o mesmo usuário
+                // já logado, é só uma renovação de sessão: não navega, não recarrega, sem toast.
+                const uid = (user && user.id) || auth.currentUser?.id || null;
+                if (uid && this._sessionUserId === uid) {
+                    this._initialSessionHandled = false;
+                    this.updateHeaderAvatar();
+                    return;
+                }
+                this._sessionUserId = uid;
                 // O Supabase v2 re-entrega SIGNED_IN assincronamente ao registrar o listener
                 // quando já existe sessão ativa. Nesse caso, init() já agendou loadInitialData()
                 // via _initialSessionHandled — pulamos aqui para evitar execução dupla.
@@ -1417,6 +1431,7 @@ const app = {
                 }
                 
             } else if (event === 'SIGNED_OUT') {
+                this._sessionUserId = null;
                 if (this._notificationsPollStop) this._notificationsPollStop();
 
                 ui.navigateTo('login', { historyMode: 'replace' });
