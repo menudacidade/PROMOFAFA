@@ -15,7 +15,7 @@ self.addEventListener('message', (event) => {
 // Cache
 // =============================================================================
 
-const CACHE_NAME     = 'promocity-cache-v35';
+const CACHE_NAME     = 'promocity-cache-v36';
 const MAP_CACHE_NAME = 'promocity-map-tiles-v1';
 
 // Máximo de tiles do mapa em cache (cada tile ~10–30 KB)
@@ -67,6 +67,42 @@ self.addEventListener('activate', (event) => {
       ),
     ])
   );
+});
+
+// ─── [3b] PUSH: notificação na barra do celular ─────────────────────────────
+self.addEventListener('push', (event) => {
+  let d = {};
+  try { d = event.data ? event.data.json() : {}; } catch (_) { d = { body: event.data ? event.data.text() : '' }; }
+  const title = String(d.title || 'PromoAppIvaí').slice(0, 120);
+  const options = {
+    body: String(d.body || '').slice(0, 300),
+    icon: './imagem/icon-192.png',
+    badge: './imagem/icon-192.png',
+    data: { url: typeof d.url === 'string' && d.url.startsWith('promocity://') ? d.url : null },
+    vibrate: [80, 40, 80],
+  };
+  event.waitUntil((async () => {
+    await self.registration.showNotification(title, options);
+    // avisa o app aberto para atualizar o sininho
+    const list = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    list.forEach((c) => c.postMessage({ type: 'pc-push' }));
+  })());
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const url = event.notification.data && event.notification.data.url;
+  const target = url ? './?open=' + encodeURIComponent(url) : './';
+  event.waitUntil((async () => {
+    const list = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const c of list) {
+      if (new URL(c.url).origin === self.location.origin) {
+        if (url) c.postMessage({ type: 'pc-open', url });
+        return c.focus();
+      }
+    }
+    return self.clients.openWindow(target);
+  })());
 });
 
 // ─── [4] FETCH ────────────────────────────────────────────────────────────────

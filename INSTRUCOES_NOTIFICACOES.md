@@ -126,3 +126,34 @@ Quando acontecer um evento (ex.: pedido aceito), você pode:
 - `js/ui.js`: renderização e badge
 - `js/app.js`: listeners do sino, carregar/marcar lida, Realtime e OneSignal init
 
+
+---
+
+## Notificações na barra do celular (Web Push) — dezembro/2026
+
+Substitui o envio pela OneSignal (o SDK já tinha saído do app). Não usa serviço de terceiros
+nem chaves configuradas à mão.
+
+**Como funciona**
+1. A pessoa toca em **Ativar** (cartão no início ou faixa no modal de notificações) e permite.
+   O aparelho fica registrado em `public.push_subscriptions` (via RPC `push_subscribe`).
+2. Toda notificação nova do app (`public.notifications`) dispara o gatilho
+   `trg_notifications_push`, que chama a Edge Function `web-push` (uma chamada por comando).
+3. A função envia para os aparelhos inscritos e apaga os que não existem mais.
+
+**Quem recebe o quê**
+- Promoção e story novos: todos (já era assim no app).
+- Evento novo: todos (admins recebem o aviso de moderação).
+- Anúncio do Desapega no ar: todos.
+- Pedidos, avisos ao autor etc.: só a pessoa envolvida.
+
+**Segredos**: o par de chaves VAPID e o segredo do gatilho ficam no Supabase Vault
+(`push_vapid`, `push_hook_secret`), gerados no próprio servidor. Nada disso fica no código.
+
+**Limitações**
+- Android (Chrome, Edge, Samsung Internet) e computador: funciona no navegador e no app instalado.
+- iPhone: só com o app adicionado à Tela de Início (iOS 16.4 ou mais novo).
+- Janela anônima não recebe push.
+
+**Ver os envios**: Supabase → Edge Functions → web-push → Logs (linha `push: done` com
+quantidade enviada e códigos de resposta).

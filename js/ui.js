@@ -2014,6 +2014,7 @@ const ui = {
 
     openNotificationsModal() {
         document.getElementById('notifications-modal')?.classList.remove('hidden');
+        if (window.pcPush) pcPush.renderOptin();
     },
 
     closeNotificationsModal() {
@@ -2025,8 +2026,19 @@ const ui = {
         const item = document.querySelector(`.notification-item[data-notification-id="${notificationId}"]`);
         if (!item) return;
         item.classList.remove('unread');
+        item.querySelector('.notif-icon-circle')?.classList.remove('unread');
         const statusSpan = item.querySelector('.notification-read-status');
-        if (statusSpan) statusSpan.textContent = 'Lida';
+        if (statusSpan) { statusSpan.textContent = ''; statusSpan.className = 'notification-read-status notif-read'; }
+        this.syncMarkAllButton();
+    },
+
+    /** "Marcar todas como lidas" fica apagado quando não há notificação nova. */
+    syncMarkAllButton() {
+        const btn = document.getElementById('notifications-mark-all-read');
+        if (!btn) return;
+        const has = !!document.querySelector('#notifications-list .notification-item.unread');
+        btn.classList.toggle('is-idle', !has);
+        btn.setAttribute('aria-disabled', has ? 'false' : 'true');
     },
 
     renderNotifications(list) {
@@ -2034,8 +2046,10 @@ const ui = {
         if (!el) return;
         if (!list || list.length === 0) {
             el.innerHTML = '<div class="empty-state"><i class="fas fa-bell"></i><p>Nenhuma notificação</p></div>';
+            this.syncMarkAllButton();
             return;
         }
+        requestAnimationFrame(() => this.syncMarkAllButton());
         el.innerHTML = list.map(n => {
             const created = n.created_at ? utils.formatDate(n.created_at) : '';
             const unreadClass = n.is_read ? '' : 'unread';

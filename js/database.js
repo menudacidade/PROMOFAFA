@@ -1028,8 +1028,16 @@ const db = {
 
     // ==================== NOTIFICAÇÕES ====================
 
+    // Usuário atual sem ida ao servidor de autenticação a cada chamada
+    // (a política RLS de notifications já garante que só o dono lê/altera).
+    async _notifUser() {
+        if (window.auth && auth.currentUser && auth.currentUser.id) return { id: auth.currentUser.id };
+        const { data } = await supabaseClient.auth.getSession();
+        return data?.session?.user || null;
+    },
+
     async getNotifications(limit = 50) {
-        const { data: { user } } = await supabaseClient.auth.getUser();
+        const user = await this._notifUser();
         if (!user) return [];
 
         const { data, error } = await supabaseClient
@@ -1044,7 +1052,7 @@ const db = {
     },
 
     async getUnreadNotificationsCount() {
-        const { data: { user } } = await supabaseClient.auth.getUser();
+        const user = await this._notifUser();
         if (!user) return 0;
 
         const { count, error } = await supabaseClient
@@ -1058,7 +1066,7 @@ const db = {
     },
 
     async markNotificationRead(notificationId) {
-        const { data: { user } } = await supabaseClient.auth.getUser();
+        const user = await this._notifUser();
         if (!user) throw new Error('Usuário não autenticado');
 
         const { data, error } = await supabaseClient
@@ -1074,7 +1082,7 @@ const db = {
     },
 
     async markAllNotificationsRead() {
-        const { data: { user } } = await supabaseClient.auth.getUser();
+        const user = await this._notifUser();
         if (!user) throw new Error('Usuário não autenticado');
 
         const { error } = await supabaseClient
@@ -1124,13 +1132,11 @@ const db = {
      * Não bloqueia a UI — erro é silencioso.
      */
     async sendPushToAll(kind) {
-        // A Edge Function valida o usuário (JWT) e monta título/mensagem a partir
-        // da última promoção/story dele — o cliente não envia texto livre.
-        try {
-            await supabaseClient.functions.invoke('notify-push', {
-                body: { kind: kind === 'story' ? 'story' : 'promotion' }
-            });
-        } catch (_) {}
+        // Desde 12/2026 o push para o celular sai do próprio banco: cada notificação
+        // nova (promoção, story, evento, anúncio...) dispara a Edge Function "web-push"
+        // (gatilho trg_notifications_push). A antiga "notify-push" (OneSignal) ficou sem
+        // inscritos quando o SDK saiu do app; chamá-la aqui só duplicaria o envio.
+        return kind;
     },
 
     /**

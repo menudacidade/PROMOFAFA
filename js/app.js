@@ -41,6 +41,9 @@ const app = {
 
         // Captura deep link antes de qualquer navegação (preserva mesmo se a URL for limpa)
         this.state.pendingPromoDeepLink = new URLSearchParams(window.location.search).get('promo') || null;
+        // Toque numa notificação do celular com o app fechado: /?open=promocity://...
+        const openParam = new URLSearchParams(window.location.search).get('open') || '';
+        this.state.pendingOpenUrl = openParam.startsWith('promocity://') ? openParam : null;
 
         try {
             const isConnected = await window.checkSupabaseConnection();
@@ -79,6 +82,7 @@ const app = {
                 if (auth.isMerchant() && typeof pagamento !== 'undefined') {
                     pagamento.init().catch(() => {});
                 }
+                this._afterLoginExtras();
             } else {
                 this._prefetchFeed = null;
                 if (this._notificationsPollStop) this._notificationsPollStop();
@@ -161,6 +165,8 @@ const app = {
             extras.goTo('classifieds');
         } else if (u === 'promocity://admin' && window.extras) {
             extras.goTo('admin');
+        } else if (u === 'promocity://events' && window.extras) {
+            extras.goTo('events');
         }
     },
 
@@ -654,13 +660,26 @@ const app = {
                 }
             });
         }
-        document.getElementById('notifications-mark-all-read')?.addEventListener('click', async () => {
+        document.getElementById('notifications-mark-all-read')?.addEventListener('click', async (ev) => {
+            const btn = ev.currentTarget;
+            if (btn.disabled) return;
+            const unread = document.querySelectorAll('#notifications-list .notification-item.unread');
+            if (!unread.length) { ui.showToast('Nenhuma notificação nova', 'info', 1800); return; }
+            btn.disabled = true;
+            // Resposta imediata na tela; o banco é atualizado em seguida
+            unread.forEach(el => ui.markNotificationAsReadInList(el.getAttribute('data-notification-id')));
+            ui.updateNotificationsBadge(0);
+            ui.syncMarkAllButton();
             try {
                 await db.markAllNotificationsRead();
-                await this.refreshNotificationsBadge();
-                await this.loadNotifications();
+                ui.showToast('Todas marcadas como lidas', 'success', 1800);
             } catch (e) {
                 ui.showToast(e.message || 'Erro ao marcar como lidas', 'error');
+                await this.loadNotifications();
+                await this.refreshNotificationsBadge();
+            } finally {
+                btn.disabled = false;
+                ui.syncMarkAllButton();
             }
         });
 
@@ -1444,6 +1463,7 @@ const app = {
                 if (auth.isMerchant() && typeof pagamento !== 'undefined') {
                     pagamento.init().catch(() => {});
                 }
+                this._afterLoginExtras();
                 
             } else if (event === 'SIGNED_OUT') {
                 this._sessionUserId = null;
@@ -2521,8 +2541,23 @@ const app = {
         }
     },
 
+    /** Depois de entrar: mantém o aparelho inscrito nas notificações e abre o link pendente. */
+    _afterLoginExtras() {
+        if (window.pcPush) setTimeout(() => pcPush.sync(), 1500);
+        const url = this.state.pendingOpenUrl;
+        if (url) {
+            this.state.pendingOpenUrl = null;
+            try {
+                const clean = window.location.pathname + window.location.hash;
+                window.history.replaceState(window.history.state, '', clean);
+            } catch (_) {}
+            setTimeout(() => this.handlePromocityNavigation(url), 300);
+        }
+    },
+
     async logout() {
         ui.showLoading(true);
+        if (window.pcPush) await pcPush.forgetDevice();
         const result = await auth.logout();
         ui.showLoading(false);
 
