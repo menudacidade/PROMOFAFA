@@ -3,9 +3,10 @@
  * Sistema freemium completo com integração Mercado Pago.
  *
  * Contadores INDEPENDENTES:
- *   promocoes_usadas  → limite 3 (gratuito) | ilimitado (Pro)
- *   vitrines_usadas   → limite 3 (gratuito) | ilimitado (Pro)
- *   destaques_usados  → limite 50 produtos (gratuito, app_config) | ilimitado (Pro)
+ *   promoções → free_promotions por MÊS (renova dia 1º, horário de Brasília) | ilimitado (Pro)
+ *   stories   → free_stories por MÊS | ilimitado (Pro)
+ *   produtos  → free_highlights publicados AO MESMO TEMPO (apagar libera vaga) | Pro sem limite visível
+ *   Regras reais nos triggers do Supabase (migração 20261210_13_limites_mensais.sql).
  *
  * Checkout: Netlify Function criar-checkout-session.js (Stripe).
  */
@@ -17,7 +18,7 @@
 let PRECO_PLANO_PRO        = null;   // null = preço não configurado (exibido no checkout Stripe)
 let LIMITE_PROMOCOES       = 5;
 let LIMITE_VITRINES        = 3;
-let LIMITE_DESTAQUES       = 50; // valor real vem do banco (app_config.free_highlights)
+let LIMITE_DESTAQUES       = 30; // valor real vem do banco (app_config.free_highlights)
 const DIAS_AVISO_EXPIRACAO = 3;   // banner aparece N dias antes de expirar
 
 const pagamento = {
@@ -216,19 +217,46 @@ const pagamento = {
       const tipo = el.getAttribute('data-creditos'); // 'promocoes' | 'stories' | 'destaques'
       const info = c[tipo];
       if (!info) { el.textContent = ''; return; }
-      const nomes = { promocoes: ['promoção', 'promoções'], stories: ['story', 'stories'], destaques: ['destaque', 'destaques'] };
+      const nomes = { promocoes: ['promoção', 'promoções'], stories: ['story', 'stories'], destaques: ['produto', 'produtos'] };
       const [sing, plur] = nomes[tipo] || ['crédito', 'créditos'];
       if (c.plano === 'pro') {
         el.textContent = 'Plano Pro ativo: ' + plur + ' ilimitados';
         el.dataset.state = 'pro';
+      } else if (tipo === 'destaques') {
+        const r = info.restantes ?? 0;
+        el.textContent = 'Vitrine grátis: ' + (info.usadas ?? 0) + ' de ' + info.limite + ' produtos'
+          + (r > 0 ? '' : ' (cheia)');
+        el.dataset.state = r > 5 ? 'ok' : (r > 0 ? 'warn' : 'empty');
       } else {
         const r = info.restantes ?? 0;
+        const renova = this._textoRenovacao(info.renova_em);
         el.textContent = r > 0
-          ? 'Créditos gratuitos: ' + r + ' de ' + info.limite + ' ' + plur + ' restante' + (r === 1 ? '' : 's')
-          : 'Créditos gratuitos de ' + plur + ' esgotados (' + info.limite + '/' + info.limite + ')';
+          ? 'Grátis este mês: ' + r + ' de ' + info.limite + ' ' + plur + ' restante' + (r === 1 ? '' : 's')
+          : (tipo === 'stories' ? 'Seus ' : 'Suas ') + info.limite + ' ' + plur + ' grátis deste mês acabaram' + (renova ? ' · renovam ' + renova : '');
         el.dataset.state = r > 0 ? 'ok' : 'empty';
       }
     });
+  },
+
+  /** "em 1º de janeiro" a partir de 'AAAA-MM-01'. */
+  _textoRenovacao(iso) {
+    const m = /^(\d{4})-(\d{2})-\d{2}/.exec(String(iso || ''));
+    if (!m) return '';
+    const meses = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+    return 'em 1º de ' + meses[Number(m[2]) - 1];
+  },
+
+  /**
+   * Depois de publicar um produto: avisa quando faltam 5 ou menos vagas na vitrine grátis.
+   */
+  avisarVitrineQuaseCheia() {
+    const d = this._creditos?.destaques;
+    if (!d || this._creditos.plano === 'pro' || !(d.limite > 0)) return;
+    const r = d.restantes ?? 0;
+    if (r > 5 || typeof ui === 'undefined' || !ui.showToast) return;
+    ui.showToast(r === 0
+      ? 'Sua vitrine grátis ficou cheia (' + d.limite + ' produtos). Apague um produto para liberar espaço ou assine o Plano Pro.'
+      : 'Você está quase no limite da vitrine grátis: ' + d.usadas + ' de ' + d.limite + ' produtos.', 'warning');
   },
 
   /**
@@ -259,18 +287,19 @@ const pagamento = {
     }
 
     // Textos dinâmicos por motivo
+    const renova = this._textoRenovacao(this._creditos?.promocoes?.renova_em);
     const textos = {
       promocao: {
-        titulo: `Você usou suas ${LIMITE_PROMOCOES} promoções gratuitas!`,
-        sub:    'Assine o <strong>Plano Pro</strong> e publique promoções sem limite.'
+        titulo: `Você usou suas ${LIMITE_PROMOCOES} promoções grátis deste mês!`,
+        sub:    `Elas renovam ${renova || 'no dia 1º'}. Ou assine o <strong>Plano Pro</strong> e publique promoções sem limite.`
       },
       vitrine: {
-        titulo: `Você usou suas ${LIMITE_VITRINES} vitrines gratuitas!`,
-        sub:    'Assine o <strong>Plano Pro</strong> e publique vitrines ilimitadas.'
+        titulo: `Você usou seus ${LIMITE_VITRINES} stories grátis deste mês!`,
+        sub:    `Eles renovam ${renova || 'no dia 1º'}. Ou assine o <strong>Plano Pro</strong> e publique stories sem limite.`
       },
       destaque: {
-        titulo: `Você usou seus ${LIMITE_DESTAQUES} produtos em destaque gratuitos!`,
-        sub:    'Assine o <strong>Plano Pro</strong> e adicione quantos destaques quiser.'
+        titulo: `Sua vitrine grátis está cheia (${LIMITE_DESTAQUES} produtos)!`,
+        sub:    'Apague um produto para liberar espaço, ou assine o <strong>Plano Pro</strong> e cadastre quantos produtos quiser.'
       }
     };
 

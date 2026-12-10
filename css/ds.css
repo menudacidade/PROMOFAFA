@@ -1343,3 +1343,5 @@ body.pm-open .ad-fab, body:has(#store-cart-fab) .ad-fab { display: none !importa
 .push-card-text span { font-size: 12.5px; line-height: 1.4; color: var(--ds-text-2, #334155); }
 .push-card-btns { flex: none; display: flex; align-items: center; gap: 4px; }
 .push-card-close { width: 32px; height: 32px; border: 0; border-radius: 50%; background: transparent; color: var(--ds-text-3, #64748b); cursor: pointer; }
+/* Créditos: vitrine quase cheia */
+.credit-pill[data-state="warn"] { background: #fff4e5; color: #9a4a00; border-color: #ffd8a8; }

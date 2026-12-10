@@ -1962,6 +1962,10 @@ const app = {
         }
         const form = document.getElementById('highlight-edit-form');
         if (!form) return;
+        if (typeof pagamento !== 'undefined') {
+            pagamento.renderCreditos();
+            pagamento._atualizarEstadoPlano().then(() => pagamento.renderCreditos()).catch(() => {});
+        }
 
         form.reset();
         const idInput = document.getElementById('highlight-edit-id');
@@ -2109,7 +2113,7 @@ const app = {
                 });
                 // Incrementa contador de destaques usados
                 if (typeof pagamento !== 'undefined') {
-                    pagamento.registrarDestaque().catch(() => {});
+                    pagamento.registrarDestaque().then(() => pagamento.avisarVitrineQuaseCheia()).catch(() => {});
                 }
                 ui.showToast('Produto publicado!', 'success');
             }
