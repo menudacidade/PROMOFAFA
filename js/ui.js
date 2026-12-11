@@ -177,7 +177,7 @@ const ui = {
         }
         if (screenName === 'publish' && window.app && window.app._updatePromoEndHint) window.app._updatePromoEndHint();
         // Atualiza saldo de créditos gratuitos ao abrir telas de publicação
-        if ((screenName === 'publish' || screenName === 'story-publish') && window.pagamento) {
+        if ((screenName === 'publish' || screenName === 'story-publish' || screenName === 'profile') && window.pagamento && window.auth && auth.isMerchant && auth.isMerchant()) {
             window.pagamento._atualizarEstadoPlano().then(() => window.pagamento.renderCreditos()).catch(() => {});
         }
 
@@ -1482,6 +1482,11 @@ const ui = {
                         <button type="button" class="profile-menu-item" onclick="ui.toggleMerchantProfileDetails()">
                             <span class="profile-menu-item-icon"><i class="fas fa-id-card"></i></span>
                             <span class="profile-menu-item-label">Dados da loja e contato</span>
+                            <i class="fas fa-chevron-right profile-menu-item-arrow"></i>
+                        </button>
+                        <button type="button" class="profile-menu-item profile-menu-item-accent" onclick="pagamento.abrirModalUpgrade('plano')">
+                            <span class="profile-menu-item-icon"><i class="fas fa-crown"></i></span>
+                            <span class="profile-menu-item-label">Meu plano <small class="profile-plan-status" data-plan-status></small></span>
                             <i class="fas fa-chevron-right profile-menu-item-arrow"></i>
                         </button>
                     </div>

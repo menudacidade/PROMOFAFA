@@ -486,7 +486,9 @@ const db = {
                     phone, 
                     business_store_link,
                     latitude,
-                    longitude
+                    longitude,
+                    plano,
+                    data_expiracao_pro
                 )
             `)
             .order('created_at', { ascending: false });
@@ -538,7 +540,13 @@ const db = {
             const expiresAt = new Date(promo.expires_at);
             return expiresAt > now;
         });
-        
+
+        // Plano Premium: na primeira página do feed, as promoções dessas lojas vêm primeiro
+        // (ordem de publicação mantida dentro de cada grupo).
+        if (!options.offset && !options.search && window.pagamento && typeof pagamento.isPerfilPremium === 'function') {
+            const prem = (p) => (pagamento.isPerfilPremium(p.author) ? 0 : 1);
+            return filteredData.map((p, i) => [p, i]).sort((a, b) => prem(a[0]) - prem(b[0]) || a[1] - b[1]).map(x => x[0]);
+        }
         return filteredData;
     },
 

@@ -279,7 +279,9 @@
                     .order('business_name', { ascending: true })
                     .limit(200);
                 if (error) throw error;
-                this._storesCache = data || [];
+                // Premium primeiro (mantém a ordem alfabética dentro de cada grupo)
+                const prem = (m) => (window.pagamento && pagamento.isPerfilPremium && pagamento.isPerfilPremium(m)) ? 0 : 1;
+                this._storesCache = (data || []).slice().sort((a, b) => prem(a) - prem(b));
             } catch (e) {
                 if (!this._storesCache) {
                     el.innerHTML = '<div class="empty-state"><i class="fas fa-store-slash"></i><p>Não foi possível carregar as lojas.</p></div>';
@@ -337,7 +339,7 @@
                             ${logo ? `<img src="${logo}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ''}
                         </span>
                         <span class="store-row-text">
-                            <span class="store-row-name">${E(name)}${isPro ? ' <i class="fas fa-circle-check store-card-verified" aria-label="Loja verificada"></i>' : ''}</span>
+                            <span class="store-row-name">${E(name)}${isPro ? ' <i class="fas fa-circle-check store-card-verified" aria-label="Loja verificada"></i>' : ''}${window.pagamento && pagamento.isPerfilPremium && pagamento.isPerfilPremium(m) ? ' <span class="store-premium-tag"><i class="fas fa-crown" aria-hidden="true"></i> Destaque</span>' : ''}</span>
                             <span class="store-row-meta">
                                 <i class="fas ${catIcons[m.business_category] || 'fa-store'}" aria-hidden="true"></i>
                                 <span>${E(cats[m.business_category] || 'Comércio local')}</span>
@@ -884,6 +886,7 @@
                         </div>`).join('') : '<p class="admin-empty">Nenhum motoboy cadastrado.</p>'}
                 `;
                 if (window.classifieds) classifieds.renderAdmin(el);
+                if (window.pagamento) pagamento.renderAdmin(el);
             } catch (err) {
                 el.innerHTML = `<div class="empty-state"><i class="fas fa-lock"></i><p>${E(err?.message || 'Acesso negado')}</p></div>`;
             }
