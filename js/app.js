@@ -1271,6 +1271,7 @@ const app = {
         items.push({ action: 'city_settings', icon: 'fa-map-marker-alt', label: 'Definir cidade' });
 
         if (isMerchant) {
+            items.unshift({ action: 'my_plan', icon: 'fa-crown', label: 'Meu plano' + this._planoResumo() });
             items.push({ action: 'publish_promo', icon: 'fa-plus-circle', label: 'Publicar promoção' });
             items.push({ action: 'merchant_orders', icon: 'fa-shopping-bag', label: 'Pedidos de entrega' });
             items.push({ action: 'downgrade_consumer', icon: 'fa-user', label: 'Ser apenas consumidor' });
@@ -1322,8 +1323,24 @@ const app = {
         menu.setAttribute('aria-hidden', 'false');
     },
 
+    /** " · Teste grátis até 18/12" etc. (texto curto ao lado de "Meu plano"). */
+    _planoResumo() {
+        const c = (typeof pagamento !== 'undefined') ? pagamento.getCreditos() : null;
+        if (!c) return '';
+        const nomes = { basico: 'Básico', pro: 'Pro', premium: 'Premium', trial: 'Teste grátis' };
+        if (c.plano === 'none') return ' · escolha um plano';
+        const fimIso = c.plano === 'trial' ? c.trial_ends_at : c.data_expiracao_pro;
+        const fim = fimIso ? new Date(fimIso).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', timeZone: 'America/Sao_Paulo' }) : '';
+        return ' · ' + (nomes[c.plano] || '') + (fim ? ' até ' + fim : '');
+    },
+
     handleProfileMenuAction(action) {
         this.closeProfileActionsMenu();
+
+        if (action === 'my_plan') {
+            if (typeof pagamento !== 'undefined') pagamento.abrirModalUpgrade('plano');
+            return;
+        }
 
         if (action === 'merchant_details') {
             ui.toggleMerchantProfileDetails();
