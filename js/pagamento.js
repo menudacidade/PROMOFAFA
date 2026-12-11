@@ -41,6 +41,7 @@ const pagamento = {
   _pix: null,           // { id, timer, tick, plan }
   _escolhido: 'pro',
   _motivo: 'plano',
+  _ctx: null,           // null = plano; { kind:'classified', id, title, days } = anúncio do Desapega
 
   // ── Inicialização ─────────────────────────────────────────────────────────
   async init() {
@@ -198,6 +199,8 @@ const pagamento = {
     const modal = this._modal();
     if (!modal) return;
     this._motivo = motivo;
+    this._ctx = null;
+    this._icone();
     modal.classList.remove('hidden');
     modal.setAttribute('aria-hidden', 'false');
     document.body.style.overflow = 'hidden';
@@ -308,11 +311,58 @@ const pagamento = {
     modal.classList.add('hidden');
     modal.setAttribute('aria-hidden', 'true');
     document.body.style.overflow = '';
+    if (this._ctx && this._ctx.kind === 'classified' && window.classifieds) {
+      try { classifieds.loadMine(); } catch (_) {}
+    }
+    this._ctx = null;
+  },
+
+  // ── Pix de um anúncio do Desapega ─────────────────────────────────────────
+  _ehAnuncio() { return !!(this._ctx && this._ctx.kind === 'classified'); },
+  _podeSimular(mode) {
+    if (mode !== 'test') return false;
+    if (this._ehAnuncio()) return !!(typeof auth !== 'undefined' && auth.currentUser?.profile?.is_admin);
+    return !!this._creditos?.pode_simular;
+  },
+  _icone() {
+    const i = this._modal()?.querySelector('.upgrade-crown-icon');
+    if (i) i.className = (this._ehAnuncio() ? 'fas fa-bullseye' : 'fas fa-crown') + ' upgrade-crown-icon';
+  },
+  _voltarHTML() {
+    return this._ehAnuncio()
+      ? '<button type="button" class="btn-city-skip" onclick="pagamento.fecharModalUpgrade()">Pagar depois</button>'
+      : '<button type="button" class="btn-city-skip" onclick="pagamento._renderPlanos()">Voltar aos planos</button>';
+  },
+
+  async pagarAnuncio(id, info = {}) {
+    const modal = this._modal();
+    if (!modal || !id || this._carregando) return;
+    this._pararPix();
+    this._ctx = { kind: 'classified', id, title: info.title || '', days: info.days || null };
+    this._icone();
+    modal.classList.remove('hidden');
+    modal.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+    this._carregando = true;
+    const corpo = this._corpo();
+    if (corpo) corpo.innerHTML = `<div class="pg-loading"><i class="fas fa-spinner fa-spin"></i> Gerando seu Pix…</div>`;
+    try {
+      const { data, error } = await supabaseClient.rpc('pc_pay_start_classified', { p_id: id });
+      if (error) throw error;
+      this._pix = { id: data.id, plan: null, inicio: Date.now(), timer: null, tick: null, estado: null };
+      await this._consultarPix();
+    } catch (err) {
+      console.error('[Pagamento] Erro ao iniciar Pix do anúncio:', err);
+      this._renderErro(err?.message || 'Não foi possível gerar o Pix.');
+    } finally {
+      this._carregando = false;
+    }
   },
 
   // ── Pix ───────────────────────────────────────────────────────────────────
   async iniciarCheckout(plano) {
     if (this._carregando) return;
+    if (this._ehAnuncio()) { const c = this._ctx; return this.pagarAnuncio(c.id, c); }
     const modal = this._modal();
     if (modal && modal.classList.contains('hidden')) { this.abrirModalUpgrade('plano'); return; }
     const escolhido = plano || this._escolhido || 'pro';
@@ -372,10 +422,14 @@ const pagamento = {
     if (!corpo || !pix) return;
     if (corpo.querySelector('#pg-pix-code')) { this._atualizarContagem(); return; } // já desenhado
     const p = this._planos().find(x => x.key === d.plan) || { name: NOMES_PLANO[d.plan] || '' };
-    const simular = this._creditos?.pode_simular && d.mode === 'test';
+    const simular = this._podeSimular(d.mode);
+    const anuncio = this._ehAnuncio();
+    const oque = anuncio
+      ? `Anúncio <strong>${_pgEsc(this._ctx.title || 'Desapega')}</strong> · ${Number(d.days) || ''} dias`
+      : `Plano <strong>${_pgEsc(p.name)}</strong>`;
     corpo.innerHTML = `
       <h2 class="upgrade-title" id="upgrade-modal-title">Pague com Pix</h2>
-      <p class="upgrade-subtitle">Plano <strong>${_pgEsc(p.name)}</strong> · <strong>${_pgMoney(d.amount)}</strong></p>
+      <p class="upgrade-subtitle">${oque} · <strong>${_pgMoney(d.amount)}</strong></p>
       ${d.mode === 'test' ? '<p class="pg-test-tag"><i class="fas fa-flask"></i> Modo teste: este Pix não cobra dinheiro real</p>' : ''}
       ${d.pix_qr_base64 ? `<img class="pg-qr" src="data:image/png;base64,${_pgEsc(d.pix_qr_base64)}" alt="QR code do Pix" width="220" height="220">` : ''}
       <p class="pg-step">Abra o app do seu banco, escolha <strong>Pix → Pagar com QR code</strong> ou <strong>Pix copia e cola</strong>.</p>
@@ -384,9 +438,9 @@ const pagamento = {
         <button type="button" class="btn btn-primary" onclick="pagamento.copiarPix()"><i class="fas fa-copy"></i> Copiar</button>
       </div>
       <p class="pg-wait"><i class="fas fa-circle-notch fa-spin"></i> Aguardando pagamento… <span id="pg-countdown"></span></p>
-      <p class="upgrade-nota">Assim que o pagamento cair, seu plano é liberado automaticamente. Pode fechar esta tela: avisamos por notificação.</p>
+      <p class="upgrade-nota">Assim que o pagamento cair, ${anuncio ? 'seu anúncio entra no ar' : 'seu plano é liberado'} automaticamente. Pode fechar esta tela: avisamos por notificação.</p>
       ${simular ? '<button type="button" class="btn btn-secondary btn-block" onclick="pagamento.simularAprovacao()"><i class="fas fa-flask"></i> Simular pagamento aprovado (teste)</button>' : ''}
-      <button type="button" class="btn-city-skip" onclick="pagamento._renderPlanos()">Voltar aos planos</button>`;
+      ${this._voltarHTML()}`;
     clearInterval(pix.tick);
     pix.tick = setInterval(() => this._atualizarContagem(), 1000);
     this._atualizarContagem();
@@ -427,6 +481,15 @@ const pagamento = {
   async _renderAprovado(d) {
     this._pararPix();
     const corpo = this._corpo();
+    if (d.kind === 'classified' || this._ehAnuncio()) {
+      if (corpo) corpo.innerHTML = `
+        <div class="pg-done"><i class="fas fa-circle-check" aria-hidden="true"></i></div>
+        <h2 class="upgrade-title" id="upgrade-modal-title">Anúncio no ar! 🎉</h2>
+        <p class="upgrade-subtitle">Pagamento confirmado. Seu anúncio fica no ar até <strong>${_pgData(d.plan_until)}</strong> e já aparece para toda a cidade.</p>
+        <button type="button" class="btn btn-primary btn-block" onclick="pagamento.fecharModalUpgrade()">Continuar</button>`;
+      if (window.classifieds) { try { classifieds.loadScreen(); classifieds.loadHome(); } catch (_) {} }
+      return;
+    }
     const p = this._planos().find(x => x.key === d.plan) || { name: NOMES_PLANO[d.plan] || '' };
     if (corpo) corpo.innerHTML = `
       <div class="pg-done"><i class="fas fa-circle-check" aria-hidden="true"></i></div>
@@ -445,7 +508,7 @@ const pagamento = {
   _renderErro(msg) {
     // Modo teste + admin: permite simular a aprovação mesmo se o Pix de teste não for gerado
     const pixId = this._pix?.id;
-    const simular = !!(pixId && this._creditos?.pode_simular && this._creditos?.mp_mode === 'test');
+    const simular = !!(pixId && this._podeSimular(this._ehAnuncio() ? (this._pix?.estado?.mode || 'test') : this._creditos?.mp_mode));
     this._pararPix();
     const corpo = this._corpo();
     if (!corpo) return;
@@ -455,7 +518,7 @@ const pagamento = {
       <p class="upgrade-subtitle">${_pgEsc(String(msg).replace(/^.*?:\s*(?=[A-ZÀ-Ú])/, ''))}</p>
       <button type="button" class="btn btn-primary btn-block" onclick="pagamento.iniciarCheckout()">Tentar de novo</button>
       ${simular ? '<button type="button" class="btn btn-secondary btn-block" onclick="pagamento.simularAprovacao()"><i class="fas fa-flask"></i> Simular pagamento aprovado (teste)</button>' : ''}
-      <button type="button" class="btn-city-skip" onclick="pagamento._renderPlanos()">Voltar aos planos</button>`;
+      ${this._voltarHTML()}`;
     if (simular) this._pix = { id: pixId, plan: null, timer: null, tick: null };
   },
 

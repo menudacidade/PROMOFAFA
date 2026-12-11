@@ -1,10 +1,11 @@
 // =============================================================================
 // Classificados de Ivaí — "Desapega" (consumidores e comerciantes anunciam)
 // Tabela public.classifieds (RLS + trigger pc_classifieds_guard no servidor):
-//  - app_config.classified_payment_enabled = false (padrão): GRÁTIS, o anúncio entra
-//    no ar na hora pelo período escolhido (7/14/21/30 dias)
-//  - = true: entra como "aguardando pagamento" e o admin confirma (admin_set_classified);
-//    preços em app_config.classified_prices. Nenhuma cobrança real é feita por esta tela.
+//  - app_config.classified_payment_enabled = true: o anúncio entra "aguardando pagamento"
+//    e o autor paga por Pix (pagamento.pagarAnuncio → pc_pay_start_classified). Quando o
+//    Mercado Pago aprova, o servidor coloca o anúncio no ar sozinho (pc_pay_grant).
+//    Preços em app_config.classified_prices (7/15/30/60 dias), editáveis no Admin.
+//  - = false: GRÁTIS, o anúncio entra no ar na hora pelo período escolhido.
 // =============================================================================
 
 const classifieds = {
@@ -26,10 +27,10 @@ const classifieds = {
         for_parts:  { label: 'Para conserto ou peças',   hint: 'Precisa de reparo' },
     },
     PLANS: [
-        { days: 7,  label: '1 semana' },
-        { days: 14, label: '2 semanas' },
-        { days: 21, label: '3 semanas' },
-        { days: 30, label: '1 mês' },
+        { days: 7,  label: '7 dias' },
+        { days: 15, label: '15 dias', featured: true },
+        { days: 30, label: '30 dias' },
+        { days: 60, label: '60 dias' },
     ],
     PAYMENTS: {
         pix:         { label: 'Pix',               icon: 'fa-brands fa-pix' },
@@ -173,6 +174,11 @@ const classifieds = {
         return this._prices;
     },
 
+    _planLabel(days) {
+        const p = this.PLANS.find(x => x.days === Number(days));
+        return p ? p.label : (Number(days) || '') + ' dias';
+    },
+
     _priceFor(days) {
         const v = this._prices ? this._prices[String(days)] : null;
         return (v == null || v === '' || isNaN(Number(v))) ? null : Number(v);
@@ -287,9 +293,10 @@ const classifieds = {
                 <div class="cf-pay-box">
                     <i class="fas fa-hourglass-half"></i>
                     <div><strong>Aguardando pagamento</strong>
-                    <span>${this._e(this.PLANS.find(p => p.days === c.duration_days)?.label || c.duration_days + ' dias')} · ${c.plan_price != null ? this._e(this._money(c.plan_price)) : 'valor a definir'} · ${this._e(this.PAYMENTS[c.payment_method]?.label || '')}</span>
-                    <span>Assim que o pagamento for confirmado, o anúncio entra no ar.</span></div>
-                </div>` : (c.status === 'rejected' && c.moderation_reason ? `<div class="cf-pay-box is-danger"><i class="fas fa-circle-exclamation"></i><div><strong>Não aprovado</strong><span>${this._e(c.moderation_reason)}</span></div></div>` : '');
+                    <span>${this._e(this._planLabel(c.duration_days))} · ${c.plan_price != null ? this._e(this._money(c.plan_price)) : 'valor a definir'} · Pix</span>
+                    <span>Assim que o Pix for confirmado, o anúncio entra no ar.</span></div>
+                </div>
+                ${this._paid ? `<div class="pm-actions"><button type="button" class="btn btn-primary btn-block" onclick="classifieds.pay(${this._j(c.id)})"><i class="fa-brands fa-pix"></i> Pagar com Pix${c.plan_price != null ? ' · ' + this._e(this._money(c.plan_price)) : ''}</button></div>` : ''}` : (c.status === 'rejected' && c.moderation_reason ? `<div class="cf-pay-box is-danger"><i class="fas fa-circle-exclamation"></i><div><strong>Não aprovado</strong><span>${this._e(c.moderation_reason)}</span></div></div>` : '');
             actions = `${payInfo}<div class="pm-actions pm-actions--owner"><button type="button" class="btn btn-ghost pm-danger" onclick="classifieds.remove(${this._j(c.id)})"><i class="fas fa-trash"></i> Retirar anúncio</button></div>`;
         } else {
             actions = `<div class="pm-actions">
@@ -347,6 +354,13 @@ const classifieds = {
         else window.open(`https://wa.me/?text=${encodeURIComponent(text + ' ' + url)}`, '_blank');
     },
 
+    pay(id) {
+        const c = this._cache[id];
+        if (!c || !(window.pagamento && typeof pagamento.pagarAnuncio === 'function')) return;
+        this.close();
+        pagamento.pagarAnuncio(id, { title: c.title, days: c.duration_days });
+    },
+
     async remove(id) {
         if (!confirm('Retirar este anúncio do ar? Essa ação não devolve o valor pago.')) return;
         try {
@@ -398,16 +412,18 @@ const classifieds = {
     _renderPlans() {
         const box = document.getElementById('cf-plans');
         if (!box) return;
-        box.innerHTML = this.PLANS.map((p, i) => {
+        box.innerHTML = this.PLANS.map((p) => {
             const price = this._priceFor(p.days);
+            const perDay = (this._paid && price != null) ? price / p.days : null;
             return `
-            <label class="cf-plan">
-                <input type="radio" name="cf-plan" value="${p.days}" ${i === 1 ? 'checked' : ''} onchange="classifieds._summary()">
+            <label class="cf-plan${p.featured ? ' is-featured' : ''}">
+                <input type="radio" name="cf-plan" value="${p.days}" ${p.featured ? 'checked' : ''} onchange="classifieds._summary()">
                 <span class="cf-plan-box">
                     <span class="cf-plan-name">${this._e(p.label)}</span>
-                    <span class="cf-plan-days">${p.days} dias no ar</span>
-                    <span class="cf-plan-price">${!this._paid ? 'Grátis' : (price != null ? this._e(this._money(price)) : 'Valor a definir')}</span>
-                    ${i === 3 ? '<span class="cf-plan-badge">Mais visto</span>' : ''}
+                    <span class="cf-plan-days">no ar para toda a cidade</span>
+                    <span class="cf-plan-price">${!this._paid ? 'Grátis' : (price != null ? this._e(this._money(price)) : 'Indisponível')}</span>
+                    ${perDay != null ? `<span class="cf-plan-days">${perDay < 1 ? 'menos de R$ 1 por dia' : this._e(this._money(Math.ceil(perDay * 100) / 100)) + ' por dia'}</span>` : ''}
+                    ${p.featured ? '<span class="cf-plan-badge">Mais escolhido</span>' : ''}
                 </span>
             </label>`;
         }).join('');
@@ -417,22 +433,17 @@ const classifieds = {
         const box = document.getElementById('cf-payments');
         if (!box) return;
         const title = document.getElementById('cf-pay-title');
-        if (title) title.textContent = this._paid ? 'Forma de pagamento' : 'Resumo';
-        box.classList.toggle('hidden', !this._paid);
-        if (!this._paid) { box.innerHTML = ''; return; }
-        box.innerHTML = Object.entries(this.PAYMENTS).map(([k, v], i) => `
-            <label class="cf-pay">
-                <input type="radio" name="cf-payment" value="${k}" ${i === 0 ? 'checked' : ''} onchange="classifieds._summary()">
-                <span><i class="${v.icon}"></i> ${this._e(v.label)}</span>
-            </label>`).join('');
+        if (title) title.textContent = this._paid ? 'Pagamento' : 'Resumo';
+        // Só Pix: aprovação na hora e o anúncio entra no ar sozinho
+        box.classList.add('hidden');
+        box.innerHTML = '';
     },
 
     _summary() {
         const el = document.getElementById('cf-summary');
         if (!el) return;
-        const days = Number(document.querySelector('input[name="cf-plan"]:checked')?.value || 14);
+        const days = Number(document.querySelector('input[name="cf-plan"]:checked')?.value || 15);
         const plan = this.PLANS.find(p => p.days === days);
-        const pay = document.querySelector('input[name="cf-payment"]:checked')?.value || 'pix';
         const price = this._priceFor(days);
         const btn = document.getElementById('cf-submit-label');
         if (!this._paid) {
@@ -447,10 +458,10 @@ const classifieds = {
         }
         el.innerHTML = `
             <div class="cf-sum-row"><span>Período</span><strong>${this._e(plan ? plan.label : days + ' dias')}</strong></div>
-            <div class="cf-sum-row"><span>Pagamento</span><strong>${this._e(this.PAYMENTS[pay].label)}</strong></div>
-            <div class="cf-sum-total"><span>Total</span><strong>${price != null ? this._e(this._money(price)) : 'A definir'}</strong></div>
-            <p class="cf-sum-note"><i class="fas fa-circle-info"></i> Nada é cobrado agora. Seu anúncio fica <b>aguardando pagamento</b> e entra no ar assim que o pagamento for confirmado.</p>`;
-        if (btn) btn.textContent = price != null ? `Anunciar por ${this._money(price)}` : 'Enviar anúncio';
+            <div class="cf-sum-row"><span>Pagamento</span><strong><i class="fa-brands fa-pix"></i> Pix</strong></div>
+            <div class="cf-sum-total"><span>Total</span><strong>${price != null ? this._e(this._money(price)) : 'Indisponível'}</strong></div>
+            <p class="cf-sum-note"><i class="fas fa-circle-info"></i> Na próxima tela você paga por <b>Pix</b> (QR code ou copia e cola). Assim que o pagamento for confirmado, seu anúncio entra no ar <b>na hora</b>.</p>`;
+        if (btn) btn.textContent = price != null ? `Continuar para o Pix · ${this._money(price)}` : 'Período indisponível';
     },
 
     _addPhotos(fileList) {
@@ -526,7 +537,6 @@ const classifieds = {
         const priceRaw = v('cf-price').replace(/\./g, '').replace(',', '.');
         const price = priceRaw === '' ? null : Number(priceRaw);
         const days = Number(document.querySelector('input[name="cf-plan"]:checked')?.value || 0);
-        const payment = document.querySelector('input[name="cf-payment"]:checked')?.value;
         const waRaw = v('cf-whatsapp').replace(/\D/g, '');
         const location = v('cf-location');
 
@@ -538,8 +548,8 @@ const classifieds = {
         if (price != null && (isNaN(price) || price < 0)) return ui.showToast('Preço inválido', 'warning');
         if (waRaw && (waRaw.length < 10 || waRaw.length > 13)) return ui.showToast('WhatsApp inválido (DDD + número)', 'warning');
         if (!waRaw) return ui.showToast('Informe um WhatsApp para os interessados', 'warning');
-        if (![7, 14, 21, 30].includes(days)) return ui.showToast('Escolha por quanto tempo anunciar', 'warning');
-        if (this._paid && !this.PAYMENTS[payment]) return ui.showToast('Escolha a forma de pagamento', 'warning');
+        if (!this.PLANS.some(p => p.days === days)) return ui.showToast('Escolha por quanto tempo anunciar', 'warning');
+        if (this._paid && this._priceFor(days) == null) return ui.showToast('Este período está indisponível. Escolha outro.', 'warning');
 
         this._submitting = true;
         const btn = document.getElementById('cf-submit');
@@ -560,7 +570,7 @@ const classifieds = {
                 location: location || null,
                 whatsapp: waRaw.replace(/^55(?=\d{10,11}$)/, ''),
                 duration_days: days,
-                payment_method: this._paid ? payment : null,
+                payment_method: this._paid ? 'pix' : null,
             };
             const { data, error } = await supabaseClient.from('classifieds').insert([payload]).select('id, title, status, duration_days, plan_price, payment_method, expires_at').single();
             if (error) throw error;
@@ -576,7 +586,13 @@ const classifieds = {
 
     _done(c) {
         if (c.status === 'active') return this._doneFree(c);
-        const plan = this.PLANS.find(p => p.days === Number(c.duration_days));
+        if (c.status === 'pending_payment' && c.id && window.pagamento && typeof pagamento.pagarAnuncio === 'function') {
+            ui.navigateTo('classifieds');
+            this.loadScreen(); this.loadHome();
+            pagamento.pagarAnuncio(c.id, { title: c.title, days: c.duration_days });
+            return;
+        }
+        const plan = { label: this._planLabel(c.duration_days) };
         const price = c.plan_price != null ? this._money(c.plan_price) : (this._priceFor(c.duration_days) != null ? this._money(this._priceFor(c.duration_days)) : 'a definir');
         ui.navigateTo('classifieds');
         this.loadScreen(); this.loadHome();
@@ -591,10 +607,10 @@ const classifieds = {
                 <div class="cf-done-box">
                     <div class="cf-sum-row"><span>Período</span><strong>${this._e(plan ? plan.label : '')}</strong></div>
                     <div class="cf-sum-row"><span>Valor</span><strong>${this._e(price)}</strong></div>
-                    <div class="cf-sum-row"><span>Pagamento</span><strong>${this._e(this.PAYMENTS[c.payment_method]?.label || '')}</strong></div>
+                    <div class="cf-sum-row"><span>Pagamento</span><strong>Pix</strong></div>
                     <div class="cf-sum-row"><span>Situação</span><strong class="cf-status is-info">Aguardando pagamento</strong></div>
                 </div>
-                <p class="cf-sum-note">Você vai receber as instruções de pagamento. Assim que for confirmado, o anúncio entra no ar por ${Number(c.duration_days) || ''} dias e você recebe uma notificação.</p>
+                <p class="cf-sum-note">Pague pelo Pix em "Meus anúncios". Assim que for confirmado, o anúncio entra no ar por ${Number(c.duration_days) || ''} dias e você recebe uma notificação.</p>
                 <button type="button" class="btn btn-primary btn-block" onclick="classifieds.close()">Entendi</button>
             </div>`;
         wrap.addEventListener('click', (e) => { if (e.target === wrap) this.close(); });
@@ -646,7 +662,7 @@ const classifieds = {
                     <img src="${this._u((c.images || [])[0] || '')}" alt="" onerror="this.remove()">
                     <div>
                         <strong>${this._e(c.title)}</strong>
-                        <small>${this._e(this.PLANS.find(p => p.days === c.duration_days)?.label || '')}${pending ? ` · ${c.plan_price != null ? this._e(this._money(c.plan_price)) : 'valor a definir'} · ${this._e(this.PAYMENTS[c.payment_method]?.label || '')}` : ''}</small>
+                        <small>${this._e(this._planLabel(c.duration_days))}${pending ? ` · ${c.plan_price != null ? this._e(this._money(c.plan_price)) : 'valor a definir'} · ${this._e(this.PAYMENTS[c.payment_method]?.label || '')}` : ''}</small>
                         <small>WhatsApp: ${this._e(c.whatsapp || '-')}${!pending && c.expires_at ? ' · até ' + this._e(this._until(c.expires_at)) : ''}</small>
                     </div>
                     <div class="admin-actions">
@@ -656,13 +672,39 @@ const classifieds = {
                         : `<button type="button" class="btn btn-danger btn-sm" onclick="classifieds.adminAction(${this._j(c.id)}, 'remove')">Remover</button>`}
                     </div>
                 </div>`;
+            const prices = await this._loadPrices();
+            const priceEditor = `
+                <h3 class="events-subtitle">Preços do Desapega (Pix)</h3>
+                <div class="cf-admin-prices">
+                    ${this.PLANS.map(p => `<label><span>${this._e(p.label)}</span>
+                        <input type="number" min="1" max="9999" step="0.01" inputmode="decimal" data-cf-price="${p.days}" value="${this._e(prices[String(p.days)] ?? '')}"></label>`).join('')}
+                </div>
+                <button type="button" class="btn btn-primary btn-sm" onclick="classifieds.saveAdminPrices(this)">Salvar preços</button>`;
             box.innerHTML = `
+                ${priceEditor}
                 ${pend.length ? `<h3 class="events-subtitle">Classificados aguardando pagamento</h3>${pend.map(c => row(c, true)).join('')}` : ''}
                 <h3 class="events-subtitle">Classificados no ar</h3>
                 ${act.length ? act.map(c => row(c, false)).join('') : '<p class="admin-empty">Nenhum anúncio no ar.</p>'}`;
         } catch (e) {
             box.innerHTML = '';
         }
+    },
+
+    async saveAdminPrices(btn) {
+        const out = {};
+        for (const inp of document.querySelectorAll('[data-cf-price]')) {
+            const v = Number(String(inp.value).replace(',', '.'));
+            if (!(v >= 1 && v <= 9999)) { ui.showToast(`Preço inválido para ${inp.dataset.cfPrice} dias`, 'warning'); return; }
+            out[inp.dataset.cfPrice] = Math.round(v * 100) / 100;
+        }
+        if (btn) btn.disabled = true;
+        try {
+            const { data, error } = await supabaseClient.rpc('admin_set_classified_prices', { p_prices: out });
+            if (error) throw error;
+            this._prices = data || out;
+            ui.showToast('Preços do Desapega salvos', 'success');
+        } catch (e) { ui.showToast('Erro: ' + (e?.message || e), 'error'); }
+        finally { if (btn) btn.disabled = false; }
     },
 
     async adminAction(id, action) {

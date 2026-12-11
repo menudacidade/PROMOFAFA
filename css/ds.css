@@ -1384,3 +1384,10 @@ body.pm-open .ad-fab, body:has(#store-cart-fab) .ad-fab { display: none !importa
 .profile-plan-status[data-state="none"] { color: #dc2626; }
 .store-premium-tag { display: inline-flex; align-items: center; gap: 4px; margin-left: 4px; padding: 1px 7px; border-radius: 999px; background: #fef3c7; color: #92400e; font-size: 11px; font-weight: 800; vertical-align: middle; }
 .badge-premium { background: linear-gradient(135deg, #f59e0b, #b45309) !important; color: #fff !important; }
+
+/* Desapega pago por Pix */
+.cf-plan.is-featured .cf-plan-box { border-color: #f59e0b; }
+.cf-plan.is-featured input:checked + .cf-plan-box { border-color: var(--ds-blue-600); }
+.cf-admin-prices { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 6px 0 10px; }
+.cf-admin-prices label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 700; color: var(--ds-text-3); margin: 0; }
+.cf-admin-prices input { width: 100%; min-width: 0; padding: 8px 6px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; }
