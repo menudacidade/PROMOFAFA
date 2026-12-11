@@ -443,6 +443,9 @@ const pagamento = {
   },
 
   _renderErro(msg) {
+    // Modo teste + admin: permite simular a aprovação mesmo se o Pix de teste não for gerado
+    const pixId = this._pix?.id;
+    const simular = !!(pixId && this._creditos?.pode_simular && this._creditos?.mp_mode === 'test');
     this._pararPix();
     const corpo = this._corpo();
     if (!corpo) return;
@@ -451,7 +454,9 @@ const pagamento = {
       <h2 class="upgrade-title" id="upgrade-modal-title">Pix não gerado</h2>
       <p class="upgrade-subtitle">${_pgEsc(String(msg).replace(/^.*?:\s*(?=[A-ZÀ-Ú])/, ''))}</p>
       <button type="button" class="btn btn-primary btn-block" onclick="pagamento.iniciarCheckout()">Tentar de novo</button>
+      ${simular ? '<button type="button" class="btn btn-secondary btn-block" onclick="pagamento.simularAprovacao()"><i class="fas fa-flask"></i> Simular pagamento aprovado (teste)</button>' : ''}
       <button type="button" class="btn-city-skip" onclick="pagamento._renderPlanos()">Voltar aos planos</button>`;
+    if (simular) this._pix = { id: pixId, plan: null, timer: null, tick: null };
   },
 
   // ── Avisos de fim de plano / teste ────────────────────────────────────────
