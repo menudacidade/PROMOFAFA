@@ -8,6 +8,12 @@
   command = "node build.js"
   publish  = "."
 
+[build.environment]
+  # O endereço do Supabase é público (o app o usa no navegador; ele também aparece nas
+  # migrações SQL do gatilho de notificações/pagamentos). Só ele é liberado da varredura
+  # de segredos do Netlify; chaves secretas de verdade (Stripe etc.) continuam verificadas.
+  SECRETS_SCAN_OMIT_KEYS = "SUPABASE_URL"
+
 [functions]
   directory = "netlify/functions"
 
