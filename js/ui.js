@@ -193,7 +193,7 @@ const ui = {
 
         // Mostrar/esconder bottom nav
         const navScreens = ['main', 'search', 'favorites', 'profile', 'map', 'promos', 'stores', 'events', 'classifieds'];
-        document.body.classList.toggle('show-ad-fab', ['main', 'classifieds', 'promos', 'stores', 'events', 'profile', 'favorites'].includes(screenName));
+        document.body.classList.toggle('show-ad-fab', ['main', 'classifieds', 'promos', 'stores', 'profile', 'favorites'].includes(screenName));
         if (screenName !== 'classifieds' && screenName !== 'classified-form' && window.classifieds) classifieds.close();
         if (navScreens.includes(screenName)) {
             this.elements.bottomNav.classList.remove('hidden');

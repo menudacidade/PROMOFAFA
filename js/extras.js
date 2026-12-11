@@ -467,13 +467,20 @@
 
         // Card usado no painel admin
         _eventCard(ev, opts = {}) {
-            const statusMap = { pending: ['Pendente', 'info'], approved: ['Publicado', 'ok'], rejected: ['Removido pela administração', 'danger'], removed: ['Retirado', 'muted'] };
+            const statusMap = { pending: ['Aguardando aprovação', 'info'], pending_payment: ['Aguardando pagamento', 'info'], approved: ['Publicado', 'ok'], rejected: ['Não aprovado', 'danger'], removed: ['Retirado', 'muted'] };
             const st = statusMap[ev.status] || ['', ''];
-            const adminActions = opts.admin ? `
-                <div class="admin-actions">
-                    ${ev.status !== 'approved' ? `<button type="button" class="btn btn-secondary btn-sm" onclick="extras.moderateEvent(${J(ev.id)}, 'approved')"><i class="fas fa-check"></i> Publicar</button>` : ''}
-                    <button type="button" class="btn btn-danger btn-sm" onclick="extras.moderateEvent(${J(ev.id)}, 'removed')"><i class="fas fa-trash"></i> Remover</button>
-                </div>` : '';
+            let actions = '';
+            if (ev.status === 'pending') {
+                actions = `<button type="button" class="btn btn-primary btn-sm" onclick="extras.moderateEvent(${J(ev.id)}, 'approved')"><i class="fas fa-check"></i> Aprovar</button>
+                    <button type="button" class="btn btn-danger btn-sm" onclick="extras.moderateEvent(${J(ev.id)}, 'rejected')"><i class="fas fa-xmark"></i> Recusar</button>`;
+            } else if (ev.status === 'pending_payment') {
+                actions = `<button type="button" class="btn btn-secondary btn-sm" onclick="extras.moderateEvent(${J(ev.id)}, 'approved')"><i class="fas fa-check"></i> Liberar grátis</button>
+                    <button type="button" class="btn btn-danger btn-sm" onclick="extras.moderateEvent(${J(ev.id)}, 'removed')"><i class="fas fa-trash"></i> Remover</button>`;
+            } else {
+                actions = `${ev.status !== 'approved' ? `<button type="button" class="btn btn-secondary btn-sm" onclick="extras.moderateEvent(${J(ev.id)}, 'approved')"><i class="fas fa-check"></i> Publicar</button>` : ''}
+                    <button type="button" class="btn btn-danger btn-sm" onclick="extras.moderateEvent(${J(ev.id)}, 'removed')"><i class="fas fa-trash"></i> Remover</button>`;
+            }
+            const adminActions = opts.admin ? `<div class="admin-actions">${actions}</div>` : '';
             const info = `
                 ${opts.showStatus ? `<span class="event-status is-${st[1]}">${E(st[0])}</span>` : ''}
                 ${opts.admin && ev.author_name ? `<span class="ev-row-meta">Enviado por ${E(ev.author_name)}</span>` : ''}
@@ -491,6 +498,7 @@
                 .select('id, name, image_url, description, event_date, event_time, place, extra_info, contact_whatsapp, status, author_id')
                 .eq('status', 'approved')
                 .gte('event_date', iso)
+                .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`)
                 .order('event_date', { ascending: true })
                 .order('event_time', { ascending: true, nullsFirst: true })
                 .limit(limit);
@@ -507,7 +515,7 @@
                 if (!events.length) {
                     el.innerHTML = `<div class="ev-empty-inline">
                         <span class="ev-empty-icon"><i class="far fa-calendar-plus" aria-hidden="true"></i></span>
-                        <span class="ev-empty-text"><strong>Nenhum evento programado</strong><span>Tem algo acontecendo na cidade? Divulgue grátis.</span></span>
+                        <span class="ev-empty-text"><strong>Nenhum evento programado</strong><span>Tem algo acontecendo na cidade? Divulgue aqui.</span></span>
                         <button type="button" class="btn btn-secondary btn-sm" onclick="extras.openEventForm()">Divulgar</button>
                     </div>`;
                     return;
@@ -602,7 +610,7 @@
             try {
                 const { data, error } = await supabaseClient
                     .from('events')
-                    .select('id, name, image_url, description, event_date, event_time, place, extra_info, contact_whatsapp, status, moderation_reason, author_id')
+                    .select('id, name, image_url, description, event_date, event_time, place, extra_info, contact_whatsapp, status, moderation_reason, author_id, kind, duration_days, plan_price, payment_status, expires_at')
                     .eq('author_id', auth.currentUser.id)
                     .order('created_at', { ascending: false })
                     .limit(20);
@@ -611,16 +619,24 @@
                 if (!mine.length) { section.classList.add('hidden'); return; }
                 this._remember(mine);
                 section.classList.remove('hidden');
-                const statusMap = { pending: ['Pendente', 'info'], approved: ['Publicado', 'ok'], rejected: ['Removido pela administração', 'danger'] };
+                const statusMap = { pending: ['Aguardando aprovação', 'info'], pending_payment: ['Aguardando pagamento', 'info'], approved: ['Publicado', 'ok'], rejected: ['Não aprovado', 'danger'] };
                 el.innerHTML = mine.map(ev => {
-                    const st = statusMap[ev.status] || ['', ''];
+                    let st = statusMap[ev.status] || ['', ''];
+                    if (ev.status === 'approved' && ev.expires_at) {
+                        st = new Date(ev.expires_at) > new Date()
+                            ? ['Publicado até ' + new Date(ev.expires_at).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }), 'ok']
+                            : ['Período encerrado', 'muted'];
+                    }
                     const past = this._evDate(ev) && this._evDate(ev) < new Date(new Date().setHours(0, 0, 0, 0));
-                    const canEdit = ev.status === 'approved' || ev.status === 'pending';
+                    const canEdit = ev.status === 'approved' || ev.status === 'pending' || ev.status === 'pending_payment';
+                    const canPay = ev.status === 'pending_payment' && !past;
                     return this._eventRow(ev, `
                         <div class="ev-row-extra">
                             <span class="event-status is-${past ? 'muted' : st[1]}">${past ? 'Encerrado' : E(st[0])}</span>
                             ${ev.moderation_reason ? `<span class="event-reason">Motivo: ${E(ev.moderation_reason)}</span>` : ''}
+                            ${ev.status === 'pending' ? '<span class="event-reason">A administração vai conferir e aprovar seu evento.</span>' : ''}
                             <span class="ev-row-actions">
+                                ${canPay ? `<button type="button" class="btn btn-primary btn-sm" onclick="extras.payEvent(${J(ev.id)})"><i class="fa-brands fa-pix"></i> Pagar${ev.plan_price != null ? ' ' + E(utils.formatCurrency(ev.plan_price)) : ''}</button>` : ''}
                                 ${canEdit && !past ? `<button type="button" class="btn btn-secondary btn-sm" onclick="extras.editMyEvent(${J(ev.id)})"><i class="fas fa-pen"></i> Editar</button>` : ''}
                                 <button type="button" class="btn btn-danger btn-sm" onclick="extras.removeMyEvent(${J(ev.id)})"><i class="fas fa-trash"></i> Retirar</button>
                             </span>
@@ -737,9 +753,88 @@
             }
             const title = document.getElementById('event-form-title');
             if (title) title.textContent = this._editingEvent ? 'Editar evento' : 'Divulgar evento';
+            document.getElementById('event-publish-options')?.classList.toggle('hidden', !!this._editingEvent);
+            if (!this._editingEvent) this._renderEventPublish();
             const btn = document.getElementById('event-submit');
             if (btn) btn.innerHTML = this._editingEvent ? '<i class="fas fa-check"></i> Salvar alterações' : '<i class="fas fa-paper-plane"></i> Publicar evento';
             ui.navigateTo('event-form');
+        },
+
+        async _loadEventPrices() {
+            try {
+                const { data, error } = await supabaseClient.from('app_config').select('key, value').in('key', ['event_prices', 'event_payment_enabled']);
+                if (error) throw error;
+                const m = {}; (data || []).forEach(r => { m[r.key] = r.value; });
+                this._evPrices = m.event_prices || {};
+                this._evPaid = m.event_payment_enabled === true;
+            } catch (_) { this._evPrices = this._evPrices || {}; if (this._evPaid == null) this._evPaid = true; }
+            return this._evPrices;
+        },
+
+        EVENT_PERIODS: [{ days: 7 }, { days: 15, featured: true }, { days: 30 }],
+
+        async _renderEventPublish() {
+            const box = document.getElementById('event-publish-options');
+            if (!box) return;
+            if (!box.dataset.bound) {
+                box.dataset.bound = '1';
+                box.addEventListener('change', () => this._updateEventPublish());
+            }
+            await this._loadEventPrices();
+            const per = document.getElementById('event-periods');
+            if (per) per.innerHTML = this.EVENT_PERIODS.map(p => {
+                const v = this._evPrices[String(p.days)];
+                return `<label class="ev-period">
+                    <input type="radio" name="event-period" value="${p.days}" ${p.featured ? 'checked' : ''}>
+                    <span class="ev-period-box">${p.featured ? '<em>Mais escolhido</em>' : ''}<strong>${p.days} dias</strong><span>${v != null ? E(utils.formatCurrency(v)) : '—'}</span></span>
+                </label>`;
+            }).join('');
+            const admin = this.isAdmin();
+            const kinds = box.querySelector('.ev-kind');
+            let adm = box.querySelector('.ev-kind-opt--admin');
+            if (admin && !adm && kinds) {
+                kinds.insertAdjacentHTML('afterbegin', `<label class="ev-kind-opt ev-kind-opt--admin">
+                    <input type="radio" name="event-kind" value="admin">
+                    <span class="ev-kind-box"><i class="fas fa-user-shield" aria-hidden="true"></i>
+                        <span><strong>Publicar direto (administrador)</strong><small>Entra no ar na hora, sem cobrança. Escolha as outras opções só para testar.</small></span></span>
+                </label>`);
+                adm = box.querySelector('.ev-kind-opt--admin');
+            }
+            if (adm) { adm.classList.toggle('hidden', !admin); if (admin) adm.querySelector('input').checked = true; }
+            box.classList.toggle('hidden', !this._evPaid);
+            this._updateEventPublish();
+        },
+
+        _eventKind() { return document.querySelector('input[name="event-kind"]:checked')?.value || 'paid'; },
+        _eventDays() { return Number(document.querySelector('input[name="event-period"]:checked')?.value || 0); },
+
+        _updateEventPublish() {
+            const btn = document.getElementById('event-submit');
+            const per = document.getElementById('event-periods');
+            const note = document.getElementById('event-pub-note');
+            if (this._editingEvent) return;
+            const kind = this._eventKind();
+            const free = kind === 'admin' || !this._evPaid;
+            if (per) per.classList.toggle('hidden', free || kind !== 'paid');
+            let label = '<i class="fas fa-paper-plane"></i> Publicar evento';
+            let txt = '';
+            if (!free && kind === 'community') {
+                label = '<i class="fas fa-paper-plane"></i> Enviar para aprovação';
+                txt = 'Seu evento fica em espera até a administração conferir que é de igreja ou comunidade. Você recebe uma notificação quando for aprovado.';
+            } else if (!free) {
+                const days = this._eventDays();
+                const v = this._evPrices[String(days)];
+                label = `<i class="fa-brands fa-pix"></i> Continuar para o Pix${v != null ? ' · ' + E(utils.formatCurrency(v)) : ''}`;
+                txt = `Seu evento fica no ar por ${days} dias (ou até a data do evento, o que vier primeiro) e entra no ar assim que o Pix for confirmado.`;
+            }
+            if (btn) btn.innerHTML = label;
+            if (note) note.textContent = txt;
+        },
+
+        payEvent(id) {
+            const ev = this._eventsById && this._eventsById[id];
+            if (!(window.pagamento && typeof pagamento.pagarEvento === 'function')) return;
+            pagamento.pagarEvento(id, { title: ev ? ev.name : '', days: ev ? ev.duration_days : null });
         },
 
         editMyEvent(id) {
@@ -775,6 +870,12 @@
             if (description.length < 10) return ui.showToast('Descreva o evento (mín. 10 caracteres)', 'warning');
             if (!date) return ui.showToast('Informe a data do evento', 'warning');
             if (place.length < 3) return ui.showToast('Informe o local do evento', 'warning');
+            const kind = this._eventKind();
+            const charge = !this._editingEvent && this._evPaid !== false && kind !== 'admin';
+            const days = this._eventDays();
+            if (charge && kind === 'paid' && !(this._evPrices && this._evPrices[String(days)] != null)) {
+                return ui.showToast('Escolha por quanto tempo divulgar', 'warning');
+            }
             let whatsapp = null;
             if (waRaw) {
                 whatsapp = utils.normalizeWhatsAppNumber(waRaw);
@@ -807,9 +908,18 @@
                     if (error) throw error;
                     ui.showToast('Evento atualizado', 'success', 3000);
                 } else {
-                    const { error } = await supabaseClient.from('events').insert([{ author_id: auth.currentUser.id, ...payload }]);
+                    const row = { author_id: auth.currentUser.id, ...payload, kind: charge ? kind : 'paid', duration_days: charge && kind === 'paid' ? days : null };
+                    const { data: created, error } = await supabaseClient.from('events').insert([row]).select('id, name, status, duration_days, plan_price').single();
                     if (error) throw error;
-                    ui.showToast('Evento publicado! Já aparece no app.', 'success', 4000);
+                    if (created && created.status === 'pending_payment' && window.pagamento && typeof pagamento.pagarEvento === 'function') {
+                        this._editingEvent = null; this._eventsList = null;
+                        this.goTo('events');
+                        pagamento.pagarEvento(created.id, { title: created.name, days: created.duration_days });
+                        return;
+                    }
+                    if (created && created.status === 'pending') ui.showToast('Evento enviado! A administração vai conferir e aprovar.', 'success', 5000);
+                    else if (created && created.status === 'pending_payment') ui.showToast('Evento salvo. Pague pelo Pix em "Meus eventos".', 'info', 5000);
+                    else ui.showToast('Evento publicado! Já aparece no app.', 'success', 4000);
                 }
                 this._editingEvent = null;
                 this._eventsList = null;
@@ -857,6 +967,8 @@
                 if (error) throw error;
                 data = data || {};
                 const pend = data.pending_events || [];
+                const awaiting = data.awaiting_payment_events || [];
+                await this._loadEventPrices();
                 const appr = data.approved_events || [];
                 const motos = data.motoboys || [];
                 const motoLabels = { cadastro_incompleto: 'Cadastro incompleto', aguardando_aprovacao: 'Aguardando aprovação', aprovado: 'Aprovado', suspenso: 'Suspenso' };
@@ -866,10 +978,17 @@
                         <div class="admin-kpi"><strong>${appr.length}</strong><span>Eventos no ar</span></div>
                         <div class="admin-kpi"><strong>${Number(data.available_motoboys) || 0}</strong><span>Motoboys disponíveis</span></div>
                     </div>
-                    ${pend.length ? `<h3 class="events-subtitle">Eventos pendentes (antigos)</h3>
-                    ${pend.map(ev => this._eventCard(ev, { admin: true, showStatus: true })).join('')}` : ''}
+                    <h3 class="events-subtitle">⛪ Igreja/comunidade aguardando aprovação</h3>
+                    ${pend.length ? pend.map(ev => this._eventCard(ev, { admin: true, showStatus: true })).join('') : '<p class="admin-empty">Nenhum evento para aprovar.</p>'}
+                    ${awaiting.length ? `<h3 class="events-subtitle">Eventos aguardando Pix</h3>
+                    <p class="admin-empty" style="padding:0 0 8px;text-align:left">Se for de igreja e escolheram a opção errada, toque em "Liberar grátis".</p>
+                    ${awaiting.map(ev => this._eventCard(ev, { admin: true, showStatus: true })).join('')}` : ''}
+                    <h3 class="events-subtitle">Preços dos eventos (Pix)</h3>
+                    <div class="ev-admin-prices">${this.EVENT_PERIODS.map(p => `<label><span>${p.days} dias</span>
+                        <input type="number" min="1" max="9999" step="0.01" inputmode="decimal" data-ev-price="${p.days}" value="${E(this._evPrices[String(p.days)] ?? '')}"></label>`).join('')}</div>
+                    <button type="button" class="btn btn-primary btn-sm" onclick="extras.saveEventPrices(this)">Salvar preços</button>
                     <h3 class="events-subtitle">Eventos publicados</h3>
-                    <p class="admin-empty" style="padding:0 0 8px;text-align:left">Eventos entram no ar na hora. Remova aqui o que for inadequado.</p>
+                    <p class="admin-empty" style="padding:0 0 8px;text-align:left">Remova aqui o que for inadequado.</p>
                     ${appr.length ? appr.map(ev => this._eventCard(ev, { admin: true, compact: true })).join('') : '<p class="admin-empty">Nenhum evento publicado.</p>'}
                     <h3 class="events-subtitle">Motoboys</h3>
                     ${motos.length ? motos.map(m => `
@@ -892,12 +1011,29 @@
             }
         },
 
+        async saveEventPrices(btn) {
+            const out = {};
+            for (const inp of document.querySelectorAll('[data-ev-price]')) {
+                const v = Number(String(inp.value).replace(',', '.'));
+                if (!(v >= 1 && v <= 9999)) { ui.showToast(`Preço inválido para ${inp.dataset.evPrice} dias`, 'warning'); return; }
+                out[inp.dataset.evPrice] = Math.round(v * 100) / 100;
+            }
+            if (btn) btn.disabled = true;
+            try {
+                const { data, error } = await supabaseClient.rpc('admin_set_event_prices', { p_prices: out });
+                if (error) throw error;
+                this._evPrices = data || out;
+                ui.showToast('Preços dos eventos salvos', 'success');
+            } catch (e) { ui.showToast('Erro: ' + (e?.message || e), 'error'); }
+            finally { if (btn) btn.disabled = false; }
+        },
+
         async moderateEvent(id, status) {
             let reason = null;
             if (status === 'rejected' || status === 'removed') {
-                reason = prompt(status === 'rejected' ? 'Motivo da rejeição (opcional):' : 'Motivo da remoção (opcional):');
+                reason = prompt(status === 'rejected' ? 'Motivo (opcional, o organizador verá):' : 'Motivo da remoção (opcional):');
                 if (reason === null) return;
-            }
+            } else if (status === 'approved' && !confirm('Publicar este evento agora, sem cobrança?')) return;
             try {
                 const { error } = await supabaseClient.rpc('admin_moderate_event', { p_event: id, p_status: status, p_reason: reason || null });
                 if (error) throw error;

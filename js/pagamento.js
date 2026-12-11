@@ -314,11 +314,16 @@ const pagamento = {
     if (this._ctx && this._ctx.kind === 'classified' && window.classifieds) {
       try { classifieds.loadMine(); } catch (_) {}
     }
+    if (this._ctx && this._ctx.kind === 'event' && window.extras) {
+      try { extras.loadMyEvents(); } catch (_) {}
+    }
     this._ctx = null;
   },
 
   // ── Pix de um anúncio do Desapega ─────────────────────────────────────────
-  _ehAnuncio() { return !!(this._ctx && this._ctx.kind === 'classified'); },
+  // "Item" = anúncio do Desapega ou evento (não é plano)
+  _ehAnuncio() { return !!(this._ctx && (this._ctx.kind === 'classified' || this._ctx.kind === 'event')); },
+  _ehEvento() { return !!(this._ctx && this._ctx.kind === 'event'); },
   _podeSimular(mode) {
     if (mode !== 'test') return false;
     if (this._ehAnuncio()) return !!(typeof auth !== 'undefined' && auth.currentUser?.profile?.is_admin);
@@ -326,7 +331,7 @@ const pagamento = {
   },
   _icone() {
     const i = this._modal()?.querySelector('.upgrade-crown-icon');
-    if (i) i.className = (this._ehAnuncio() ? 'fas fa-bullseye' : 'fas fa-crown') + ' upgrade-crown-icon';
+    if (i) i.className = (this._ehEvento() ? 'far fa-calendar' : this._ehAnuncio() ? 'fas fa-bullseye' : 'fas fa-crown') + ' upgrade-crown-icon';
   },
   _voltarHTML() {
     return this._ehAnuncio()
@@ -334,11 +339,13 @@ const pagamento = {
       : '<button type="button" class="btn-city-skip" onclick="pagamento._renderPlanos()">Voltar aos planos</button>';
   },
 
-  async pagarAnuncio(id, info = {}) {
+  pagarEvento(id, info = {}) { return this.pagarAnuncio(id, info, 'event'); },
+
+  async pagarAnuncio(id, info = {}, kind = 'classified') {
     const modal = this._modal();
     if (!modal || !id || this._carregando) return;
     this._pararPix();
-    this._ctx = { kind: 'classified', id, title: info.title || '', days: info.days || null };
+    this._ctx = { kind, id, title: info.title || '', days: info.days || null };
     this._icone();
     modal.classList.remove('hidden');
     modal.setAttribute('aria-hidden', 'false');
@@ -347,7 +354,8 @@ const pagamento = {
     const corpo = this._corpo();
     if (corpo) corpo.innerHTML = `<div class="pg-loading"><i class="fas fa-spinner fa-spin"></i> Gerando seu Pix…</div>`;
     try {
-      const { data, error } = await supabaseClient.rpc('pc_pay_start_classified', { p_id: id });
+      const rpc = kind === 'event' ? 'pc_pay_start_event' : 'pc_pay_start_classified';
+      const { data, error } = await supabaseClient.rpc(rpc, { p_id: id });
       if (error) throw error;
       this._pix = { id: data.id, plan: null, inicio: Date.now(), timer: null, tick: null, estado: null };
       await this._consultarPix();
@@ -362,7 +370,7 @@ const pagamento = {
   // ── Pix ───────────────────────────────────────────────────────────────────
   async iniciarCheckout(plano) {
     if (this._carregando) return;
-    if (this._ehAnuncio()) { const c = this._ctx; return this.pagarAnuncio(c.id, c); }
+    if (this._ehAnuncio()) { const c = this._ctx; return this.pagarAnuncio(c.id, c, c.kind); }
     const modal = this._modal();
     if (modal && modal.classList.contains('hidden')) { this.abrirModalUpgrade('plano'); return; }
     const escolhido = plano || this._escolhido || 'pro';
@@ -425,7 +433,7 @@ const pagamento = {
     const simular = this._podeSimular(d.mode);
     const anuncio = this._ehAnuncio();
     const oque = anuncio
-      ? `Anúncio <strong>${_pgEsc(this._ctx.title || 'Desapega')}</strong> · ${Number(d.days) || ''} dias`
+      ? `${this._ehEvento() ? 'Evento' : 'Anúncio'} <strong>${_pgEsc(this._ctx.title || (this._ehEvento() ? 'Evento' : 'Desapega'))}</strong> · ${Number(d.days) || ''} dias`
       : `Plano <strong>${_pgEsc(p.name)}</strong>`;
     corpo.innerHTML = `
       <h2 class="upgrade-title" id="upgrade-modal-title">Pague com Pix</h2>
@@ -438,7 +446,7 @@ const pagamento = {
         <button type="button" class="btn btn-primary" onclick="pagamento.copiarPix()"><i class="fas fa-copy"></i> Copiar</button>
       </div>
       <p class="pg-wait"><i class="fas fa-circle-notch fa-spin"></i> Aguardando pagamento… <span id="pg-countdown"></span></p>
-      <p class="upgrade-nota">Assim que o pagamento cair, ${anuncio ? 'seu anúncio entra no ar' : 'seu plano é liberado'} automaticamente. Pode fechar esta tela: avisamos por notificação.</p>
+      <p class="upgrade-nota">Assim que o pagamento cair, ${this._ehEvento() ? 'seu evento entra no ar' : anuncio ? 'seu anúncio entra no ar' : 'seu plano é liberado'} automaticamente. Pode fechar esta tela: avisamos por notificação.</p>
       ${simular ? '<button type="button" class="btn btn-secondary btn-block" onclick="pagamento.simularAprovacao()"><i class="fas fa-flask"></i> Simular pagamento aprovado (teste)</button>' : ''}
       ${this._voltarHTML()}`;
     clearInterval(pix.tick);
@@ -481,6 +489,15 @@ const pagamento = {
   async _renderAprovado(d) {
     this._pararPix();
     const corpo = this._corpo();
+    if (d.kind === 'event' || (this._ehEvento() && d.kind !== 'classified')) {
+      if (corpo) corpo.innerHTML = `
+        <div class="pg-done"><i class="fas fa-circle-check" aria-hidden="true"></i></div>
+        <h2 class="upgrade-title" id="upgrade-modal-title">Evento no ar! 🎉</h2>
+        <p class="upgrade-subtitle">Pagamento confirmado. Seu evento fica divulgado até <strong>${_pgData(d.plan_until)}</strong> (ou até a data do evento) e toda a cidade já pode ver.</p>
+        <button type="button" class="btn btn-primary btn-block" onclick="pagamento.fecharModalUpgrade()">Continuar</button>`;
+      if (window.extras) { try { extras._eventsList = null; extras.loadEvents(); extras.loadHomeEvents(); } catch (_) {} }
+      return;
+    }
     if (d.kind === 'classified' || this._ehAnuncio()) {
       if (corpo) corpo.innerHTML = `
         <div class="pg-done"><i class="fas fa-circle-check" aria-hidden="true"></i></div>
