@@ -499,8 +499,8 @@ const classifieds = {
             hero.classList.remove('has-photo');
             hero.innerHTML = `
                 <div class="cf-hero-empty">
-                    ${this.illustration()}
-                    <h2>Desapega Ivaí</h2>
+                    <img class="cf-hero-banner" src="imagem/desapego-banner.webp?v=1" width="1200" height="450" decoding="async"
+                         alt="Desapego — Anuncie aqui! Compre, venda e troque. Dê uma nova vida para o que você não usa mais!">
                     <p>Venda carro, moto, casa, geladeira, fogão e muito mais para toda a cidade.</p>
                     <div class="cf-hero-btns">
                         <button type="button" class="btn btn-primary" onclick="document.getElementById('cf-photo-camera').click()"><i class="fas fa-camera"></i> Tirar foto</button>

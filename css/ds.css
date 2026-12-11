@@ -1394,3 +1394,6 @@ body.pm-open .ad-fab, body:has(#store-cart-fab) .ad-fab { display: none !importa
 .cf-banner { display: block; width: calc(100% - 2 * var(--ds-gutter)); margin: 12px var(--ds-gutter) 10px; padding: 0; border: 0; border-radius: 16px; overflow: hidden; background: #1d4ed8; cursor: pointer; box-shadow: 0 6px 18px rgba(29, 78, 216, .18); }
 .cf-banner img { display: block; width: 100%; height: auto; aspect-ratio: 8 / 3; object-fit: cover; }
 .cf-banner:active { transform: scale(.99); }
+.cf-hero-banner { display: block; width: 100%; max-width: 520px; height: auto; aspect-ratio: 8 / 3; object-fit: cover; border-radius: 16px; box-shadow: 0 6px 18px rgba(29, 78, 216, .18); margin-bottom: 6px; }
+.cf-hero:not(.has-photo) { height: auto; min-height: 0; max-height: none; }
+.cf-hero:not(.has-photo) .cf-hero-empty { padding-top: 16px; padding-bottom: 18px; }
