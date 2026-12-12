@@ -874,6 +874,18 @@ const db = {
             (typeof id === 'string' && /^\d+$/.test(id)) ? Number(id) : id
         );
 
+        // Visitante (sem conta): só a quantidade, via função pública
+        if (!(typeof auth !== 'undefined' && auth.isAuthenticated && auth.isAuthenticated())) {
+            const numIds = ids.map(Number).filter(n => Number.isFinite(n));
+            const out = {};
+            ids.forEach(id => { out[id] = 0; });
+            if (!numIds.length) return out;
+            const { data: rows, error: rErr } = await supabaseClient.rpc('pc_comment_counts', { p_ids: numIds });
+            if (rErr) throw rErr;
+            (rows || []).forEach(r => { if (out[r.promotion_id] !== undefined) out[r.promotion_id] = r.n; });
+            return out;
+        }
+
         const { data, error } = await supabaseClient
             .from('comments')
             .select('promotion_id')

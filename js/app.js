@@ -60,6 +60,7 @@ const app = {
             }
 
             const hasSession = await auth.init();
+            if (window.guest) guest.addLoginButton();
 
             addressManager.init();
             this.setupEventListeners();
@@ -86,7 +87,13 @@ const app = {
             } else {
                 this._prefetchFeed = null;
                 if (this._notificationsPollStop) this._notificationsPollStop();
-                ui.navigateTo('login', { historyMode: 'replace' });
+                // Link de promoção compartilhado (ou quem já escolheu ver sem conta): entra como visitante
+                const hasPromoLink = !!this.state.pendingPromoDeepLink;
+                if (window.guest && (hasPromoLink || guest.remembered())) {
+                    await guest.enter({ deepLink: hasPromoLink });
+                } else {
+                    ui.navigateTo('login', { historyMode: 'replace' });
+                }
             }
 
         } catch (error) {
@@ -767,9 +774,9 @@ const app = {
             const btn = document.getElementById('delete-account-confirm');
             if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processando...'; }
             try {
-                await supabaseClient.auth.updateUser({
-                    data: { deletion_requested_at: new Date().toISOString() }
-                });
+                const { error: reqErr } = await supabaseClient.rpc('request_account_deletion');
+                if (reqErr) throw reqErr;
+                try { await supabaseClient.auth.updateUser({ data: { deletion_requested_at: new Date().toISOString() } }); } catch (_) {}
                 _closeDeleteAccountModal();
                 ui.showToast('Pedido registrado. Seus dados serão excluídos em até 30 dias.', 'success');
                 setTimeout(() => auth.logout().then(() => ui.navigateTo('login')), 2500);
@@ -781,6 +788,7 @@ const app = {
 
         // Expõe para uso a partir do perfil
         window._openDeleteAccountModal = _openDeleteAccountModal;
+        window._openLegalModal = _openLegalModal;
 
         // Upload de imagem preview
         const imageUpload = document.getElementById('image-upload-area');
@@ -1294,6 +1302,9 @@ const app = {
         if (me.profile.is_admin) {
             items.push({ action: 'admin', icon: 'fa-shield-halved', label: 'Administração' });
         }
+        items.push({ action: 'support', icon: 'fa-headset', label: 'Falar com o suporte' });
+        items.push({ action: 'legal', icon: 'fa-file-contract', label: 'Termos de uso e privacidade' });
+        items.push({ action: 'delete_account', icon: 'fa-user-xmark', label: 'Solicitar exclusão da conta', danger: true });
         items.push({ action: 'logout', icon: 'fa-sign-out-alt', label: 'Sair da conta', danger: true });
         return items;
     },
@@ -1389,6 +1400,18 @@ const app = {
             this.openMotoboyVehicleModal();
             return;
         }
+        if (action === 'support') {
+            this.openSupport();
+            return;
+        }
+        if (action === 'legal') {
+            if (typeof window._openLegalModal === 'function') window._openLegalModal('terms');
+            return;
+        }
+        if (action === 'delete_account') {
+            if (typeof window._openDeleteAccountModal === 'function') window._openDeleteAccountModal();
+            return;
+        }
         if (action === 'guide') {
             if (window.onb) onb.openGuide();
             return;
@@ -1461,6 +1484,7 @@ const app = {
                     return;
                 }
                 this._sessionUserId = uid;
+                if (window.guest) guest.leave();
                 // O Supabase v2 re-entrega SIGNED_IN assincronamente ao registrar o listener
                 // quando já existe sessão ativa. Nesse caso, init() já agendou loadInitialData()
                 // via _initialSessionHandled — pulamos aqui para evitar execução dupla.
@@ -2876,6 +2900,13 @@ const app = {
         });
     },
 
+    /** Suporte oficial: WhatsApp (42) 99906-7042 e e-mail promocityvai@gmail.com */
+    openSupport() {
+        const nome = auth.currentUser?.profile?.name ? ' Sou ' + String(auth.currentUser.profile.name).trim().split(/\s+/)[0] + '.' : '';
+        const msg = 'Olá! Preciso de ajuda com o PromoAppIvaí.' + nome;
+        window.open('https://wa.me/5542999067042?text=' + encodeURIComponent(msg), '_blank', 'noopener');
+    },
+
     // ==================== FUNÇÃO: TORNAR-SE COMERCIANTE ====================
     async upgradeToMerchant(opts = {}) {
         if (!auth.isAuthenticated()) {
@@ -3844,7 +3875,7 @@ function criarChat() {
         <div class="chat-window hidden" id="chatWindow">
             <div class="chat-header">
                 <div class="chat-header-text">
-                    <span class="chat-header-title">Ajuda — PROMOCITY</span>
+                    <span class="chat-header-title">Ajuda — PromoAppIvaí</span>
                     <span class="chat-header-sub">Guia rápido · navegação pelo app</span>
                 </div>
                 <button type="button" onclick="fecharChat()" aria-label="Fechar"><i class="fas fa-times"></i></button>
@@ -3854,7 +3885,7 @@ function criarChat() {
                 <div class="chat-messages" id="chatMessages">
                     <div class="message bot">
                         <i class="fas fa-headset"></i>
-                        <span>Oi! Sou o assistente do PROMOCITY — estou aqui para te guiar. Por onde começamos?</span>
+                        <span>Oi! Sou o assistente do PromoAppIvaí — estou aqui para te guiar. Por onde começamos?</span>
                     </div>
                 </div>
             </div>
@@ -4007,7 +4038,7 @@ function responder(perguntaId) {
     // Respostas para Consumidores
     if (perguntaId === 'consumidor1') {
         pergunta = "📱 Como criar conta?";
-        resposta = "Na tela inicial, clique em 'Criar conta'. Preencha seu nome, email, senha e WhatsApp. Você receberá um email de confirmação.";
+        resposta = "O jeito mais rápido é tocar em 'Continuar com Google'. Se preferir e-mail, toque em 'Criar conta', preencha nome, e-mail, senha e WhatsApp e confirme pelo link que chega no seu e-mail (veja também o spam).";
     }
     else if (perguntaId === 'consumidor2') {
         pergunta = "🔑 Esqueci minha senha";
@@ -4015,27 +4046,27 @@ function responder(perguntaId) {
     }
     else if (perguntaId === 'consumidor3') {
         pergunta = "❤️ Como favoritar?";
-        resposta = "Nos cards das promoções, clique no ícone de coração ❤️. A promoção será salva automaticamente na sua lista de favoritos.";
+        resposta = "Nos cards das promoções, toque em 'Salvar' 🔖. O coração ❤️ é para curtir.";
     }
     else if (perguntaId === 'consumidor4') {
         pergunta = "📋 Onde vejo favoritos?";
-        resposta = "No menu inferior do app, clique no ícone de coração ❤️ 'Favoritos'. Lá estarão todas as promoções que você salvou.";
+        resposta = "Vá em Perfil, toque no menu (⋯) no topo e escolha 'Promoções salvas'.";
     }
     else if (perguntaId === 'consumidor5') {
         pergunta = "💬 Falar no WhatsApp";
-        resposta = "Nos cards das promoções, clique no botão verde do WhatsApp 💬. Você será direcionado para conversar diretamente com o comerciante.";
+        resposta = "Nos cards das promoções, toque em 'Pedir no WhatsApp'. Você conversa direto com a loja.";
     }
     else if (perguntaId === 'consumidor6') {
         pergunta = "📸 O que são stories?";
-        resposta = "Stories são fotos ou vídeos rápidos que os comerciantes publicam e que desaparecem em 24 horas. Ficam na parte superior do app.";
+        resposta = "São as Vitrines: fotos que as lojas publicam e que somem em 24 horas. Ficam no topo da tela Início.";
     }
     else if (perguntaId === 'consumidor7') {
         pergunta = "👀 Como ver stories?";
-        resposta = "Clique no círculo com a foto do comerciante na parte superior da tela. Os stories serão reproduzidos em sequência.";
+        resposta = "Toque na foto da loja no topo da tela Início. As Vitrines passam em sequência.";
     }
     else if (perguntaId === 'consumidor8') {
         pergunta = "🔍 Como buscar promoções?";
-        resposta = "Use a lupa 🔍 no menu inferior. Digite o nome da promoção ou produto. Você também pode filtrar por categorias como Alimentação, Vestuário, etc.";
+        resposta = "Use a barra 'Buscar' no topo da tela Início. Você também pode filtrar por categorias como Alimentação e Vestuário, ou buscar lojas na aba Lojas.";
     }
     else if (perguntaId === 'consumidor9') {
         pergunta = "🔥 O que é HOT?";
@@ -4049,35 +4080,35 @@ function responder(perguntaId) {
     // Respostas para Comerciantes
     else if (perguntaId === 'comerciante1') {
         pergunta = "📝 Como me cadastrar como comerciante?";
-        resposta = "Ao criar sua conta, você é cadastrado como consumidor. Depois, no seu perfil, clique em 'Quero anunciar meu negócio' e preencha os dados do seu comércio.";
+        resposta = "Na primeira vez que entra, escolha 'Comerciante'. Se já tem conta, vá em Perfil → menu (⋯) → 'Anunciar meu negócio'. O app mostra o passo a passo e você ganha um teste grátis.";
     }
     else if (perguntaId === 'comerciante2') {
         pergunta = "📢 Como publicar promoção?";
-        resposta = "Clique no botão '+' no menu inferior e escolha 'Nova Promoção'. Preencha título, descrição, categoria, preços, validade e adicione uma foto. Clique em 'Publicar'.";
+        resposta = "Toque no botão '+' azul no canto da tela e escolha 'Nova Promoção'. Preencha título, preços, validade e coloque uma foto. Toque em 'Publicar'.";
     }
     else if (perguntaId === 'comerciante3') {
         pergunta = "✏️ Como editar promoção?";
-        resposta = "Vá até a promoção no feed ou no seu perfil e clique no ícone de lápis ✏️. Faça as alterações e clique em 'Atualizar Promoção'.";
+        resposta = "No card da sua promoção, toque no menu (⋯) e escolha 'Editar'. Faça as alterações e salve.";
     }
     else if (perguntaId === 'comerciante4') {
         pergunta = "🗑️ Como excluir promoção?";
-        resposta = "No card da sua promoção, clique no ícone da lixeira 🗑️ e confirme a exclusão.";
+        resposta = "No card da sua promoção, toque no menu (⋯), escolha 'Excluir' e confirme.";
     }
     else if (perguntaId === 'comerciante5') {
         pergunta = "📍 Colocar endereço no mapa";
-        resposta = "No seu perfil, clique em editar ✏️. No campo 'Endereço', digite seu endereço completo. Ao salvar, o app converte para coordenadas e sua localização aparece no mapa.";
+        resposta = "Vá em Perfil → menu (⋯) → 'Editar perfil'. Preencha o endereço completo e salve. Sua loja passa a aparecer no mapa.";
     }
     else if (perguntaId === 'comerciante6') {
         pergunta = "⚠️ Endereço não aparece";
-        resposta = "Verifique se o endereço está completo (rua, número, bairro, cidade). Ex: 'Rua XV de Novembro, 100, Centro, Ivaí - PR'. Se ainda assim não funcionar, contate o suporte.";
+        resposta = "Verifique se o endereço está completo (rua, número, bairro, cidade). Ex: 'Rua XV de Novembro, 100, Centro, Ivaí - PR'. Se ainda não funcionar, chame o suporte no WhatsApp (42) 99906-7042.";
     }
     else if (perguntaId === 'comerciante7') {
         pergunta = "📸 Como publicar story?";
-        resposta = "Clique no botão '+' no menu inferior e escolha 'Novo Story'. Selecione uma imagem, adicione WhatsApp e legenda (opcionais) e defina a validade. Clique em 'Publicar Story'.";
+        resposta = "Toque no botão '+' azul no canto da tela e escolha 'Nova Vitrine'. Escolha a foto, coloque legenda e WhatsApp (opcionais) e publique.";
     }
     else if (perguntaId === 'comerciante8') {
         pergunta = "⏱️ Duração dos stories";
-        resposta = "Os stories duram 24 horas a partir da publicação. Depois disso, somem automaticamente.";
+        resposta = "As Vitrines duram 24 horas a partir da publicação. Depois disso, somem sozinhas.";
     }
     else if (perguntaId === 'comerciante9') {
         pergunta = "❤️ Ver curtidas";
@@ -4109,23 +4140,23 @@ function responder(perguntaId) {
     // Respostas para Geral
     else if (perguntaId === 'geral1') {
         pergunta = "💰 App é gratuito?";
-        resposta = "Sim! O PROMOCITY é 100% gratuito tanto para consumidores quanto para comerciantes.";
+        resposta = "Para clientes, sim: é grátis. Para lojas, há um teste grátis e depois planos mensais pagos por Pix (Básico, Pro e Premium). Veja os valores em Perfil → menu (⋯) → 'Meu plano'.";
     }
     else if (perguntaId === 'geral2') {
         pergunta = "👤 Preciso criar conta?";
-        resposta = "Não! Você pode ver todas as promoções sem criar conta. Mas para favoritar, curtir ou publicar, precisará fazer login.";
+        resposta = "Para ver, não: na tela de entrar toque em 'Ver promoções sem entrar'. Para curtir, comentar, salvar, fazer pedido ou publicar, crie sua conta grátis (com Google é um toque).";
     }
     else if (perguntaId === 'geral3') {
         pergunta = "🐛 Reportar problema";
-        resposta = "Use este chat de suporte. Toda sugestão e feedback é bem-vindo!";
+        resposta = "Mande no WhatsApp do suporte: (42) 99906-7042, ou no e-mail promocityvai@gmail.com. Se puder, mande um print da tela.";
     }
     else if (perguntaId === 'geral4') {
         pergunta = "🔒 Segurança dos dados";
-        resposta = "Totalmente! Usamos o Supabase, uma plataforma segura e confiável. Seus dados são protegidos e não compartilhamos com terceiros.";
+        resposta = "Sim. Os dados ficam em servidor seguro com acesso protegido, e não vendemos seus dados. Telefone e endereço não aparecem para outros clientes. Veja Perfil → menu (⋯) → 'Termos de uso e privacidade'.";
     }
     else if (perguntaId === 'geral5') {
         pergunta = "📞 Contato suporte";
-        resposta = "Você já está no canal certo! Use este chat para tirar dúvidas e enviar sugestões.";
+        resposta = "WhatsApp: (42) 99906-7042 · E-mail: promocityvai@gmail.com. Também tem 'Falar com o suporte' em Perfil → menu (⋯).";
     }
     else if (perguntaId === 'geral6') {
         pergunta = "🤝 Convidar amigos";

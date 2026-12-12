@@ -1643,3 +1643,7 @@ body.onb-open { overflow: hidden; }
 .onb-card .onb-progress { margin: 10px 0; }
 .onb-card-go { min-height: 40px; }
 .onb-card-x { position: absolute; top: 8px; right: 8px; width: 36px; height: 36px; border: 0; background: none; color: var(--ds-text-3); font-size: 16px; cursor: pointer; border-radius: 50%; }
+
+/* ===================== Modo visitante ===================== */
+.auth-guest-btn { margin: 12px 0 4px; min-height: 48px; font-weight: 700; }
+.auth-guest-btn i { margin-right: 6px; }

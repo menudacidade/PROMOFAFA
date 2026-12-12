@@ -39,8 +39,8 @@
     <!-- Leaflet CSS -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous" />
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.min.js" integrity="sha384-WNkkpSDVun++lc5olg6hk3UJoG6WIndnfdfLtjOTYBJYWqroRMUETn46wGgXAmM5" crossorigin="anonymous"></script>
-    <link rel="stylesheet" href="css/style.css?v=20261212i">
-    <link rel="stylesheet" href="css/ds.css?v=20261212i">
+    <link rel="stylesheet" href="css/style.css?v=20261212j">
+    <link rel="stylesheet" href="css/ds.css?v=20261212j">
 </head>
 <body>
     <!-- Toast Container -->
@@ -1549,48 +1549,71 @@
             <div id="legal-panel-privacy" class="legal-panel" role="tabpanel">
                 <div class="legal-content">
                     <h2 id="legal-modal-title">Política de Privacidade</h2>
-                    <p class="legal-updated">Última atualização: maio de 2026</p>
+                    <p class="legal-updated">Última atualização: 12 de dezembro de 2026</p>
 
-                    <h3>1. Quem somos</h3>
-                    <p>O PromoAppIvaí é um aplicativo de divulgação de promoções locais operado de forma independente em Ivaí-PR. Para dúvidas sobre privacidade, entre em contato pelo WhatsApp informado no perfil do app.</p>
+                    <h3>1. Quem é o responsável pelos seus dados</h3>
+                    <p>O PromoAppIvaí é operado por pessoa física inscrita no CPF 114.319.729-16, em Ivaí-PR, que é o controlador dos dados pessoais tratados no app (LGPD, art. 5º, VI).</p>
+                    <p><strong>Contato e encarregado de dados:</strong> e-mail <a href="mailto:promocityvai@gmail.com">promocityvai@gmail.com</a> · WhatsApp <a href="https://wa.me/5542999067042" target="_blank" rel="noopener noreferrer">(42) 99906-7042</a>.</p>
 
                     <h3>2. Dados que coletamos</h3>
                     <ul>
-                        <li><strong>Conta:</strong> nome, e-mail, telefone (WhatsApp) e CEP, fornecidos voluntariamente no cadastro.</li>
-                        <li><strong>Perfil comerciante:</strong> nome do negócio, categoria, endereço e link da loja.</li>
-                        <li><strong>Localização:</strong> coordenadas GPS, somente quando você autoriza explicitamente o navegador.</li>
-                        <li><strong>Conteúdo publicado:</strong> fotos e texto de promoções e stories enviados por comerciantes.</li>
-                        <li><strong>Uso do app:</strong> dados de acesso gerados automaticamente pelo Supabase (provedor de banco de dados).</li>
+                        <li><strong>Conta:</strong> nome, e-mail, telefone (WhatsApp), foto de perfil e cidade/CEP. Se você entra com Google, recebemos nome, e-mail e foto da sua conta Google.</li>
+                        <li><strong>Lojas:</strong> nome do negócio, categoria, endereço, horário, link da loja, logo, capa, produtos, promoções e Vitrines (fotos).</li>
+                        <li><strong>Motoboys:</strong> veículo, recado, disponibilidade e, quando você ativa, sua localização aproximada.</li>
+                        <li><strong>Localização:</strong> só quando você autoriza no celular (para mapa, entregas e promoções perto de você).</li>
+                        <li><strong>O que você publica:</strong> comentários, curtidas, eventos e anúncios do Desapega.</li>
+                        <li><strong>Pagamentos:</strong> valor, plano ou anúncio comprado e situação do Pix. <strong>Não recebemos nem guardamos dados do seu banco ou cartão</strong>: o Pix é processado pelo Mercado Pago.</li>
+                        <li><strong>Notificações:</strong> se você ativar, guardamos o endereço técnico do seu aparelho para enviar avisos.</li>
+                        <li><strong>Dados técnicos:</strong> registros de acesso (data, hora, IP e aparelho), gerados automaticamente pelos nossos fornecedores de hospedagem.</li>
                     </ul>
 
-                    <h3>3. Para que usamos os dados</h3>
+                    <h3>3. Para que usamos</h3>
                     <ul>
-                        <li>Identificar sua conta e personalizar sua experiência.</li>
-                        <li>Exibir promoções próximas à sua localização (CEP ou GPS).</li>
-                        <li>Permitir que comerciantes publiquem e gerenciem promoções.</li>
-                        <li>Enviar notificações sobre pedidos e status de entregas.</li>
+                        <li>Criar e manter sua conta e mostrar o app para a sua cidade.</li>
+                        <li>Mostrar promoções, lojas, eventos e anúncios, e ligar você às lojas e motoboys pelo WhatsApp.</li>
+                        <li>Processar pagamentos de planos, eventos e anúncios.</li>
+                        <li>Enviar notificações que você pediu (comentários, aprovações, novidades).</li>
+                        <li>Segurança: evitar spam, fraudes e conteúdo ofensivo.</li>
+                    </ul>
+                    <p>Bases legais (LGPD, art. 7º): execução do contrato (uso do app), consentimento (localização e notificações), cumprimento de obrigação legal (registros fiscais) e legítimo interesse (segurança).</p>
+
+                    <h3>4. O que fica visível para outras pessoas</h3>
+                    <ul>
+                        <li>De <strong>clientes</strong>: só nome e foto, quando comentam. Telefone, e-mail e endereço não aparecem para outros clientes.</li>
+                        <li>De <strong>lojas</strong>: dados da loja, WhatsApp, endereço e publicações (é um perfil público de negócio).</li>
+                        <li>De <strong>motoboys aprovados</strong>: nome, foto, veículo, recado e WhatsApp, para lojas e clientes logados.</li>
+                        <li>Em uma <strong>entrega</strong>, cliente, loja e motoboy veem os contatos uns dos outros.</li>
                     </ul>
 
-                    <h3>4. Compartilhamento</h3>
-                    <p>Seus dados <strong>não são vendidos</strong> a terceiros. O único fornecedor externo é o <strong>Supabase</strong> (banco de dados e autenticação), que processa dados conforme sua própria política de privacidade (<a href="https://supabase.com/privacy" target="_blank" rel="noopener">supabase.com/privacy</a>). O login com Google é processado diretamente pela Google LLC.</p>
+                    <h3>5. Com quem compartilhamos</h3>
+                    <p>Não vendemos seus dados. Usamos fornecedores que tratam dados só para o app funcionar:</p>
+                    <ul>
+                        <li><strong>Supabase</strong> (banco de dados, login e arquivos; servidores nos EUA);</li>
+                        <li><strong>Netlify</strong> (hospedagem do site; EUA);</li>
+                        <li><strong>Mercado Pago</strong> (pagamentos por Pix);</li>
+                        <li><strong>Google</strong> (login com Google, se você escolher);</li>
+                        <li><strong>OpenStreetMap</strong> (mapa e busca de endereço);</li>
+                        <li>Serviço de notificações do seu navegador (Google, Apple ou Mozilla).</li>
+                    </ul>
+                    <p>Alguns ficam fora do Brasil; a transferência é feita com as garantias da LGPD (art. 33). Também podemos fornecer dados quando a lei ou uma ordem judicial exigir.</p>
 
-                    <h3>5. Retenção dos dados</h3>
-                    <p>Seus dados são mantidos enquanto sua conta estiver ativa. Após a exclusão da conta, os dados são removidos em até 30 dias, exceto quando a lei exigir retenção por prazo maior.</p>
+                    <h3>6. Por quanto tempo guardamos</h3>
+                    <p>Enquanto sua conta existir. Se você pedir a exclusão, apagamos perfil, fotos, publicações e login em até 30 dias. Ficam guardados apenas os registros de pagamento (sem seu nome), pelo prazo exigido pela lei fiscal, e registros técnicos de acesso que nossos fornecedores mantêm por pouco tempo.</p>
 
-                    <h3>6. Seus direitos (LGPD — Lei 13.709/2018)</h3>
-                    <p>Você tem direito a: <strong>acessar</strong>, <strong>corrigir</strong>, <strong>excluir</strong>, <strong>portar</strong> e <strong>revogar o consentimento</strong> sobre seus dados a qualquer momento. Para exercer qualquer desses direitos, acesse <em>Perfil → Solicitar exclusão da conta</em> ou entre em contato pelo WhatsApp do suporte.</p>
+                    <h3>7. Seus direitos (LGPD, art. 18)</h3>
+                    <p>Você pode confirmar e acessar seus dados, corrigir, pedir cópia (portabilidade), pedir a exclusão, revogar o consentimento e saber com quem compartilhamos. Muita coisa você mesmo faz em <strong>Perfil → Editar perfil</strong>. Para excluir a conta: <strong>Perfil → menu (⋯) → Solicitar exclusão da conta</strong>. Para o resto, fale com a gente pelo e-mail ou WhatsApp acima. Você também pode reclamar na ANPD (gov.br/anpd).</p>
 
-                    <h3>7. Cookies e armazenamento local</h3>
-                    <p>O app usa o <code>localStorage</code> do navegador para manter sua sessão ativa e preferências locais (como cidade selecionada). Não usamos cookies de rastreamento de terceiros.</p>
+                    <h3>8. Armazenamento no aparelho</h3>
+                    <p>O app usa o armazenamento do navegador para manter você conectado e lembrar preferências (como a cidade). Não usamos cookies de propaganda nem rastreadores de terceiros.</p>
 
-                    <h3>8. Segurança</h3>
-                    <p>Os dados são transmitidos via HTTPS e armazenados com criptografia em repouso pelo Supabase. O acesso é controlado por Row Level Security (RLS) no banco de dados.</p>
+                    <h3>9. Segurança</h3>
+                    <p>Conexão criptografada (HTTPS), dados criptografados no servidor e regras de acesso que impedem um usuário de ver ou mudar dados de outro. Nenhum sistema é 100% invulnerável; se houver um incidente que traga risco a você, avisaremos você e a ANPD.</p>
 
-                    <h3>9. Menores de idade</h3>
-                    <p>O PromoAppIvaí não é destinado a menores de 13 anos. Se você é responsável por um menor que criou uma conta, entre em contato para que possamos excluir os dados.</p>
+                    <h3>10. Menores de idade</h3>
+                    <p>O app não é destinado a menores de 13 anos. Entre 13 e 18 anos, use com autorização dos responsáveis. Se um menor criou conta sem autorização, fale com a gente para apagarmos.</p>
 
-                    <h3>10. Alterações nesta política</h3>
-                    <p>Avisaremos sobre mudanças relevantes por notificação no app. O uso continuado após a alteração implica aceitação da nova versão.</p>
+                    <h3>11. Mudanças</h3>
+                    <p>Se esta política mudar de forma importante, avisaremos no app antes de valer.</p>
                 </div>
             </div>
 
@@ -1598,46 +1621,65 @@
             <div id="legal-panel-terms" class="legal-panel hidden" role="tabpanel">
                 <div class="legal-content">
                     <h2>Termos de Uso</h2>
-                    <p class="legal-updated">Última atualização: maio de 2026</p>
+                    <p class="legal-updated">Última atualização: 12 de dezembro de 2026</p>
 
-                    <h3>1. Aceitação</h3>
-                    <p>Ao criar uma conta ou usar o PromoAppIvaí, você concorda com estes Termos. Se não concordar, não utilize o app.</p>
+                    <h3>1. Quem oferece o app</h3>
+                    <p>PromoAppIvaí, operado por pessoa física inscrita no CPF 114.319.729-16, Ivaí-PR. Atendimento: e-mail <a href="mailto:promocityvai@gmail.com">promocityvai@gmail.com</a> e WhatsApp <a href="https://wa.me/5542999067042" target="_blank" rel="noopener noreferrer">(42) 99906-7042</a>. Respondemos em até 5 dias úteis.</p>
 
-                    <h3>2. O que é o PromoAppIvaí</h3>
-                    <p>O PromoAppIvaí é uma plataforma que conecta consumidores e comerciantes locais de Ivaí-PR por meio de promoções, stories, eventos e sistema de entregas. Para consumidores o uso é gratuito. Comerciantes recebem créditos gratuitos de publicação (5 promoções e 3 stories por conta) e podem assinar o Plano Pro mensal para publicar sem limite; a cobrança da assinatura é feita somente pela página segura de pagamento (Stripe), após confirmação do comerciante, e pode ser cancelada a qualquer momento. Compras de produtos não passam pelo app — o pagamento ocorre diretamente entre cliente e comerciante.</p>
+                    <h3>2. Aceitação</h3>
+                    <p>Ao criar conta ou usar o app, você concorda com estes Termos e com a Política de Privacidade. Se não concordar, não use o app.</p>
 
-                    <h3>3. Cadastro e conta</h3>
+                    <h3>3. O que é o PromoAppIvaí</h3>
+                    <p>Uma vitrine digital que liga moradores às lojas, eventos, anúncios e motoboys de Ivaí-PR. <strong>As compras de produtos não passam pelo app</strong>: pedido, pagamento, troca e entrega são combinados direto entre você e a loja (por exemplo, pelo WhatsApp). O app não é parte dessa venda.</p>
+
+                    <h3>4. Conta</h3>
                     <ul>
-                        <li>Você deve fornecer informações verdadeiras no cadastro.</li>
-                        <li>É proibido criar contas falsas ou em nome de terceiros sem autorização.</li>
-                        <li>Você é responsável por manter a segurança da sua senha.</li>
-                        <li>É permitida apenas uma conta por pessoa.</li>
+                        <li>Informe dados verdadeiros e mantenha sua senha em segredo.</li>
+                        <li>É proibido criar conta falsa ou em nome de outra pessoa ou empresa sem autorização.</li>
+                        <li>Uma loja deve ser cadastrada por quem tem autorização para representá-la.</li>
                     </ul>
 
-                    <h3>4. Regras de uso</h3>
-                    <p>É expressamente proibido:</p>
+                    <h3>5. Serviços pagos</h3>
                     <ul>
-                        <li>Publicar conteúdo falso, enganoso ou fraudulento.</li>
-                        <li>Publicar spam ou promoções repetidas com intuito de saturar o feed.</li>
-                        <li>Publicar conteúdo adulto, violento ou discriminatório.</li>
-                        <li>Usar o app para fins ilegais ou que violem direitos de terceiros.</li>
-                        <li>Tentar acessar dados de outros usuários de forma indevida.</li>
+                        <li><strong>Para clientes, o app é gratuito.</strong></li>
+                        <li><strong>Lojas</strong> ganham um <strong>teste grátis</strong> ao se cadastrar. Depois, para publicar novas promoções, Vitrines e produtos, é preciso um plano mensal (Básico, Pro ou Premium). O que já foi publicado continua no ar.</li>
+                        <li><strong>Eventos</strong> e <strong>anúncios do Desapega</strong> podem ter taxa de divulgação, conforme o período escolhido.</li>
+                        <li>Os valores e o que cada plano inclui aparecem no app <strong>antes</strong> do pagamento. O pagamento é só por <strong>Pix, via Mercado Pago</strong>, sem cobrança automática nem renovação automática: o plano vale pelo período pago e você renova se quiser.</li>
+                        <li>O serviço é liberado assim que o Mercado Pago confirma o Pix.</li>
+                        <li>Podemos mudar valores para compras futuras; o que já foi pago não muda.</li>
                     </ul>
 
-                    <h3>5. Conteúdo publicado</h3>
-                    <p>Comerciantes são integralmente responsáveis pela veracidade das promoções que publicam. O PromoAppIvaí não verifica nem garante as ofertas anunciadas. Consumidores devem confirmar a validade das promoções diretamente com o estabelecimento.</p>
+                    <h3>6. Arrependimento e reembolso</h3>
+                    <p>Você pode desistir de qualquer compra feita no app em até <strong>7 dias</strong> do pagamento (Código de Defesa do Consumidor, art. 49) e recebe o valor de volta por Pix. Basta pedir pelo e-mail ou WhatsApp acima. Se algo pago não for entregue por falha nossa, também devolvemos o valor.</p>
 
-                    <h3>6. Sistema de entregas</h3>
-                    <p>O PromoAppIvaí apenas mostra o contato (WhatsApp) de motoboys autônomos aprovados pela administração. O app não cobra, não define nem recebe valores de entrega: preço, forma de pagamento e horário são combinados diretamente entre cliente, comerciante e motoboy. O PromoAppIvaí não é responsável por atrasos, danos ou problemas na entrega. Os motoboys não têm vínculo empregatício com o PromoAppIvaí.</p>
+                    <h3>7. Regras de uso</h3>
+                    <p>É proibido:</p>
+                    <ul>
+                        <li>Publicar promoção, preço ou anúncio falso ou enganoso;</li>
+                        <li>Publicar conteúdo ofensivo, adulto, violento, discriminatório ou ilegal, ou produtos proibidos por lei;</li>
+                        <li>Fazer spam ou repetir publicações para lotar o feed;</li>
+                        <li>Usar fotos ou marcas de outras pessoas sem autorização;</li>
+                        <li>Tentar acessar dados de outros usuários ou atacar o sistema.</li>
+                    </ul>
+                    <p>Comentários com palavras ofensivas são bloqueados automaticamente, e o dono da publicação pode remover comentários.</p>
 
-                    <h3>7. Suspensão e exclusão</h3>
-                    <p>Podemos suspender ou excluir contas que violem estes Termos, sem aviso prévio em casos graves. O usuário pode solicitar a exclusão da própria conta a qualquer momento em <em>Perfil → Solicitar exclusão da conta</em>.</p>
+                    <h3>8. Responsabilidade pelo conteúdo</h3>
+                    <p>Cada loja e anunciante é responsável pelo que publica, inclusive preço, estoque e validade das ofertas. Confirme com a loja antes de comprar. Podemos remover conteúdo que viole estes Termos ou a lei, e retiramos conteúdo ilegal quando recebermos ordem judicial ou aviso válido.</p>
 
-                    <h3>8. Limitação de responsabilidade</h3>
-                    <p>O PromoAppIvaí é oferecido "como está", sem garantias de disponibilidade ininterrupta. Não nos responsabilizamos por perdas decorrentes do uso ou da indisponibilidade do app.</p>
+                    <h3>9. Entregas e motoboys</h3>
+                    <p>O app mostra o contato de motoboys autônomos aprovados pela administração. Valor, forma de pagamento e horário da entrega são combinados direto entre cliente, loja e motoboy. Os motoboys não têm vínculo de emprego com o PromoAppIvaí.</p>
 
-                    <h3>9. Lei aplicável</h3>
-                    <p>Estes Termos são regidos pelas leis brasileiras, especialmente o Código de Defesa do Consumidor (Lei 8.078/90), o Marco Civil da Internet (Lei 12.965/14) e a LGPD (Lei 13.709/18). Fica eleito o foro da Comarca de Ivaiporã-PR para resolução de conflitos.</p>
+                    <h3>10. Suspensão e exclusão de conta</h3>
+                    <p>Podemos suspender ou excluir contas que violem estes Termos, avisando o motivo, exceto quando a lei impedir. Você pode excluir sua conta quando quiser em <strong>Perfil → menu (⋯) → Solicitar exclusão da conta</strong>; ela é apagada em até 30 dias.</p>
+
+                    <h3>11. Disponibilidade</h3>
+                    <p>Trabalhamos para o app funcionar sempre, mas podem acontecer falhas ou manutenções. Se um serviço pago ficar fora do ar por falha nossa, fale com a gente para combinarmos tempo extra ou devolução proporcional.</p>
+
+                    <h3>12. Mudanças nos Termos</h3>
+                    <p>Se estes Termos mudarem de forma importante, avisaremos no app antes de valer.</p>
+
+                    <h3>13. Lei e foro</h3>
+                    <p>Valem as leis brasileiras, em especial o Código de Defesa do Consumidor (Lei 8.078/90), o Marco Civil da Internet (Lei 12.965/14) e a LGPD (Lei 13.709/18). Conflitos podem ser resolvidos no foro do domicílio do consumidor.</p>
                 </div>
             </div>
         </div>
@@ -1732,7 +1774,7 @@
         if (has) { var nav = document.querySelector('.bottom-nav'); if (nav) nav.classList.remove('hidden'); }
     })();
     </script>
-    <script src="js/utils.js?v=20261212i"></script>
+    <script src="js/utils.js?v=20261212j"></script>
     <!-- Credenciais Supabase: gerado pelo build.js no Netlify (produção)
          ou criado manualmente em dev local a partir de js/env.local.example.js -->
     <script src="js/env.js"></script>
@@ -1740,20 +1782,21 @@
     <script>window.PROMOCITY_PROFILE_TABLE = 'users';</script>
     <!-- Tabela oficial de destaques (evita probe legada e 404 no boot) -->
     <script>window.PROMOCITY_HIGHLIGHTS_TABLE = 'merchant_highlights';</script>
-    <script src="js/supabase.js?v=20261212i"></script>
-    <script src="js/database.js?v=20261212i"></script>
-    <script src="js/auth.js?v=20261212i"></script>
-    <script src="js/address.js?v=20261212i"></script>
+    <script src="js/supabase.js?v=20261212j"></script>
+    <script src="js/database.js?v=20261212j"></script>
+    <script src="js/auth.js?v=20261212j"></script>
+    <script src="js/address.js?v=20261212j"></script>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
-    <script src="js/map.js?v=20261212i"></script>
-    <script src="js/ui.js?v=20261212i"></script>
-    <script src="js/pagamento.js?v=20261212i"></script>
-    <script src="js/extras.js?v=20261212i"></script>
-    <script src="js/storecats.js?v=20261212i"></script>
-    <script src="js/delivery-loc.js?v=20261212i"></script>
-    <script src="js/classifieds.js?v=20261212i"></script>
-    <script src="js/push.js?v=20261212i"></script>
-    <script src="js/onboarding.js?v=20261212i"></script>
-    <script src="js/app.js?v=20261212i"></script>
+    <script src="js/map.js?v=20261212j"></script>
+    <script src="js/ui.js?v=20261212j"></script>
+    <script src="js/pagamento.js?v=20261212j"></script>
+    <script src="js/extras.js?v=20261212j"></script>
+    <script src="js/storecats.js?v=20261212j"></script>
+    <script src="js/delivery-loc.js?v=20261212j"></script>
+    <script src="js/classifieds.js?v=20261212j"></script>
+    <script src="js/push.js?v=20261212j"></script>
+    <script src="js/onboarding.js?v=20261212j"></script>
+    <script src="js/app.js?v=20261212j"></script>
+    <script src="js/guest.js?v=20261212j"></script>
 </body>
 </html>

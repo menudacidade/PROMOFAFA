@@ -1013,8 +1013,61 @@
                 `;
                 if (window.classifieds) classifieds.renderAdmin(el);
                 if (window.pagamento) pagamento.renderAdmin(el);
+                this._renderDeletionRequests(el);
             } catch (err) {
                 el.innerHTML = `<div class="empty-state"><i class="fas fa-lock"></i><p>${E(err?.message || 'Acesso negado')}</p></div>`;
+            }
+        },
+
+        // ───────── Pedidos de exclusão de conta (LGPD) ─────────
+        async _renderDeletionRequests(el) {
+            const box = document.createElement('section');
+            box.className = 'admin-del';
+            box.innerHTML = '<h3 class="events-subtitle">🗑️ Pedidos de exclusão de conta</h3><p class="admin-empty">Carregando...</p>';
+            el.appendChild(box);
+            try {
+                const { data, error } = await supabaseClient.rpc('admin_list_deletion_requests');
+                if (error) throw error;
+                const list = data || [];
+                const pend = list.filter(r => r.status === 'pending');
+                const fmt = (d) => d ? new Date(d).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' }) : '';
+                const prazo = (d) => { const f = new Date(new Date(d).getTime() + 30 * 864e5); return f.toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' }); };
+                box.innerHTML = `<h3 class="events-subtitle">🗑️ Pedidos de exclusão de conta</h3>
+                    <p class="admin-empty" style="padding:0 0 8px;text-align:left">A lei (LGPD) pede que a conta seja apagada em até 30 dias. Apagar remove perfil, fotos, promoções, comentários e o login. Os registros de pagamento ficam guardados sem o nome da pessoa.</p>
+                    ${pend.length ? pend.map(r => `
+                        <div class="admin-moto">
+                            <div>
+                                <strong>${E(r.name || 'Sem nome')}</strong>
+                                <small>${E(r.email || '')}</small>
+                                <span class="event-status is-info">Pedido em ${E(fmt(r.requested_at))} · apagar até ${E(prazo(r.requested_at))}</span>
+                            </div>
+                            <div class="admin-actions">
+                                <button type="button" class="btn btn-danger btn-sm" onclick="extras.deleteAccount(${J(r.user_id)}, ${J(r.name || r.email || 'este usuário')}, this)">Apagar conta</button>
+                            </div>
+                        </div>`).join('') : '<p class="admin-empty">Nenhum pedido pendente.</p>'}
+                    ${list.length > pend.length ? `<p class="admin-empty" style="padding:4px 0 0;text-align:left">${list.length - pend.length} conta(s) já apagada(s).</p>` : ''}`;
+            } catch (err) {
+                box.innerHTML = '<h3 class="events-subtitle">🗑️ Pedidos de exclusão de conta</h3><p class="admin-empty">Não foi possível carregar.</p>';
+            }
+        },
+
+        async deleteAccount(userId, label, btn) {
+            const typed = prompt(`Isto apaga DE VEZ a conta de "${label}" (perfil, fotos, promoções, comentários e login). Não dá para desfazer.\n\nPara confirmar, digite APAGAR:`);
+            if (typed === null) return;
+            if (String(typed).trim().toUpperCase() !== 'APAGAR') { ui.showToast('Não apagado: digite APAGAR para confirmar', 'warning'); return; }
+            if (btn) { btn.disabled = true; btn.textContent = 'Apagando...'; }
+            try {
+                const { data, error } = await supabaseClient.functions.invoke('delete-account', { body: { user_id: userId } });
+                if (error) {
+                    let msg = error.message;
+                    try { const j = await error.context.json(); if (j?.error) msg = j.error; } catch (_) {}
+                    throw new Error(msg);
+                }
+                ui.showToast('Conta apagada' + (data?.files_removed ? ` (${data.files_removed} fotos removidas)` : ''), 'success');
+                this.loadAdmin();
+            } catch (err) {
+                ui.showToast('Erro: ' + (err?.message || err), 'error', 5000);
+                if (btn) { btn.disabled = false; btn.textContent = 'Apagar conta'; }
             }
         },
 
