@@ -402,8 +402,9 @@ button, a, [role="button"] { touch-action: manipulation; }
 /* Carrossel da home: card compacto */
 .home-carousel > .promo-card.pcard { flex: 0 0 76%; max-width: 76%; }
 .home-carousel { padding-left: 12%; padding-right: 12%; scroll-padding: 0 12%; }
-.home-carousel .promo-card.pcard .promo-description,
-.home-carousel .promo-card.pcard .pcard-actions { display: none; }
+.home-carousel .promo-card.pcard .promo-description { display: none; }
+.home-carousel .promo-card.pcard .pcard-actions { margin-top: 8px; padding-top: 4px; }
+.home-carousel .promo-card.pcard .action-btn { height: 34px; min-width: 40px; padding: 0 8px; }
 .home-carousel .promo-card.pcard .pcard-body { padding: 10px 12px 12px; }
 .home-carousel .promo-card.pcard .promo-title { font-size: var(--ds-fs-md); -webkit-line-clamp: 1; }
 .home-carousel .promo-card.pcard .new-price { font-size: 1.2rem; }

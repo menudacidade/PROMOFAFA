@@ -1,0 +1,7 @@
+-- Aplicado como pc_20_likes_comments_tidy, pc_21_fix_likes_counter e pc_21b_fix_likes_counter.
+-- 1) Remove índice único duplicado em likes (o constraint likes_user_id_promotion_id_key continua).
+-- 2) Comentários com 1 a 500 caracteres (check comments_text_len).
+-- 3) Corrige contador de curtidas: o gatilho pc_promotions_credit desfazia a atualização de likes_count
+--    feita por pc_likes_counter. Agora o contador marca pc.likes_sync e só likes_count muda nessa atualização.
+-- 4) Reconta likes_count a partir da tabela likes.
+-- (SQL completo nas migrações do Supabase com os nomes acima.)

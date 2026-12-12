@@ -2460,7 +2460,7 @@ const app = {
             }
         }
 
-        const shareText = `${promo.title} - ${promo.description} por apenas ${utils.formatCurrency(promo.new_price)} no PROMOCITY!`;
+        const shareText = `${promo.title}${promo.description ? ' - ' + promo.description : ''} por apenas ${utils.formatCurrency(promo.new_price)} no PromoAppIvaí!`;
         // Usa ?promo=ID para funcionar em hospedagem estática sem rotas de SPA (evita 404)
         const shareUrl = `${window.location.origin}${window.location.pathname}?promo=${promoId}`;
 
