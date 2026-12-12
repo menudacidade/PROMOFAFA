@@ -1641,7 +1641,7 @@ const ui = {
 
         } catch (error) {
             console.error('❌ Erro em renderProfile:', error);
-            this.elements.profile.innerHTML = `<div class="error-state">Erro ao renderizar perfil: ${error.message}</div>`;
+            this.elements.profile.innerHTML = `<div class="error-state">Erro ao renderizar perfil: ${(utils.escapeHTML || utils.sanitizeInput)(String(error && error.message || ""))}</div>`;
         }
     },
 

@@ -45,7 +45,7 @@
     X-Frame-Options        = "DENY"
     X-Content-Type-Options = "nosniff"
     Referrer-Policy        = "strict-origin-when-cross-origin"
-    Permissions-Policy     = "geolocation=(self), camera=(self), microphone=()"
+    Permissions-Policy     = "geolocation=(self), camera=(self), microphone=(), payment=(), usb=(), interest-cohort=()"
     Content-Security-Policy = """
       default-src 'self';
       script-src  'self' 'unsafe-inline'
@@ -68,14 +68,18 @@
                   https://*.supabase.co
                   wss://*.supabase.co
                   https://nominatim.openstreetmap.org
-                  https://api.stripe.com
-                  https://*.stripe.com
-                  https://r.stripe.com
                   https://cdn.jsdelivr.net
                   https://unpkg.com;
       worker-src  'self' blob:;
+      manifest-src 'self';
+      object-src  'none';
+      base-uri    'self';
+      form-action 'self';
       frame-ancestors 'none';
+      upgrade-insecure-requests;
     """
+    Cross-Origin-Opener-Policy = "same-origin-allow-popups"
+    X-Permitted-Cross-Domain-Policies = "none"
 
 # Cache longo para assets versionados (js?v=..., css?v=...)
 [[headers]]

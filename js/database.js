@@ -781,14 +781,13 @@ const db = {
                 text,
                 created_at,
                 edited_at,
-                user_id,
-                author:users(id, name, avatar_url, business_name)
+                user_id
             `)
             .eq('promotion_id', promoId)
             .order('created_at', { ascending: true });
 
         if (error) throw error;
-        return data || [];
+        return this._attachCommentAuthors(data || []);
     },
 
     /**
@@ -811,17 +810,28 @@ const db = {
                 user_id: user.id,
                 text: trimmed
             }])
-            .select(`
-                id,
-                text,
-                created_at,
-                user_id,
-                author:users(id, name, avatar_url, business_name)
-            `)
+            .select('id, text, created_at, user_id')
             .single();
 
         if (error) throw error;
-        return data;
+        return (await this._attachCommentAuthors([data]))[0];
+    },
+
+    /**
+     * Busca nome/foto dos autores na view public_profiles (não expõe telefone/endereço)
+     */
+    async _attachCommentAuthors(comments) {
+        const ids = [...new Set(comments.map(c => c && c.user_id).filter(Boolean))];
+        if (!ids.length) return comments;
+        let map = {};
+        try {
+            const { data } = await supabaseClient
+                .from('public_profiles')
+                .select('id, name, avatar_url, business_name')
+                .in('id', ids);
+            (data || []).forEach(u => { map[u.id] = u; });
+        } catch (_) { /* sem autor: mostra "Usuário" */ }
+        return comments.map(c => ({ ...c, author: map[c.user_id] || null }));
     },
 
     /**
