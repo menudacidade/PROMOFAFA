@@ -15,7 +15,7 @@ self.addEventListener('message', (event) => {
 // Cache
 // =============================================================================
 
-const CACHE_NAME     = 'promocity-cache-v47';
+const CACHE_NAME     = 'promocity-cache-v48';
 const MAP_CACHE_NAME = 'promocity-map-tiles-v1';
 
 // Máximo de tiles do mapa em cache (cada tile ~10–30 KB)
@@ -38,7 +38,6 @@ const CORE_ASSETS = [
   './imagem/icon-192.png',
   './imagem/icon-512.png',
   './imagem/promologo.png',
-  './imagem/auth-hero.webp',
 ];
 
 // ─── [2] INSTALL ─────────────────────────────────────────────────────────────

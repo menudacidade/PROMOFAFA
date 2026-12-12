@@ -39,8 +39,8 @@
     <!-- Leaflet CSS -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-    <link rel="stylesheet" href="css/style.css?v=20261212b">
-    <link rel="stylesheet" href="css/ds.css?v=20261212b">
+    <link rel="stylesheet" href="css/style.css?v=20261212c">
+    <link rel="stylesheet" href="css/ds.css?v=20261212c">
 </head>
 <body>
     <!-- Toast Container -->
@@ -104,10 +104,32 @@
                 <img src="imagem/promologo.png" alt="" class="auth-hero-logo">
                 <span>PromoAppIvaí</span>
             </div>
-            <div class="auth-hero-copy">
-                <h1>O comércio de Ivaí<br>na palma da mão.</h1>
-                <p>Promoções das lojas da cidade, eventos e o Desapega Ivaí.</p>
+            <svg class="auth-hero-sky" viewBox="0 0 400 120" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+                <path d="M0 92 Q60 70 120 86 T240 80 T400 84 V120 H0Z" fill="#132a5c"/>
+                <g fill="#0c1d44">
+                    <circle cx="22" cy="92" r="16"/><circle cx="44" cy="86" r="20"/><circle cx="66" cy="94" r="13"/>
+                    <rect x="84" y="80" width="28" height="30"/><path d="M82 80 L98 68 L114 80Z"/>
+                    <rect x="118" y="86" width="22" height="24"/><path d="M116 86 L129 77 L142 86Z"/>
+                    <rect x="170" y="62" width="34" height="50"/><path d="M168 62 L187 48 L206 62Z"/>
+                    <rect x="180" y="26" width="14" height="38"/><path d="M178 26 L187 8 L196 26Z"/>
+                    <rect x="186" y="0" width="2" height="9"/><rect x="183" y="3" width="8" height="2"/>
+                    <rect x="222" y="84" width="26" height="26"/><path d="M220 84 L235 74 L250 84Z"/>
+                    <rect x="256" y="78" width="30" height="32"/><path d="M254 78 L271 67 L288 78Z"/>
+                    <circle cx="318" cy="90" r="17"/><circle cx="342" cy="82" r="21"/><circle cx="368" cy="92" r="15"/><circle cx="392" cy="86" r="16"/>
+                    <rect x="0" y="104" width="400" height="16"/>
+                </g>
+                <g fill="#fcd34d" opacity=".9">
+                    <rect x="90" y="88" width="5" height="6"/><rect x="101" y="88" width="5" height="6"/><rect x="126" y="93" width="5" height="6"/>
+                    <rect x="184" y="34" width="6" height="8" rx="3"/><rect x="183" y="76" width="8" height="12" rx="4"/>
+                    <rect x="228" y="91" width="5" height="6"/><rect x="263" y="86" width="5" height="6"/><rect x="274" y="86" width="5" height="6"/>
+                </g>
+            </svg>
+            <div class="ivai-sign" role="img" aria-label="Eu amo Ivaí">
+                <span class="ivai-l ivai-w">EU</span>
+                <svg class="ivai-heart" viewBox="0 0 24 22" aria-hidden="true"><path d="M12 21.6 10.3 20C4.2 14.5 0 10.8 0 6.3 0 2.7 2.8 0 6.4 0c2 0 4 .9 5.6 2.4C13.6.9 15.6 0 17.6 0 21.2 0 24 2.7 24 6.3c0 4.5-4.2 8.2-10.3 13.7L12 21.6Z"/></svg>
+                <span class="ivai-l ivai-y">I</span><span class="ivai-l ivai-b">V</span><span class="ivai-l ivai-g">A</span><span class="ivai-l ivai-w">Í</span>
             </div>
+            <p class="auth-hero-tag">Promoções, eventos e desapegos de Ivaí<br>num só aplicativo.</p>
         </div>
         <div class="auth-container">
             <h2 class="auth-title">Entrar</h2>
@@ -178,10 +200,32 @@
                 <img src="imagem/promologo.png" alt="" class="auth-hero-logo">
                 <span>PromoAppIvaí</span>
             </div>
-            <div class="auth-hero-copy">
-                <h1>Faça parte do<br>comércio de Ivaí.</h1>
-                <p>Crie sua conta grátis e veja as ofertas perto de você.</p>
+            <svg class="auth-hero-sky" viewBox="0 0 400 120" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+                <path d="M0 92 Q60 70 120 86 T240 80 T400 84 V120 H0Z" fill="#132a5c"/>
+                <g fill="#0c1d44">
+                    <circle cx="22" cy="92" r="16"/><circle cx="44" cy="86" r="20"/><circle cx="66" cy="94" r="13"/>
+                    <rect x="84" y="80" width="28" height="30"/><path d="M82 80 L98 68 L114 80Z"/>
+                    <rect x="118" y="86" width="22" height="24"/><path d="M116 86 L129 77 L142 86Z"/>
+                    <rect x="170" y="62" width="34" height="50"/><path d="M168 62 L187 48 L206 62Z"/>
+                    <rect x="180" y="26" width="14" height="38"/><path d="M178 26 L187 8 L196 26Z"/>
+                    <rect x="186" y="0" width="2" height="9"/><rect x="183" y="3" width="8" height="2"/>
+                    <rect x="222" y="84" width="26" height="26"/><path d="M220 84 L235 74 L250 84Z"/>
+                    <rect x="256" y="78" width="30" height="32"/><path d="M254 78 L271 67 L288 78Z"/>
+                    <circle cx="318" cy="90" r="17"/><circle cx="342" cy="82" r="21"/><circle cx="368" cy="92" r="15"/><circle cx="392" cy="86" r="16"/>
+                    <rect x="0" y="104" width="400" height="16"/>
+                </g>
+                <g fill="#fcd34d" opacity=".9">
+                    <rect x="90" y="88" width="5" height="6"/><rect x="101" y="88" width="5" height="6"/><rect x="126" y="93" width="5" height="6"/>
+                    <rect x="184" y="34" width="6" height="8" rx="3"/><rect x="183" y="76" width="8" height="12" rx="4"/>
+                    <rect x="228" y="91" width="5" height="6"/><rect x="263" y="86" width="5" height="6"/><rect x="274" y="86" width="5" height="6"/>
+                </g>
+            </svg>
+            <div class="ivai-sign" role="img" aria-label="Eu amo Ivaí">
+                <span class="ivai-l ivai-w">EU</span>
+                <svg class="ivai-heart" viewBox="0 0 24 22" aria-hidden="true"><path d="M12 21.6 10.3 20C4.2 14.5 0 10.8 0 6.3 0 2.7 2.8 0 6.4 0c2 0 4 .9 5.6 2.4C13.6.9 15.6 0 17.6 0 21.2 0 24 2.7 24 6.3c0 4.5-4.2 8.2-10.3 13.7L12 21.6Z"/></svg>
+                <span class="ivai-l ivai-y">I</span><span class="ivai-l ivai-b">V</span><span class="ivai-l ivai-g">A</span><span class="ivai-l ivai-w">Í</span>
             </div>
+            <p class="auth-hero-tag">Crie sua conta grátis e aproveite<br>o melhor da cidade.</p>
         </div>
         <div class="auth-container">
             <h2 class="auth-title">Criar conta</h2>
@@ -1680,7 +1724,7 @@
         if (has) { var nav = document.querySelector('.bottom-nav'); if (nav) nav.classList.remove('hidden'); }
     })();
     </script>
-    <script src="js/utils.js?v=20261212b"></script>
+    <script src="js/utils.js?v=20261212c"></script>
     <!-- Credenciais Supabase: gerado pelo build.js no Netlify (produção)
          ou criado manualmente em dev local a partir de js/env.local.example.js -->
     <script src="js/env.js"></script>
@@ -1688,19 +1732,19 @@
     <script>window.PROMOCITY_PROFILE_TABLE = 'users';</script>
     <!-- Tabela oficial de destaques (evita probe legada e 404 no boot) -->
     <script>window.PROMOCITY_HIGHLIGHTS_TABLE = 'merchant_highlights';</script>
-    <script src="js/supabase.js?v=20261212b"></script>
-    <script src="js/database.js?v=20261212b"></script>
-    <script src="js/auth.js?v=20261212b"></script>
-    <script src="js/address.js?v=20261212b"></script>
+    <script src="js/supabase.js?v=20261212c"></script>
+    <script src="js/database.js?v=20261212c"></script>
+    <script src="js/auth.js?v=20261212c"></script>
+    <script src="js/address.js?v=20261212c"></script>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="js/map.js?v=20261212b"></script>
-    <script src="js/ui.js?v=20261212b"></script>
-    <script src="js/pagamento.js?v=20261212b"></script>
-    <script src="js/extras.js?v=20261212b"></script>
-    <script src="js/storecats.js?v=20261212b"></script>
-    <script src="js/delivery-loc.js?v=20261212b"></script>
-    <script src="js/classifieds.js?v=20261212b"></script>
-    <script src="js/push.js?v=20261212b"></script>
-    <script src="js/app.js?v=20261212b"></script>
+    <script src="js/map.js?v=20261212c"></script>
+    <script src="js/ui.js?v=20261212c"></script>
+    <script src="js/pagamento.js?v=20261212c"></script>
+    <script src="js/extras.js?v=20261212c"></script>
+    <script src="js/storecats.js?v=20261212c"></script>
+    <script src="js/delivery-loc.js?v=20261212c"></script>
+    <script src="js/classifieds.js?v=20261212c"></script>
+    <script src="js/push.js?v=20261212c"></script>
+    <script src="js/app.js?v=20261212c"></script>
 </body>
 </html>
