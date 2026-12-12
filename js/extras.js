@@ -24,13 +24,18 @@
     const MOTOBOY_STATES = {
         cadastro_incompleto: { label: 'Cadastro incompleto', cls: 'warn', help: 'Complete seu telefone (WhatsApp) e o veículo no perfil para enviar o cadastro.' },
         aguardando_aprovacao: { label: 'Aguardando aprovação', cls: 'info', help: 'Seu cadastro foi enviado. Você poderá ficar disponível assim que for aprovado.' },
-        disponivel: { label: 'Disponível', cls: 'ok', help: 'Você está recebendo pedidos de entrega.' },
-        indisponivel: { label: 'Indisponível', cls: 'muted', help: 'Ative "Disponível para entregas" para receber pedidos.' },
+        disponivel: { label: 'Disponível agora', cls: 'ok', help: 'Você aparece como 🟢 Disponível agora. Lojas e clientes vão te chamar no WhatsApp. Desliga sozinho depois de 12 horas.' },
+        indisponivel: { label: 'Indisponível', cls: 'muted', help: 'Ative "Disponível agora" quando estiver trabalhando. Você continua na lista, mas aparece como "pode não estar trabalhando".' },
         ocupado: { label: 'Ocupado', cls: 'busy', help: 'Você tem uma entrega em andamento.' },
         suspensa: { label: 'Conta suspensa', cls: 'danger', help: 'Seu cadastro de motoboy está suspenso. Fale com o suporte.' }
     };
 
+    const MOTOBOY_VEHICLES = { moto: '🏍️ Moto', bike: '🚲 Bike', carro: '🚗 Carro' };
+
     const extras = {
+        // Pedido de entrega pelo app desligado: a entrega é combinada direto
+        // no WhatsApp (cliente ↔ loja ↔ motoboy). O banco também bloqueia.
+        deliveryOrdersEnabled: false,
         deliveryAvailable: false,
         _deliveryCheckedAt: 0,
         _storesCache: null,
@@ -75,6 +80,7 @@
                 if (document.visibilityState !== 'hidden') this.refreshDeliveryAvailability(true);
             }, 120000);
             this.loadHomeEvents();
+            this.loadHomeMotoboys();
         },
 
         goTo(screen) {
@@ -90,7 +96,7 @@
             else if (screen === 'events') this.loadEvents();
             else if (screen === 'admin') this.loadAdmin();
             else if (screen === 'classifieds' && window.classifieds) classifieds.loadScreen();
-            else if (screen === 'main' && window.classifieds) classifieds.loadHome();
+            else if (screen === 'main' && window.classifieds) { classifieds.loadHome(); this.loadHomeMotoboys(); }
             else if (screen === 'profile' && window.app && typeof app.loadProfile === 'function') app.loadProfile();
         },
 
@@ -106,7 +112,7 @@
                 this.deliveryAvailable = false; // na dúvida, não anunciar entrega
             }
             this._deliveryCheckedAt = Date.now();
-            document.body.classList.toggle('delivery-on', this.deliveryAvailable);
+            document.body.classList.toggle('delivery-on', this.deliveryOrdersEnabled && this.deliveryAvailable);
             return this.deliveryAvailable;
         },
 
@@ -175,6 +181,7 @@
                 const toggle = document.getElementById('profile-motoboy-available');
                 if (toggle) {
                     const canToggle = data.status === 'aprovado';
+                    toggle.checked = data.state === 'disponivel' || data.state === 'ocupado';
                     toggle.disabled = !canToggle;
                     toggle.closest('label')?.classList.toggle('is-disabled', !canToggle);
                     if (!canToggle) toggle.checked = false;
@@ -1059,6 +1066,131 @@
                 this.refreshDeliveryAvailability(true);
             } catch (err) {
                 ui.showToast('Erro: ' + (err?.message || err), 'error');
+            }
+        },
+
+        // ───────────────────────── Motoboys (contato direto) ─────────────────────────
+
+        async _fetchMotoboys() {
+            const { data, error } = await supabaseClient.rpc('list_motoboys');
+            if (error) throw error;
+            return Array.isArray(data) ? data : [];
+        },
+
+        async loadHomeMotoboys() {
+            const el = document.getElementById('home-motoboys-count');
+            if (!el) return;
+            if (!auth.currentUser) { el.textContent = 'Entre na sua conta para ver os contatos'; return; }
+            try {
+                const list = await this._fetchMotoboys();
+                const on = list.filter(m => m.available_now).length;
+                el.textContent = on > 0
+                    ? `${on} ${on === 1 ? 'disponível' : 'disponíveis'} agora`
+                    : (list.length ? `${list.length} cadastrado${list.length === 1 ? '' : 's'} · combine pelo WhatsApp` : 'Em breve motoboys cadastrados');
+            } catch (_) {
+                el.textContent = 'Combine sua entrega pelo WhatsApp';
+            }
+        },
+
+        _motoboyMessage(mode) {
+            const p = auth.currentUser?.profile || {};
+            if (mode === 'store') {
+                const loja = String(p.business_name || p.name || 'minha loja').trim();
+                const end = String(p.business_address || '').trim();
+                return `Olá! Sou da ${loja} (PromoAppIvaí). Tenho uma entrega: retirar em ${end || '(endereço da loja)'} e levar para ______. Quanto você cobra?`;
+            }
+            return 'Olá! Vi seu contato no PromoAppIvaí. Preciso de uma entrega/corrida. Quanto você cobra?';
+        },
+
+        async openMotoboys(mode = 'general') {
+            if (!auth.currentUser) {
+                ui.showToast('Entre na sua conta para ver os motoboys', 'warning');
+                ui.navigateTo('login');
+                return;
+            }
+            const isStore = mode === 'store';
+            this.closeMotoboys();
+            const wrap = document.createElement('div');
+            wrap.className = 'pm-overlay';
+            wrap.id = 'motoboys-modal';
+            wrap.setAttribute('role', 'dialog');
+            wrap.setAttribute('aria-modal', 'true');
+            wrap.setAttribute('aria-label', isStore ? 'Chamar motoboy' : 'Motoboys de Ivaí');
+            wrap.innerHTML = `
+                <div class="pm-sheet mb-sheet">
+                    <button type="button" class="pm-close" onclick="extras.closeMotoboys()" aria-label="Fechar"><i class="fas fa-xmark"></i></button>
+                    <div class="mb-head">
+                        <span class="mb-head-icon" aria-hidden="true">🛵</span>
+                        <h3>${isStore ? 'Chamar motoboy' : 'Motoboys de Ivaí'}</h3>
+                        <p>${isStore
+                            ? 'Escolha um motoboy e chame no WhatsApp. A mensagem já vai com o endereço da sua loja — é só completar o destino.'
+                            : 'Chame direto no WhatsApp e combine o valor com o motoboy.'}</p>
+                    </div>
+                    <div class="mb-list" id="motoboys-list"><div class="mb-empty">Carregando motoboys...</div></div>
+                    <p class="mb-note"><i class="fas fa-circle-info"></i> Os motoboys são autônomos e aprovados pelo PromoAppIvaí. Valor, forma de pagamento e horário são combinados direto com eles.</p>
+                </div>`;
+            wrap.addEventListener('click', (e) => { if (e.target === wrap) this.closeMotoboys(); });
+            document.body.appendChild(wrap);
+            document.body.classList.add('pm-open');
+            requestAnimationFrame(() => wrap.classList.add('is-open'));
+
+            const box = wrap.querySelector('#motoboys-list');
+            let list = [];
+            try {
+                list = await this._fetchMotoboys();
+            } catch (err) {
+                box.innerHTML = `<div class="mb-empty">Não foi possível carregar os motoboys agora. Tente novamente.</div>`;
+                return;
+            }
+            const meId = auth.currentUser?.id;
+            const others = list.filter(m => m.id !== meId);
+            if (!others.length) {
+                box.innerHTML = `<div class="mb-empty">Ainda não há motoboys aprovados.<br>Conhece algum? Peça para ele se cadastrar em <b>Perfil → Quero ser motoboy</b>.</div>`;
+                return;
+            }
+            const msg = this._motoboyMessage(mode);
+            box.innerHTML = others.map(m => {
+                const num = utils.normalizeWhatsAppNumber(m.phone || '');
+                const href = num ? `https://wa.me/${num}?text=${encodeURIComponent(msg)}` : '';
+                const initial = String(m.name || 'M').trim().charAt(0).toUpperCase() || 'M';
+                const avatar = m.avatar_url
+                    ? `<img src="${U(m.avatar_url)}" alt="" loading="lazy">`
+                    : `<span>${E(initial)}</span>`;
+                return `
+                    <div class="mb-card${m.available_now ? ' is-on' : ''}">
+                        <div class="mb-avatar">${avatar}</div>
+                        <div class="mb-info">
+                            <strong>${E(m.name)}</strong>
+                            <span class="mb-meta">${E(MOTOBOY_VEHICLES[m.vehicle] || '🏍️ Moto')} · ${m.available_now
+                                ? '<b class="mb-on">🟢 Disponível agora</b>'
+                                : '<span class="mb-off">Pode não estar trabalhando agora</span>'}</span>
+                            ${m.bio ? `<span class="mb-bio">“${E(m.bio)}”</span>` : ''}
+                        </div>
+                        ${href
+                            ? `<a class="mb-wa" href="${U(href)}" target="_blank" rel="noopener noreferrer" aria-label="Chamar ${E(m.name)} no WhatsApp"><i class="fab fa-whatsapp"></i><span>Chamar</span></a>`
+                            : ''}
+                    </div>`;
+            }).join('');
+        },
+
+        closeMotoboys() {
+            const el = document.getElementById('motoboys-modal');
+            if (!el) return;
+            el.remove();
+            if (!document.querySelector('.pm-overlay')) document.body.classList.remove('pm-open');
+        },
+
+        async editMotoboyBio() {
+            const cur = auth.currentUser?.profile?.motoboy_bio || '';
+            const val = prompt('Seu recado para lojas e clientes (até 140 letras).\nEx.: Atendo cidade e interior · Pix ou dinheiro', cur);
+            if (val === null) return;
+            const bio = val.trim().slice(0, 140);
+            try {
+                await db.updateUserProfile(auth.currentUser.id, { motoboy_bio: bio || null });
+                await auth.loadUser();
+                ui.showToast(bio ? 'Recado salvo!' : 'Recado removido', 'success');
+            } catch (err) {
+                ui.showToast('Não foi possível salvar: ' + (err?.message || err), 'error');
             }
         },
 

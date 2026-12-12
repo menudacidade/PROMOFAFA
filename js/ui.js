@@ -587,7 +587,7 @@ const ui = {
             const whatsappNumber = utils.normalizeWhatsAppNumber(rawPhone);
             let promptButtonHtml = '';
             if (whatsappNumber) {
-                const defaultMessage = 'Olá! Vi seu story no PROMOCITY e me interessei. Poderia me dar mais informações?';
+                const defaultMessage = 'Olá! Vi seu story no PromoAppIvaí e me interessei. Poderia me dar mais informações?';
                 const encodedMessage = encodeURIComponent(defaultMessage);
                 const whatsappUrl = `https://wa.me/${whatsappNumber}?text=${encodedMessage}`;
                 promptButtonHtml = `
@@ -984,7 +984,8 @@ const ui = {
         const whatsappNumber = utils.normalizeWhatsAppNumber(author.phone || '');
         let whatsappLink = '';
         if (whatsappNumber) {
-            const message = encodeURIComponent(`Olá! Vi sua promoção "${promo.title}" no PromoAppIvaí e me interessei. Ainda está disponível?`);
+            const priceTxt = Number(promo.new_price) > 0 ? ` por ${utils.formatCurrency(promo.new_price)}` : '';
+            const message = encodeURIComponent(`Olá! Vi no PromoAppIvaí: "${promo.title}"${priceTxt}. Ainda está disponível? Quero combinar a entrega ou retirada.`);
             whatsappLink = `https://wa.me/${whatsappNumber}?text=${message}`;
         }
         const safeWhatsappLink = safeUrl(whatsappLink, '#');
@@ -1064,7 +1065,7 @@ const ui = {
                         <a class="pcard-btn pcard-btn--whats" href="${esc(safeWhatsappLink)}" target="_blank" rel="noopener noreferrer">
                             <i class="fab fa-whatsapp" aria-hidden="true"></i> Pedir no WhatsApp
                         </a>` : ''}
-                        ${auth.currentUser ? `
+                        ${(auth.currentUser && window.extras && extras.deliveryOrdersEnabled) ? `
                         <button type="button" class="pcard-btn pcard-btn--ghost btn-delivery" onclick="app.openDeliveryRequest(${promoIdJs})">
                             <i class="fas fa-motorcycle" aria-hidden="true"></i> Entrega
                         </button>` : ''}
@@ -1323,7 +1324,7 @@ const ui = {
                             ${isOwner ? `
                             <div class="sf-row sf-row--actions">
                                 <button type="button" class="sf-action" onclick="app.navigateToPublish()"><i class="fas fa-plus"></i> Nova promoção</button>
-                                <button type="button" class="sf-action" onclick="app.openMerchantOrders()"><i class="fas fa-receipt"></i> Pedidos</button>
+                                <button type="button" class="sf-action" onclick="extras.openMotoboys('store')"><i class="fas fa-motorcycle"></i> Chamar motoboy</button>
                             </div>` : (hasWhats ? `
                             <a class="sf-row sf-row--link" href="${safeWhatsappLink}" target="_blank" rel="noopener noreferrer">
                                 <span class="sf-row-icon sf-row-icon--green"><i class="fab fa-whatsapp"></i></span>
@@ -1518,9 +1519,9 @@ const ui = {
                             <span class="profile-menu-item-label">Publicar promoção</span>
                             <i class="fas fa-chevron-right profile-menu-item-arrow"></i>
                         </button>
-                        <button type="button" class="profile-menu-item" onclick="app.openMerchantOrders()">
-                            <span class="profile-menu-item-icon"><i class="fas fa-shopping-bag"></i></span>
-                            <span class="profile-menu-item-label">Pedidos de entrega</span>
+                        <button type="button" class="profile-menu-item" onclick="extras.openMotoboys('store')">
+                            <span class="profile-menu-item-icon"><i class="fas fa-motorcycle"></i></span>
+                            <span class="profile-menu-item-label">Chamar motoboy</span>
                             <i class="fas fa-chevron-right profile-menu-item-arrow"></i>
                         </button>
                         <button type="button" class="profile-menu-item profile-menu-item-secondary" onclick="app.downgradeToConsumer()">
@@ -1555,12 +1556,17 @@ const ui = {
                             <span class="profile-motoboy-badge"><i class="fas fa-motorcycle"></i> ${_e(vehicleLabel)}</span>
                             <label class="checkbox-label">
                                 <input type="checkbox" id="profile-motoboy-available" ${available ? 'checked' : ''} onchange="app.toggleMotoboyAvailable(this.checked)">
-                                <span class="checkmark"></span> Disponível para entregas
+                                <span class="checkmark"></span> Disponível agora
                             </label>
                         </div>
-                        <button type="button" class="profile-menu-item" onclick="app.openMotoboyDashboard()">
-                            <span class="profile-menu-item-icon"><i class="fas fa-box"></i></span>
-                            <span class="profile-menu-item-label">Ver entregas</span>
+                        <button type="button" class="profile-menu-item" onclick="extras.editMotoboyBio()">
+                            <span class="profile-menu-item-icon"><i class="fas fa-comment-dots"></i></span>
+                            <span class="profile-menu-item-label">Meu recado para clientes</span>
+                            <i class="fas fa-chevron-right profile-menu-item-arrow"></i>
+                        </button>
+                        <button type="button" class="profile-menu-item" onclick="extras.openMotoboys('general')">
+                            <span class="profile-menu-item-icon"><i class="fas fa-eye"></i></span>
+                            <span class="profile-menu-item-label">Ver lista de motoboys</span>
                             <i class="fas fa-chevron-right profile-menu-item-arrow"></i>
                         </button>
                         <button type="button" class="profile-menu-item profile-menu-item-secondary" onclick="app.deactivateMotoboy()">
@@ -1572,9 +1578,9 @@ const ui = {
                 } else if (isOwner && !isMerchant) {
                     html += `
                         <div class="profile-menu-group-title">Entregas</div>
-                        <button type="button" class="profile-menu-item" onclick="app.openMyDeliveries()">
-                            <span class="profile-menu-item-icon"><i class="fas fa-shopping-bag"></i></span>
-                            <span class="profile-menu-item-label">Meus pedidos com entrega</span>
+                        <button type="button" class="profile-menu-item" onclick="extras.openMotoboys('general')">
+                            <span class="profile-menu-item-icon"><i class="fas fa-motorcycle"></i></span>
+                            <span class="profile-menu-item-label">Motoboys de Ivaí</span>
                             <i class="fas fa-chevron-right profile-menu-item-arrow"></i>
                         </button>
                         <button type="button" class="profile-menu-item profile-menu-item-accent" onclick="app.openMotoboyVehicleModal()">

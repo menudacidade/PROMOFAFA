@@ -155,12 +155,10 @@ const app = {
                 const card = document.querySelector('.promo-card[data-id="' + promoId + '"]');
                 if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
             }, 300);
-        } else if (u === 'promocity://merchant-orders') {
-            this.openMerchantOrders();
-        } else if (u === 'promocity://my-deliveries') {
-            this.openMyDeliveries();
-        } else if (u === 'promocity://motoboy-dashboard') {
-            this.openMotoboyDashboard();
+        } else if (u === 'promocity://merchant-orders' && window.extras) {
+            extras.openMotoboys('store');
+        } else if ((u === 'promocity://my-deliveries' || u === 'promocity://motoboy-dashboard' || u === 'promocity://motoboys') && window.extras) {
+            extras.openMotoboys('general');
         } else if (u === 'promocity://classifieds' && window.extras) {
             extras.goTo('classifieds');
         } else if (u === 'promocity://admin' && window.extras) {
@@ -248,6 +246,10 @@ const app = {
         if (this._loadingInitialData) {
             this._pendingLoadInitialData = true;
             return;
+        }
+
+        if (window.extras && typeof extras.loadHomeMotoboys === 'function') {
+            try { extras.loadHomeMotoboys(); } catch (_) {}
         }
 
         do {
@@ -1273,13 +1275,13 @@ const app = {
         if (isMerchant) {
             items.unshift({ action: 'my_plan', icon: 'fa-crown', label: 'Meu plano' + this._planoResumo() });
             items.push({ action: 'publish_promo', icon: 'fa-plus-circle', label: 'Publicar promoção' });
-            items.push({ action: 'merchant_orders', icon: 'fa-shopping-bag', label: 'Pedidos de entrega' });
+            items.push({ action: 'call_motoboy', icon: 'fa-motorcycle', label: 'Chamar motoboy' });
             items.push({ action: 'downgrade_consumer', icon: 'fa-user', label: 'Ser apenas consumidor' });
         } else {
             items.push({ action: 'upgrade_merchant', icon: 'fa-store', label: 'Anunciar meu negócio' });
-            items.push({ action: 'my_deliveries', icon: 'fa-shopping-bag', label: 'Meus pedidos com entrega' });
+            items.push({ action: 'motoboys_list', icon: 'fa-motorcycle', label: 'Motoboys de Ivaí' });
             if (isMotoboy) {
-                items.push({ action: 'motoboy_dashboard', icon: 'fa-motorcycle', label: 'Ver entregas (motoboy)' });
+                items.push({ action: 'motoboy_bio', icon: 'fa-comment-dots', label: 'Meu recado (motoboy)' });
                 items.push({ action: 'deactivate_motoboy', icon: 'fa-user', label: 'Parar de ser motoboy' });
             } else {
                 items.push({ action: 'motoboy_vehicle', icon: 'fa-motorcycle', label: 'Quero ser motoboy' });
@@ -1358,8 +1360,16 @@ const app = {
             this.navigateToPublish();
             return;
         }
-        if (action === 'merchant_orders') {
-            this.openMerchantOrders();
+        if (action === 'merchant_orders' || action === 'call_motoboy') {
+            if (window.extras) extras.openMotoboys('store');
+            return;
+        }
+        if (action === 'motoboys_list') {
+            if (window.extras) extras.openMotoboys('general');
+            return;
+        }
+        if (action === 'motoboy_bio') {
+            if (window.extras) extras.editMotoboyBio();
             return;
         }
         if (action === 'downgrade_consumer') {
@@ -1371,7 +1381,7 @@ const app = {
             return;
         }
         if (action === 'my_deliveries') {
-            this.openMyDeliveries();
+            if (window.extras) extras.openMotoboys('general');
             return;
         }
         if (action === 'motoboy_vehicle') {
@@ -1392,7 +1402,7 @@ const app = {
             return;
         }
         if (action === 'motoboy_dashboard') {
-            this.openMotoboyDashboard();
+            if (window.extras) extras.openMotoboys('general');
             return;
         }
         if (action === 'deactivate_motoboy') {
@@ -3098,6 +3108,11 @@ const app = {
     },
 
     async openDeliveryRequest(promoId) {
+        if (window.extras && !extras.deliveryOrdersEnabled) {
+            const p = (this.state.promotions || []).find(x => String(x.id) === String(promoId));
+            extras.showDeliveryUnavailable(p?.author?.phone, p?.title);
+            return;
+        }
         if (!auth.isAuthenticated()) {
             ui.showToast('Faça login para pedir com entrega', 'warning');
             ui.navigateTo('login');
@@ -3260,7 +3275,7 @@ const app = {
                 motoboy_available: false
             });
             await auth.loadUser();
-            ui.showToast('Cadastro de motoboy enviado! Você poderá ficar disponível após a aprovação.', 'success', 4500);
+            ui.showToast('Cadastro de motoboy enviado! Depois da aprovação, lojas e clientes poderão te chamar no WhatsApp.', 'success', 5000);
             ui.navigateTo('profile');
             this.loadProfile();
         } catch (e) {
@@ -3271,7 +3286,7 @@ const app = {
     },
 
     async deactivateMotoboy() {
-        if (!confirm('Parar de ser motoboy? Você não receberá mais entregas.')) return;
+        if (!confirm('Parar de ser motoboy? Você sai da lista de motoboys do app.')) return;
         ui.showLoading(true);
         try {
             await db.updateUserProfile(auth.currentUser.id, {
@@ -3308,6 +3323,7 @@ const app = {
     },
 
     async openMotoboyDashboard() {
+        if (window.extras && !extras.deliveryOrdersEnabled) { extras.openMotoboys('general'); return; }
         ui.navigateTo('motoboy-dashboard');
         await this.loadMotoboyDashboard();
     },
@@ -3328,6 +3344,7 @@ const app = {
     },
 
     openMyDeliveries() {
+        if (window.extras && !extras.deliveryOrdersEnabled) { extras.openMotoboys('general'); return; }
         ui.navigateTo('my-deliveries');
         this.loadMyDeliveries();
     },
@@ -3345,6 +3362,7 @@ const app = {
     },
 
     openMerchantOrders() {
+        if (window.extras && !extras.deliveryOrdersEnabled) { extras.openMotoboys('store'); return; }
         ui.navigateTo('merchant-orders');
         this.loadMerchantOrders();
     },
@@ -3593,7 +3611,7 @@ const app = {
             cleanNumber = '55' + cleanNumber;
         }
         
-        const message = encodeURIComponent(`Olá! Vi sua promoção "${promoTitle}" no PROMOCITY e me interessei. Ainda está disponível?`);
+        const message = encodeURIComponent(`Olá! Vi sua promoção "${promoTitle}" no PromoAppIvaí e me interessei. Ainda está disponível?`);
         const whatsappUrl = `https://wa.me/${cleanNumber}?text=${message}`;
         
         window.open(whatsappUrl, '_blank');

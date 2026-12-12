@@ -39,8 +39,8 @@
     <!-- Leaflet CSS -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-    <link rel="stylesheet" href="css/style.css?v=20261211h">
-    <link rel="stylesheet" href="css/ds.css?v=20261211h">
+    <link rel="stylesheet" href="css/style.css?v=20261212a">
+    <link rel="stylesheet" href="css/ds.css?v=20261212a">
 </head>
 <body>
     <!-- Toast Container -->
@@ -344,6 +344,16 @@
             <button type="button" class="home-section-link" data-goto="classifieds">Ver todos <i class="fas fa-chevron-right"></i></button>
         </div>
         <div class="cf-rail" id="home-classifieds-list"></div>
+
+        <!-- Motoboys de Ivaí (contato direto pelo WhatsApp) -->
+        <button type="button" class="home-motoboys" onclick="extras.openMotoboys('general')">
+            <span class="home-motoboys-icon" aria-hidden="true">🛵</span>
+            <span class="home-motoboys-text">
+                <strong>Motoboys de Ivaí</strong>
+                <span id="home-motoboys-count">Chame direto no WhatsApp</span>
+            </span>
+            <span class="home-motoboys-cta">Ver motoboys <i class="fas fa-chevron-right"></i></span>
+        </button>
 
         <!-- Lojas Parceiras -->
         <div id="partner-stores-section" class="partner-stores-section hidden">
@@ -1252,8 +1262,8 @@
     <div id="delivery-unavailable-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="delivery-unavailable-title">
         <div class="modal-content delivery-unavailable-content">
             <div class="delivery-unavailable-icon"><i class="fas fa-motorcycle"></i></div>
-            <h3 id="delivery-unavailable-title">Entrega indisponível</h3>
-            <p>Entrega pelo PromoAppIvaí ainda não disponível no momento. Você pode conversar diretamente com a loja para combinar a retirada ou verificar outras opções de entrega.</p>
+            <h3 id="delivery-unavailable-title">Combine a entrega com a loja</h3>
+            <p>A entrega é combinada direto com a loja pelo WhatsApp: ela chama um motoboy de confiança ou você retira no local.</p>
             <a id="delivery-unavailable-whatsapp" class="btn btn-whatsapp btn-block hidden" target="_blank" rel="noopener noreferrer">
                 <i class="fab fa-whatsapp"></i> Conversar com a loja
             </a>
@@ -1558,7 +1568,7 @@
                     <p>Comerciantes são integralmente responsáveis pela veracidade das promoções que publicam. O PromoAppIvaí não verifica nem garante as ofertas anunciadas. Consumidores devem confirmar a validade das promoções diretamente com o estabelecimento.</p>
 
                     <h3>6. Sistema de entregas</h3>
-                    <p>O módulo de entregas é um facilitador de contato entre cliente, comerciante e entregador. O PromoAppIvaí não é responsável por atrasos, danos ou problemas na entrega. Motoboys que usam o app são autônomos e não têm vínculo empregatício com o PromoAppIvaí.</p>
+                    <p>O PromoAppIvaí apenas mostra o contato (WhatsApp) de motoboys autônomos aprovados pela administração. O app não cobra, não define nem recebe valores de entrega: preço, forma de pagamento e horário são combinados diretamente entre cliente, comerciante e motoboy. O PromoAppIvaí não é responsável por atrasos, danos ou problemas na entrega. Os motoboys não têm vínculo empregatício com o PromoAppIvaí.</p>
 
                     <h3>7. Suspensão e exclusão</h3>
                     <p>Podemos suspender ou excluir contas que violem estes Termos, sem aviso prévio em casos graves. O usuário pode solicitar a exclusão da própria conta a qualquer momento em <em>Perfil → Solicitar exclusão da conta</em>.</p>
@@ -1662,7 +1672,7 @@
         if (has) { var nav = document.querySelector('.bottom-nav'); if (nav) nav.classList.remove('hidden'); }
     })();
     </script>
-    <script src="js/utils.js?v=20261211h"></script>
+    <script src="js/utils.js?v=20261212a"></script>
     <!-- Credenciais Supabase: gerado pelo build.js no Netlify (produção)
          ou criado manualmente em dev local a partir de js/env.local.example.js -->
     <script src="js/env.js"></script>
@@ -1670,19 +1680,19 @@
     <script>window.PROMOCITY_PROFILE_TABLE = 'users';</script>
     <!-- Tabela oficial de destaques (evita probe legada e 404 no boot) -->
     <script>window.PROMOCITY_HIGHLIGHTS_TABLE = 'merchant_highlights';</script>
-    <script src="js/supabase.js?v=20261211h"></script>
-    <script src="js/database.js?v=20261211h"></script>
-    <script src="js/auth.js?v=20261211h"></script>
-    <script src="js/address.js?v=20261211h"></script>
+    <script src="js/supabase.js?v=20261212a"></script>
+    <script src="js/database.js?v=20261212a"></script>
+    <script src="js/auth.js?v=20261212a"></script>
+    <script src="js/address.js?v=20261212a"></script>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="js/map.js?v=20261211h"></script>
-    <script src="js/ui.js?v=20261211h"></script>
-    <script src="js/pagamento.js?v=20261211h"></script>
-    <script src="js/extras.js?v=20261211h"></script>
-    <script src="js/storecats.js?v=20261211h"></script>
-    <script src="js/delivery-loc.js?v=20261211h"></script>
-    <script src="js/classifieds.js?v=20261211h"></script>
-    <script src="js/push.js?v=20261211h"></script>
-    <script src="js/app.js?v=20261211h"></script>
+    <script src="js/map.js?v=20261212a"></script>
+    <script src="js/ui.js?v=20261212a"></script>
+    <script src="js/pagamento.js?v=20261212a"></script>
+    <script src="js/extras.js?v=20261212a"></script>
+    <script src="js/storecats.js?v=20261212a"></script>
+    <script src="js/delivery-loc.js?v=20261212a"></script>
+    <script src="js/classifieds.js?v=20261212a"></script>
+    <script src="js/push.js?v=20261212a"></script>
+    <script src="js/app.js?v=20261212a"></script>
 </body>
 </html>
