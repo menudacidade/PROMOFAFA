@@ -1461,3 +1461,79 @@ body.pm-open .ad-fab, body:has(#store-cart-fab) .ad-fab { display: none !importa
 .mb-wa i { font-size: 20px; }
 .mb-note { margin: 14px 2px 0; font-size: 12px; color: #64748b; line-height: 1.45; }
 .mb-note i { color: #94a3b8; margin-right: 4px; }
+
+/* =====================================================================
+   LOGIN / CADASTRO — foto no topo + folha inferior (auth-v2)
+   ===================================================================== */
+.auth-screen.auth-v2 {
+    display: block; padding: 0; min-height: 100vh; min-height: 100dvh;
+    background: #fff; justify-content: flex-start; align-items: stretch;
+}
+.auth-v2 .auth-hero {
+    position: relative; min-height: 300px; height: 40vh; height: 40dvh; max-height: 360px;
+    display: flex; flex-direction: column; justify-content: space-between;
+    padding: calc(18px + env(safe-area-inset-top)) 22px 46px; color: #fff;
+    background:
+        linear-gradient(180deg, rgba(8, 15, 35, .55) 0%, rgba(8, 15, 35, .2) 32%, rgba(8, 15, 35, .72) 62%, rgba(8, 15, 35, .88) 100%),
+        url('../imagem/auth-hero.webp') center 40% / cover no-repeat #1e293b;
+}
+.auth-v2--register .auth-hero { min-height: 240px; height: 30vh; height: 30dvh; }
+.auth-hero-brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; letter-spacing: .01em; }
+.auth-hero-logo { width: 34px; height: 34px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,.25); }
+.auth-hero-copy h1 {
+    margin: 0 0 8px; font-size: 28px; line-height: 1.12; font-weight: 800; letter-spacing: -.02em; color: #fff;
+    text-shadow: 0 1px 12px rgba(0,0,0,.25);
+}
+.auth-v2--register .auth-hero-copy h1 { font-size: 25px; }
+.auth-hero-copy p { margin: 0; font-size: 14.5px; line-height: 1.45; color: rgba(255,255,255,.88); max-width: 30ch; }
+
+.auth-v2 .auth-container {
+    position: relative; margin-top: -24px; max-width: none; width: 100%;
+    border-radius: 24px 24px 0 0 !important; border: 0 !important; box-shadow: none !important;
+    background: #fff; padding: 26px 22px calc(28px + env(safe-area-inset-bottom)); animation: none;
+}
+.auth-v2 .auth-title { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -.015em; color: #0f172a; }
+.auth-v2 .auth-sub { margin: 4px 0 18px; font-size: 14px; color: #64748b; }
+
+.auth-v2 .oauth-buttons { display: block; }
+.auth-v2 .btn-oauth {
+    width: 100%; flex-direction: row; gap: 12px; height: 52px; padding: 0 16px;
+    border: 1.5px solid #dbe1ea !important; border-radius: 14px !important; background: #fff !important;
+    font-size: 15.5px; font-weight: 600; color: #1f2937; letter-spacing: 0; box-shadow: 0 1px 2px rgba(15,23,42,.06) !important;
+}
+.auth-v2 .btn-oauth:hover { transform: none; border-color: #94a3b8 !important; }
+.auth-v2 .btn-oauth:active { transform: scale(.985); background: #f8fafc !important; }
+.auth-v2 .oauth-icon { width: 22px; height: 22px; }
+.auth-v2 .oauth-divider { margin: 20px 0 16px; font-size: 12.5px; color: #94a3b8; }
+
+.auth-v2 .auth-form { gap: 12px; }
+.auth-v2 .input-group { margin-bottom: 0; }
+.auth-v2 .input-group input {
+    height: 50px; border-radius: 12px; border: 1.5px solid #e2e8f0; background: #f8fafc; font-size: 15.5px;
+}
+.auth-v2 .input-group input:focus { background: #fff; border-color: #1d4ed8; box-shadow: 0 0 0 3px rgba(29,78,216,.12); }
+.auth-v2 .auth-form .btn-primary {
+    height: 52px; padding: 0 16px; margin-top: 4px; border-radius: 14px; font-size: 16px; font-weight: 700;
+    background: #1d4ed8; box-shadow: none; letter-spacing: .01em;
+}
+.auth-v2 .auth-form .btn-primary:hover { transform: none; background: #1e40af; box-shadow: none; }
+
+.auth-v2 .auth-links {
+    flex-direction: column; align-items: center; gap: 12px; margin-top: 18px; padding-top: 0; border-top: 0;
+    font-size: 14px; color: #64748b;
+}
+.auth-v2 .auth-links a { font-size: 14px; font-weight: 700; color: #1d4ed8; }
+.auth-v2 .auth-links-sep a { margin-left: 2px; }
+.auth-v2 .auth-links-lgpd { margin-top: 18px; padding-top: 14px; border-top: 1px solid #f1f5f9; }
+.auth-v2 .consent-group { border-radius: 12px; }
+.auth-v2 #install-app-btn { margin-top: 14px !important; }
+
+@media (min-width: 600px) {
+    .auth-screen.auth-v2 { max-width: 460px; margin: 0 auto; box-shadow: 0 10px 40px rgba(15,23,42,.12); }
+    .auth-v2 .auth-hero { max-height: 380px; }
+}
+@media (max-height: 640px) {
+    .auth-v2 .auth-hero { min-height: 210px; height: 32vh; }
+    .auth-v2--register .auth-hero { min-height: 180px; }
+    .auth-hero-copy h1 { font-size: 24px; }
+}
