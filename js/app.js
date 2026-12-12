@@ -1288,6 +1288,7 @@ const app = {
             }
         }
 
+        items.push({ action: 'guide', icon: 'fa-circle-question', label: 'Guia do app (passo a passo)' });
         items.push({ action: 'favorites', icon: 'fa-bookmark', label: 'Promoções salvas' });
         items.push({ action: 'events', icon: 'fa-calendar-plus', label: 'Divulgar evento' });
         if (me.profile.is_admin) {
@@ -1386,6 +1387,10 @@ const app = {
         }
         if (action === 'motoboy_vehicle') {
             this.openMotoboyVehicleModal();
+            return;
+        }
+        if (action === 'guide') {
+            if (window.onb) onb.openGuide();
             return;
         }
         if (action === 'favorites') {
@@ -2620,6 +2625,7 @@ const app = {
     /** Depois de entrar: mantém o aparelho inscrito nas notificações e abre o link pendente. */
     _afterLoginExtras() {
         if (window.pcPush) setTimeout(() => pcPush.sync(), 1500);
+        if (window.onb) setTimeout(() => onb.maybeStart(), 700);
         const url = this.state.pendingOpenUrl;
         if (url) {
             this.state.pendingOpenUrl = null;
@@ -2871,19 +2877,19 @@ const app = {
     },
 
     // ==================== FUNÇÃO: TORNAR-SE COMERCIANTE ====================
-    async upgradeToMerchant() {
+    async upgradeToMerchant(opts = {}) {
         if (!auth.isAuthenticated()) {
             ui.showToast('Faça login primeiro', 'warning');
-            return;
+            return false;
         }
 
         if (auth.isMerchant()) {
             ui.showToast('Você já é um comerciante', 'info');
-            return;
+            return true;
         }
 
-        if (!confirm('Deseja se tornar um comerciante? Você poderá publicar promoções e stories.')) {
-            return;
+        if (!opts.silent && !confirm('Deseja se tornar um comerciante? Você poderá publicar promoções e stories.')) {
+            return false;
         }
 
         ui.showLoading(true);
@@ -2905,11 +2911,14 @@ const app = {
             }
             
             ui.navigateTo('profile');
-            this.loadProfile();
+            await this.loadProfile();
+            if (!opts.silent && window.onb) onb.openSteps('merchant');
+            return true;
 
         } catch (error) {
             console.error('❌ Erro ao atualizar para comerciante:', error);
             ui.showToast('Erro ao atualizar perfil', 'error');
+            return false;
         } finally {
             ui.showLoading(false);
         }
@@ -3322,7 +3331,8 @@ const app = {
             await auth.loadUser();
             ui.showToast('Cadastro de motoboy enviado! Depois da aprovação, lojas e clientes poderão te chamar no WhatsApp.', 'success', 5000);
             ui.navigateTo('profile');
-            this.loadProfile();
+            await this.loadProfile();
+            if (window.onb) onb.openSteps('motoboy');
         } catch (e) {
             ui.showToast(e.message || 'Erro ao ativar', 'error');
         } finally {
@@ -3339,7 +3349,8 @@ const app = {
                 motoboy_vehicle: null,
                 motoboy_available: false,
                 motoboy_lat: null,
-                motoboy_lng: null
+                motoboy_lng: null,
+                onboarding_role: 'consumer'
             });
             await auth.loadUser();
             ui.showToast('Você não é mais motoboy', 'success');

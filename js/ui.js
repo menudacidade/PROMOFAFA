@@ -1479,6 +1479,11 @@ const ui = {
                 }
                 if (isOwner) {
                     html += `
+                        <button type="button" class="profile-menu-item" onclick="window.onb && onb.openGuide()">
+                            <span class="profile-menu-item-icon"><i class="fas fa-circle-question"></i></span>
+                            <span class="profile-menu-item-label">Guia do app (passo a passo)</span>
+                            <i class="fas fa-chevron-right profile-menu-item-arrow"></i>
+                        </button>
                         <button type="button" class="profile-menu-item" onclick="ui.navigateTo('favorites'); app.loadFavorites();">
                             <span class="profile-menu-item-icon"><i class="fas fa-bookmark"></i></span>
                             <span class="profile-menu-item-label">Promoções salvas</span>
@@ -1631,6 +1636,7 @@ const ui = {
 
             this.elements.profile.innerHTML = html;
             if (window.extras && isOwner && profile.is_motoboy) extras.renderMotoboyStatus();
+            if (window.onb && isOwner) onb.refreshCard();
 
             // Inicializa o carrinho ao entrar na loja do comerciante
             if (isMerchant && !isOwner) {
