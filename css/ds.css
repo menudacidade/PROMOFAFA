@@ -1572,3 +1572,9 @@ body.pm-open .ad-fab, body:has(#store-cart-fab) .ad-fab { display: none !importa
     .auth-v2--register .auth-hero { min-height: 210px; }
     .ivai-sign { font-size: 42px; }
 }
+
+/* Comentários: editar / remover */
+.comment-tools { display: flex; gap: 14px; margin-top: 4px; }
+.comment-tool { border: 0; background: none; padding: 4px 0; font: inherit; font-size: 0.78rem; font-weight: 600; color: var(--ds-text-3, #64748b); cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
+.comment-tool:hover { color: var(--ds-ink, #0f172a); }
+.comment-tool--danger:hover { color: #dc2626; }

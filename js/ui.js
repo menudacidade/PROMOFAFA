@@ -1096,7 +1096,7 @@ const ui = {
     /**
      * Renderiza lista de comentários no modal
      */
-    renderComments(comments) {
+    renderComments(comments, ctx = {}) {
         const list = this.elements.commentsList;
         if (!list) return;
         const esc = utils.escapeHTML || utils.sanitizeInput;
@@ -1109,6 +1109,8 @@ const ui = {
             return;
         }
 
+        const meId = auth.currentUser?.id || null;
+        const isAdmin = !!auth.currentUser?.is_admin;
         const defaultAvatar = 'data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'36\' height=\'36\' viewBox=\'0 0 36 36\'%3E%3Crect width=\'36\' height=\'36\' fill=\'%23e2e8f0\'/%3E%3C/svg%3E';
         list.innerHTML = comments.map(c => {
             const author = c.author || {};
@@ -1117,13 +1119,21 @@ const ui = {
             const safeComment = esc(c.text || '');
             const safeCreatedAt = esc(utils.formatRelativeTime(c.created_at));
             const safeCommentId = esc(String(c.id ?? ''));
+            const idJs = esc(JSON.stringify(String(c.id ?? '')));
+            const mine = !!meId && c.user_id === meId;
+            const canRemove = mine || (!!meId && (meId === ctx.promoAuthorId || isAdmin));
+            const tools = canRemove ? `
+                        <div class="comment-tools">
+                            ${mine ? `<button type="button" class="comment-tool" onclick="app.editComment(${idJs})"><i class="fas fa-pen" aria-hidden="true"></i> Editar</button>` : ''}
+                            <button type="button" class="comment-tool comment-tool--danger" onclick="app.removeComment(${idJs}, ${mine})"><i class="fas fa-trash" aria-hidden="true"></i> ${mine ? 'Apagar' : 'Remover'}</button>
+                        </div>` : '';
             return `
                 <div class="comment-item" data-comment-id="${safeCommentId}">
                     <img src="${avatar}" alt="${name}" class="comment-avatar" loading="lazy" onerror="this.src='${defaultAvatar}'">
                     <div class="comment-body">
                         <div class="comment-author">${name}</div>
                         <div class="comment-text">${safeComment}</div>
-                        <div class="comment-time">${safeCreatedAt}</div>
+                        <div class="comment-time">${safeCreatedAt}${c.edited_at ? ' · editado' : ''}</div>${tools}
                     </div>
                 </div>
             `;

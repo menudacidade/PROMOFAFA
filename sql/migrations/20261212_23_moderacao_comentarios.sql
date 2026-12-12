@@ -1,0 +1,7 @@
+-- Aplicado como pc_23_comments_moderation, pc_24_comments_edit_own, pc_25_offensive_stems, pc_25b_offensive_stems_fix.
+-- 1) pc_comment_is_offensive(text): normaliza (minusculas, sem acento, 0134578@$ -> letras, junta "p u t a")
+--    e procura palavroes/xingamentos inteiros (tolera letras repetidas: "porraaa").
+-- 2) trg_comments_guard (before insert/update of text): recusa comentario ofensivo com aviso amigavel (errcode 22023).
+-- 3) Politica de DELETE: autor do comentario, dono da promocao ou admin.
+-- 4) Politica de UPDATE: so o autor; trg_comments_edit_lock trava promotion_id/user_id/created_at e grava edited_at.
+-- (SQL completo nas migracoes do Supabase com os nomes acima.)

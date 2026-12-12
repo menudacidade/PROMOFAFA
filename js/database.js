@@ -780,6 +780,7 @@ const db = {
                 id,
                 text,
                 created_at,
+                edited_at,
                 user_id,
                 author:users(id, name, avatar_url, business_name)
             `)
@@ -821,6 +822,36 @@ const db = {
 
         if (error) throw error;
         return data;
+    },
+
+    /**
+     * Edita o próprio comentário (RLS: só o autor; o filtro de palavras roda no banco)
+     */
+    async updateComment(commentId, text) {
+        const trimmed = (text || '').trim();
+        if (!trimmed) throw new Error('Digite um comentário');
+        const { data, error } = await supabaseClient
+            .from('comments')
+            .update({ text: trimmed })
+            .eq('id', commentId)
+            .select('id');
+        if (error) throw error;
+        if (!data || data.length === 0) throw new Error('Você só pode editar os seus comentários');
+        return data[0];
+    },
+
+    /**
+     * Remove comentário (RLS: autor do comentário, dono da promoção ou admin)
+     */
+    async deleteComment(commentId) {
+        const { data, error } = await supabaseClient
+            .from('comments')
+            .delete()
+            .eq('id', commentId)
+            .select('id');
+        if (error) throw error;
+        if (!data || data.length === 0) throw new Error('Você não pode remover este comentário');
+        return true;
     },
 
     /**

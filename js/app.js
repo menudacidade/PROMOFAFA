@@ -2364,13 +2364,63 @@ const app = {
         const modal = document.getElementById('comments-modal');
         if (modal) modal.dataset.promoId = String(promoId);
         try {
-            const comments = await db.getComments(promoId);
-            ui.renderComments(comments);
+            await this._reloadComments(promoId);
             ui.showCommentsModal(true);
             setTimeout(() => ui.elements.commentInput?.focus(), 100);
         } catch (error) {
             console.error('Erro ao carregar comentários:', error);
             ui.showToast('Erro ao carregar comentários', 'error');
+        }
+    },
+
+    async _promoAuthorId(promoId) {
+        const promo = this.state.promotions?.find(p => String(p.id) === String(promoId));
+        if (promo && promo.author_id) return promo.author_id;
+        try {
+            const { data } = await supabaseClient.from('promotions').select('author_id').eq('id', promoId).maybeSingle();
+            return data ? data.author_id : null;
+        } catch (_) { return null; }
+    },
+
+    async _reloadComments(promoId) {
+        const [comments, promoAuthorId] = await Promise.all([db.getComments(promoId), this._promoAuthorId(promoId)]);
+        ui.renderComments(comments, { promoAuthorId });
+        const newCount = comments.length;
+        ui.updateCommentCountOnCard(promoId, newCount);
+        const promo = this.state.promotions?.find(p => String(p.id) === String(promoId));
+        if (promo) promo.comments_count = newCount;
+        return comments;
+    },
+
+    async editComment(commentId) {
+        const modal = document.getElementById('comments-modal');
+        const promoId = modal?.dataset?.promoId;
+        const item = document.querySelector(`.comment-item[data-comment-id="${CSS.escape(String(commentId))}"]`);
+        const current = item?.querySelector('.comment-text')?.textContent || '';
+        const text = prompt('Editar comentário:', current);
+        if (text === null) return;
+        if (!text.trim() || text.trim() === current.trim()) return;
+        try {
+            await db.updateComment(commentId, text.slice(0, 500));
+            if (promoId) await this._reloadComments(promoId);
+            ui.showToast('Comentário editado', 'success');
+        } catch (error) {
+            (error?.code === '22023' ? console.warn : console.error)('Erro ao editar comentário:', error);
+            ui.showToast(error?.message || 'Erro ao editar comentário', 'error');
+        }
+    },
+
+    async removeComment(commentId, own) {
+        const modal = document.getElementById('comments-modal');
+        const promoId = modal?.dataset?.promoId;
+        if (!confirm(own ? 'Apagar seu comentário?' : 'Remover este comentário da sua publicação?')) return;
+        try {
+            await db.deleteComment(commentId);
+            if (promoId) await this._reloadComments(promoId);
+            ui.showToast('Comentário removido', 'success');
+        } catch (error) {
+            console.error('Erro ao remover comentário:', error);
+            ui.showToast(error?.message || 'Erro ao remover comentário', 'error');
         }
     },
 
@@ -2396,14 +2446,9 @@ const app = {
         try {
             await db.addComment(promoId, text);
             input.value = '';
-            const comments = await db.getComments(promoId);
-            ui.renderComments(comments);
-            const newCount = comments.length;
-            ui.updateCommentCountOnCard(promoId, newCount);
-            const promo = this.state.promotions?.find(p => String(p.id) === String(promoId));
-            if (promo) promo.comments_count = newCount;
+            await this._reloadComments(promoId);
         } catch (error) {
-            console.error('Erro ao enviar comentário:', error);
+            (error?.code === '22023' ? console.warn : console.error)('Erro ao enviar comentário:', error);
             ui.showToast(error?.message || 'Erro ao enviar comentário', 'error');
         } finally {
             this._commentSubmitting = false;
