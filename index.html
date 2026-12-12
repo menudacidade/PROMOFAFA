@@ -39,8 +39,8 @@
     <!-- Leaflet CSS -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-    <link rel="stylesheet" href="css/style.css?v=20261212c">
-    <link rel="stylesheet" href="css/ds.css?v=20261212c">
+    <link rel="stylesheet" href="css/style.css?v=20261212d">
+    <link rel="stylesheet" href="css/ds.css?v=20261212d">
 </head>
 <body>
     <!-- Toast Container -->
@@ -129,7 +129,12 @@
                 <svg class="ivai-heart" viewBox="0 0 24 22" aria-hidden="true"><path d="M12 21.6 10.3 20C4.2 14.5 0 10.8 0 6.3 0 2.7 2.8 0 6.4 0c2 0 4 .9 5.6 2.4C13.6.9 15.6 0 17.6 0 21.2 0 24 2.7 24 6.3c0 4.5-4.2 8.2-10.3 13.7L12 21.6Z"/></svg>
                 <span class="ivai-l ivai-y">I</span><span class="ivai-l ivai-b">V</span><span class="ivai-l ivai-g">A</span><span class="ivai-l ivai-w">Í</span>
             </div>
-            <p class="auth-hero-tag">Promoções, eventos e desapegos de Ivaí<br>num só aplicativo.</p>
+            <p class="auth-hero-tag">Peça das lojas de Ivaí e receba em casa.</p>
+            <div class="auth-hero-chips" aria-hidden="true">
+                <span><i class="fas fa-store"></i> Lojas</span>
+                <span><i class="fas fa-utensils"></i> Cardápio online</span>
+                <span><i class="fas fa-motorcycle"></i> Entrega</span>
+            </div>
         </div>
         <div class="auth-container">
             <h2 class="auth-title">Entrar</h2>
@@ -225,7 +230,12 @@
                 <svg class="ivai-heart" viewBox="0 0 24 22" aria-hidden="true"><path d="M12 21.6 10.3 20C4.2 14.5 0 10.8 0 6.3 0 2.7 2.8 0 6.4 0c2 0 4 .9 5.6 2.4C13.6.9 15.6 0 17.6 0 21.2 0 24 2.7 24 6.3c0 4.5-4.2 8.2-10.3 13.7L12 21.6Z"/></svg>
                 <span class="ivai-l ivai-y">I</span><span class="ivai-l ivai-b">V</span><span class="ivai-l ivai-g">A</span><span class="ivai-l ivai-w">Í</span>
             </div>
-            <p class="auth-hero-tag">Crie sua conta grátis e aproveite<br>o melhor da cidade.</p>
+            <p class="auth-hero-tag">Tem um negócio? Monte sua loja<br>com cardápio online no app.</p>
+            <div class="auth-hero-chips" aria-hidden="true">
+                <span><i class="fas fa-store"></i> Lojas</span>
+                <span><i class="fas fa-utensils"></i> Cardápio online</span>
+                <span><i class="fas fa-motorcycle"></i> Entrega</span>
+            </div>
         </div>
         <div class="auth-container">
             <h2 class="auth-title">Criar conta</h2>
@@ -1724,7 +1734,7 @@
         if (has) { var nav = document.querySelector('.bottom-nav'); if (nav) nav.classList.remove('hidden'); }
     })();
     </script>
-    <script src="js/utils.js?v=20261212c"></script>
+    <script src="js/utils.js?v=20261212d"></script>
     <!-- Credenciais Supabase: gerado pelo build.js no Netlify (produção)
          ou criado manualmente em dev local a partir de js/env.local.example.js -->
     <script src="js/env.js"></script>
@@ -1732,19 +1742,19 @@
     <script>window.PROMOCITY_PROFILE_TABLE = 'users';</script>
     <!-- Tabela oficial de destaques (evita probe legada e 404 no boot) -->
     <script>window.PROMOCITY_HIGHLIGHTS_TABLE = 'merchant_highlights';</script>
-    <script src="js/supabase.js?v=20261212c"></script>
-    <script src="js/database.js?v=20261212c"></script>
-    <script src="js/auth.js?v=20261212c"></script>
-    <script src="js/address.js?v=20261212c"></script>
+    <script src="js/supabase.js?v=20261212d"></script>
+    <script src="js/database.js?v=20261212d"></script>
+    <script src="js/auth.js?v=20261212d"></script>
+    <script src="js/address.js?v=20261212d"></script>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="js/map.js?v=20261212c"></script>
-    <script src="js/ui.js?v=20261212c"></script>
-    <script src="js/pagamento.js?v=20261212c"></script>
-    <script src="js/extras.js?v=20261212c"></script>
-    <script src="js/storecats.js?v=20261212c"></script>
-    <script src="js/delivery-loc.js?v=20261212c"></script>
-    <script src="js/classifieds.js?v=20261212c"></script>
-    <script src="js/push.js?v=20261212c"></script>
-    <script src="js/app.js?v=20261212c"></script>
+    <script src="js/map.js?v=20261212d"></script>
+    <script src="js/ui.js?v=20261212d"></script>
+    <script src="js/pagamento.js?v=20261212d"></script>
+    <script src="js/extras.js?v=20261212d"></script>
+    <script src="js/storecats.js?v=20261212d"></script>
+    <script src="js/delivery-loc.js?v=20261212d"></script>
+    <script src="js/classifieds.js?v=20261212d"></script>
+    <script src="js/push.js?v=20261212d"></script>
+    <script src="js/app.js?v=20261212d"></script>
 </body>
 </html>
