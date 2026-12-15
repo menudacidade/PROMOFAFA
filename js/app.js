@@ -2900,7 +2900,7 @@ const app = {
         });
     },
 
-    /** Suporte oficial: WhatsApp (42) 99906-7042 e e-mail promocityvai@gmail.com */
+    /** Suporte oficial: WhatsApp (42) 99906-7042 e e-mail menudacidade0@gmail.com */
     openSupport() {
         const nome = auth.currentUser?.profile?.name ? ' Sou ' + String(auth.currentUser.profile.name).trim().split(/\s+/)[0] + '.' : '';
         const msg = 'Olá! Preciso de ajuda com o Promavixa.' + nome;
@@ -4148,7 +4148,7 @@ function responder(perguntaId) {
     }
     else if (perguntaId === 'geral3') {
         pergunta = "🐛 Reportar problema";
-        resposta = "Mande no WhatsApp do suporte: (42) 99906-7042, ou no e-mail promocityvai@gmail.com. Se puder, mande um print da tela.";
+        resposta = "Mande no WhatsApp do suporte: (42) 99906-7042, ou no e-mail menudacidade0@gmail.com. Se puder, mande um print da tela.";
     }
     else if (perguntaId === 'geral4') {
         pergunta = "🔒 Segurança dos dados";
@@ -4156,7 +4156,7 @@ function responder(perguntaId) {
     }
     else if (perguntaId === 'geral5') {
         pergunta = "📞 Contato suporte";
-        resposta = "WhatsApp: (42) 99906-7042 · E-mail: promocityvai@gmail.com. Também tem 'Falar com o suporte' em Perfil → menu (⋯).";
+        resposta = "WhatsApp: (42) 99906-7042 · E-mail: menudacidade0@gmail.com. Também tem 'Falar com o suporte' em Perfil → menu (⋯).";
     }
     else if (perguntaId === 'geral6') {
         pergunta = "🤝 Convidar amigos";
