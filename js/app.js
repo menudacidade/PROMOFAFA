@@ -2534,7 +2534,7 @@ const app = {
             }
         }
 
-        const shareText = `${promo.title}${promo.description ? ' - ' + promo.description : ''} por apenas ${utils.formatCurrency(promo.new_price)} no PromoAppIvaí!`;
+        const shareText = `${promo.title}${promo.description ? ' - ' + promo.description : ''} por apenas ${utils.formatCurrency(promo.new_price)} no Promavixa!`;
         // Usa ?promo=ID para funcionar em hospedagem estática sem rotas de SPA (evita 404)
         const shareUrl = `${window.location.origin}${window.location.pathname}?promo=${promoId}`;
 
@@ -2903,7 +2903,7 @@ const app = {
     /** Suporte oficial: WhatsApp (42) 99906-7042 e e-mail promocityvai@gmail.com */
     openSupport() {
         const nome = auth.currentUser?.profile?.name ? ' Sou ' + String(auth.currentUser.profile.name).trim().split(/\s+/)[0] + '.' : '';
-        const msg = 'Olá! Preciso de ajuda com o PromoAppIvaí.' + nome;
+        const msg = 'Olá! Preciso de ajuda com o Promavixa.' + nome;
         window.open('https://wa.me/5542999067042?text=' + encodeURIComponent(msg), '_blank', 'noopener');
     },
 
@@ -3698,7 +3698,7 @@ const app = {
             cleanNumber = '55' + cleanNumber;
         }
         
-        const message = encodeURIComponent(`Olá! Vi sua promoção "${promoTitle}" no PromoAppIvaí e me interessei. Ainda está disponível?`);
+        const message = encodeURIComponent(`Olá! Vi sua promoção "${promoTitle}" no Promavixa e me interessei. Ainda está disponível?`);
         const whatsappUrl = `https://wa.me/${cleanNumber}?text=${message}`;
         
         window.open(whatsappUrl, '_blank');
@@ -3875,7 +3875,7 @@ function criarChat() {
         <div class="chat-window hidden" id="chatWindow">
             <div class="chat-header">
                 <div class="chat-header-text">
-                    <span class="chat-header-title">Ajuda — PromoAppIvaí</span>
+                    <span class="chat-header-title">Ajuda — Promavixa</span>
                     <span class="chat-header-sub">Guia rápido · navegação pelo app</span>
                 </div>
                 <button type="button" onclick="fecharChat()" aria-label="Fechar"><i class="fas fa-times"></i></button>
@@ -3885,7 +3885,7 @@ function criarChat() {
                 <div class="chat-messages" id="chatMessages">
                     <div class="message bot">
                         <i class="fas fa-headset"></i>
-                        <span>Oi! Sou o assistente do PromoAppIvaí — estou aqui para te guiar. Por onde começamos?</span>
+                        <span>Oi! Sou o assistente do Promavixa — estou aqui para te guiar. Por onde começamos?</span>
                     </div>
                 </div>
             </div>

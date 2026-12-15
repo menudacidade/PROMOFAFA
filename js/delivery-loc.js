@@ -19,7 +19,7 @@ const deliveryLoc = {
     motoboySVG(size = 96) {
         // Mascote oficial (guaxinim entregador PromoCity), animado por CSS
         return `
-<div class="pc-mascot" style="--pc-mascot-w:${size}px" role="img" aria-label="Mascote entregador PromoCity">
+<div class="pc-mascot" style="--pc-mascot-w:${size}px" role="img" aria-label="Mascote entregador Promavixa">
   <span class="pc-mascot-speed" aria-hidden="true"><i></i><i></i><i></i></span>
   <span class="pc-mascot-shadow" aria-hidden="true"></span>
   <img class="pc-mascot-img" src="imagem/mascote-entregador.webp" alt="" width="520" height="580" decoding="async">
@@ -77,7 +77,7 @@ const deliveryLoc = {
             <div class="cdl-hero">
                 <div class="cdl-mascot">${this.motoboySVG(150)}</div>
                 <div class="cdl-hero-text">
-                    <strong>Entrega PromoCity</strong>
+                    <strong>Entrega Promavixa</strong>
                     <span>Envie sua localização e a loja combina a entrega pelo WhatsApp.</span>
                 </div>
             </div>

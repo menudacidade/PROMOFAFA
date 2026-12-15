@@ -46,7 +46,7 @@ async function deliver(batches: Batch[], vapid: { publicKey: string; privateJwk:
     const ids = (b.user_ids || []).filter((x) => /^[0-9a-f-]{36}$/i.test(x)).slice(0, 5000);
     if (!ids.length) continue;
     const payload = {
-      title: String(b.title || "PromoAppIvaí").slice(0, 120),
+      title: String(b.title || "Promavixa").slice(0, 120),
       body: String(b.body || "").slice(0, 300),
       url: b.url && String(b.url).startsWith("promocity://") ? String(b.url).slice(0, 300) : null,
       tag: b.url ? String(b.url).slice(0, 100) : undefined,

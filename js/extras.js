@@ -1,5 +1,5 @@
 /**
- * EXTRAS.JS — PromoAppIvaí
+ * EXTRAS.JS — Promavixa
  * Módulos adicionados no lançamento (sem alterar os fluxos existentes):
  *  - Disponibilidade real de entrega (motoboys aprovados e disponíveis)
  *  - Status do motoboy no perfil
@@ -18,7 +18,7 @@
     const U = (v) => E((window.utils && utils.sanitizeUrl) ? utils.sanitizeUrl(v) : v);
     const J = (v) => E(JSON.stringify(String(v ?? '')));
 
-    const DELIVERY_FALLBACK_MSG = 'Entrega pelo PromoAppIvaí ainda não disponível no momento. Você pode conversar diretamente com a loja para combinar a retirada ou verificar outras opções de entrega.';
+    const DELIVERY_FALLBACK_MSG = 'Entrega pelo Promavixa ainda não disponível no momento. Você pode conversar diretamente com a loja para combinar a retirada ou verificar outras opções de entrega.';
     const SEEN_STORIES_KEY = 'pai_seen_stories_v1';
 
     const MOTOBOY_STATES = {
@@ -136,8 +136,8 @@
             if (wa) {
                 if (num) {
                     const msg = promoTitle
-                        ? `Olá! Vi "${promoTitle}" no PromoAppIvaí. Podemos combinar a retirada ou a entrega?`
-                        : 'Olá! Vi sua loja no PromoAppIvaí. Podemos combinar a retirada ou a entrega?';
+                        ? `Olá! Vi "${promoTitle}" no Promavixa. Podemos combinar a retirada ou a entrega?`
+                        : 'Olá! Vi sua loja no Promavixa. Podemos combinar a retirada ou a entrega?';
                     wa.href = `https://wa.me/${num}?text=${encodeURIComponent(msg)}`;
                     wa.classList.remove('hidden');
                 } else {
@@ -674,7 +674,7 @@
             const fullDateCap = fullDate.charAt(0).toUpperCase() + fullDate.slice(1);
             const time = this._evTime(ev);
             const waNum = ev.contact_whatsapp ? utils.normalizeWhatsAppNumber(ev.contact_whatsapp) : '';
-            const wa = waNum ? `https://wa.me/${waNum}?text=${encodeURIComponent('Olá! Vi o evento "' + (ev.name || '') + '" no PromoAppIvaí e gostaria de mais informações.')}` : '';
+            const wa = waNum ? `https://wa.me/${waNum}?text=${encodeURIComponent('Olá! Vi o evento "' + (ev.name || '') + '" no Promavixa e gostaria de mais informações.')}` : '';
             const maps = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent((ev.place || '') + ', Ivaí - PR')}`;
             const isOwner = auth.currentUser && ev.author_id === auth.currentUser.id;
             el.innerHTML = `
@@ -1150,9 +1150,9 @@
             if (mode === 'store') {
                 const loja = String(p.business_name || p.name || 'minha loja').trim();
                 const end = String(p.business_address || '').trim();
-                return `Olá! Sou da ${loja} (PromoAppIvaí). Tenho uma entrega: retirar em ${end || '(endereço da loja)'} e levar para ______. Quanto você cobra?`;
+                return `Olá! Sou da ${loja} (Promavixa). Tenho uma entrega: retirar em ${end || '(endereço da loja)'} e levar para ______. Quanto você cobra?`;
             }
-            return 'Olá! Vi seu contato no PromoAppIvaí. Preciso de uma entrega/corrida. Quanto você cobra?';
+            return 'Olá! Vi seu contato no Promavixa. Preciso de uma entrega/corrida. Quanto você cobra?';
         },
 
         async openMotoboys(mode = 'general') {
@@ -1180,7 +1180,7 @@
                             : 'Chame direto no WhatsApp e combine o valor com o motoboy.'}</p>
                     </div>
                     <div class="mb-list" id="motoboys-list"><div class="mb-empty">Carregando motoboys...</div></div>
-                    <p class="mb-note"><i class="fas fa-circle-info"></i> Os motoboys são autônomos e aprovados pelo PromoAppIvaí. Valor, forma de pagamento e horário são combinados direto com eles.</p>
+                    <p class="mb-note"><i class="fas fa-circle-info"></i> Os motoboys são autônomos e aprovados pelo Promavixa. Valor, forma de pagamento e horário são combinados direto com eles.</p>
                 </div>`;
             wrap.addEventListener('click', (e) => { if (e.target === wrap) this.closeMotoboys(); });
             document.body.appendChild(wrap);

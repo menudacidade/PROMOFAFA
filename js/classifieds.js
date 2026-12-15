@@ -286,7 +286,7 @@ const classifieds = {
         const price = c.price != null ? this._money(c.price) : 'A combinar';
         const st = this.STATUS[(c.status === 'active' && !this._isActive(c)) ? 'expired' : c.status];
         const tags = [c.negotiable ? 'Aceita negociar' : '', c.accepts_trade ? 'Aceita troca' : ''].filter(Boolean);
-        const wa = c.whatsapp ? `https://wa.me/55${String(c.whatsapp).replace(/^55/, '')}?text=${encodeURIComponent(`Olá! Vi seu anúncio "${c.title}" no PromoAppIvaí. Ainda está disponível?`)}` : '';
+        const wa = c.whatsapp ? `https://wa.me/55${String(c.whatsapp).replace(/^55/, '')}?text=${encodeURIComponent(`Olá! Vi seu anúncio "${c.title}" no Promavixa. Ainda está disponível?`)}` : '';
         let actions;
         if (mine) {
             const payInfo = c.status === 'pending_payment' ? `
@@ -348,7 +348,7 @@ const classifieds = {
 
     share(id) {
         const c = this._cache[id]; if (!c) return;
-        const text = `${c.title} — ${c.price != null ? this._money(c.price) : 'a combinar'} no PromoAppIvaí`;
+        const text = `${c.title} — ${c.price != null ? this._money(c.price) : 'a combinar'} no Promavixa`;
         const url = location.origin + '/#classifieds';
         if (navigator.share) navigator.share({ title: c.title, text, url }).catch(() => {});
         else window.open(`https://wa.me/?text=${encodeURIComponent(text + ' ' + url)}`, '_blank');
