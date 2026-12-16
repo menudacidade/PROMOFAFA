@@ -20,7 +20,7 @@ const addressManager = {
     _STORAGE_KEY:        'promocity_user_city_v1',
     _VIACEP_BASE:        'https://viacep.com.br/ws/',
     _NOMINATIM_BASE:     'https://nominatim.openstreetmap.org/search',
-    _NOMINATIM_UA:       'Promavixa/1.0 (app local Ivaí-PR)',
+    _NOMINATIM_UA:       'MenuDaCidade/1.0 (app local Ivaí-PR)',
     _NOMINATIM_DELAY_MS: 1100,   // Nominatim exige máx 1 req/s por Termos de Uso
     _DEFAULT_RADIUS_KM:  50,     // Raio padrão do filtro do feed
     _lastNominatimCall:  0,

@@ -587,7 +587,7 @@ const ui = {
             const whatsappNumber = utils.normalizeWhatsAppNumber(rawPhone);
             let promptButtonHtml = '';
             if (whatsappNumber) {
-                const defaultMessage = 'Olá! Vi seu story no Promavixa e me interessei. Poderia me dar mais informações?';
+                const defaultMessage = 'Olá! Vi seu story no Menu da Cidade e me interessei. Poderia me dar mais informações?';
                 const encodedMessage = encodeURIComponent(defaultMessage);
                 const whatsappUrl = `https://wa.me/${whatsappNumber}?text=${encodedMessage}`;
                 promptButtonHtml = `
@@ -985,7 +985,7 @@ const ui = {
         let whatsappLink = '';
         if (whatsappNumber) {
             const priceTxt = Number(promo.new_price) > 0 ? ` por ${utils.formatCurrency(promo.new_price)}` : '';
-            const message = encodeURIComponent(`Olá! Vi no Promavixa: "${promo.title}"${priceTxt}. Ainda está disponível? Quero combinar a entrega ou retirada.`);
+            const message = encodeURIComponent(`Olá! Vi no Menu da Cidade: "${promo.title}"${priceTxt}. Ainda está disponível? Quero combinar a entrega ou retirada.`);
             whatsappLink = `https://wa.me/${whatsappNumber}?text=${message}`;
         }
         const safeWhatsappLink = safeUrl(whatsappLink, '#');
@@ -1263,7 +1263,7 @@ const ui = {
             const whatsappNumber = utils.normalizeWhatsAppNumber(profile.phone || '');
             let whatsappLink = '';
             if (whatsappNumber) {
-                const message = encodeURIComponent('Olá! Vi sua loja no Promavixa e gostaria de mais informações.');
+                const message = encodeURIComponent('Olá! Vi sua loja no Menu da Cidade e gostaria de mais informações.');
                 whatsappLink = `https://wa.me/${whatsappNumber}?text=${message}`;
             }
             const safeWhatsappLink = safeUrl(whatsappLink, '#');
@@ -2278,7 +2278,7 @@ const ui = {
             const clientName  = d.client?.name || d.client_name || 'Cliente';
             const promoTitle  = d.promotion?.title || 'promoção';
             const waText = encodeURIComponent(
-                `Olá ${clientName}! Vi seu pedido de "${promoTitle}" no Promavixa. Podemos combinar os detalhes da entrega?`
+                `Olá ${clientName}! Vi seu pedido de "${promoTitle}" no Menu da Cidade. Podemos combinar os detalhes da entrega?`
             );
             const clientWa = (utils.normalizeWhatsAppNumber && utils.normalizeWhatsAppNumber(clientPhone)) || (clientPhone.startsWith('55') ? clientPhone : '55' + clientPhone);
             const waHtml = clientPhone
@@ -2716,7 +2716,7 @@ const ui = {
                     </button>
                </div>`;
         } else if (this._cart && this._cart.merchantPhone) {
-            const msg = `Olá! Vi "${p.title}" no Promavixa. Qual o preço e a disponibilidade?`;
+            const msg = `Olá! Vi "${p.title}" no Menu da Cidade. Qual o preço e a disponibilidade?`;
             actions = `<div class="pm-actions">
                     <a class="btn btn-whatsapp btn-block" target="_blank" rel="noopener" href="https://wa.me/${_e(this._cart.merchantPhone)}?text=${_e(encodeURIComponent(msg))}"><i class="fab fa-whatsapp"></i> Perguntar preço no WhatsApp</a>
                </div>`;
@@ -2998,7 +2998,7 @@ const ui = {
         );
         const total = this._cart.items.reduce((s, i) => s + i.price * i.qty, 0);
         const msg = [
-            'Olá! Gostaria de fazer um pedido pelo Promavixa:',
+            'Olá! Gostaria de fazer um pedido pelo Menu da Cidade:',
             '',
             ...lines,
             '',

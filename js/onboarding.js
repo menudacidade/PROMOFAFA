@@ -85,7 +85,7 @@ const onb = (() => {
             <div class="onb-head">
                 <img src="imagem/promologo.png" alt="" class="onb-logo" onerror="this.remove()">
                 <h2>${first ? `Bem-vindo${nome ? ', ' + esc(nome) : ''}!` : 'Como você quer usar o app?'}</h2>
-                <p>${first ? 'Como você quer usar o Promavixa?' : 'Escolha uma opção para ver o passo a passo.'}</p>
+                <p>${first ? 'Como você quer usar o Menu da Cidade?' : 'Escolha uma opção para ver o passo a passo.'}</p>
             </div>
             <div class="onb-roles">${cards}</div>
             <p class="onb-foot-note"><i class="fas fa-circle-info"></i> Você pode mudar depois no seu perfil.</p>
@@ -189,7 +189,7 @@ const onb = (() => {
         const st = p.motoboy_status || '';
         const approvalText = st === 'aprovado' ? 'Aprovado! Lojas e clientes já podem te chamar.'
             : st === 'suspenso' || st === 'suspensa' ? 'Seu cadastro está suspenso. Fale com o suporte.'
-            : st === 'aguardando_aprovacao' ? 'Seu cadastro está em análise pela equipe do Promavixa. Você recebe uma notificação quando for aprovado.'
+            : st === 'aguardando_aprovacao' ? 'Seu cadastro está em análise pela equipe do Menu da Cidade. Você recebe uma notificação quando for aprovado.'
             : 'Depois de escolher o veículo e colocar seu WhatsApp, seu cadastro vai para aprovação.';
         return [
             { key: 'vehicle', icon: 'fa-motorcycle', title: 'Escolha seu veículo', text: 'Moto, bike ou carro.', done: !!(p.is_motoboy && p.motoboy_vehicle), btn: 'Escolher veículo', run: () => app.openMotoboyVehicleModal() },

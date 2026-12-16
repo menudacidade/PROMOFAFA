@@ -278,7 +278,7 @@ async function geocodeAddress(address) {
     }
 
     const enderecoFormatado = address.trim();
-    const UA = 'Promavixa/1.0 (app local Ivaí-PR)';
+    const UA = 'MenuDaCidade/1.0 (app local Ivaí-PR)';
     const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(enderecoFormatado)}&limit=5&countrycodes=br`;
 
     try {

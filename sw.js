@@ -15,7 +15,7 @@ self.addEventListener('message', (event) => {
 // Cache
 // =============================================================================
 
-const CACHE_NAME     = 'promocity-cache-v58';
+const CACHE_NAME     = 'promocity-cache-v59';
 const MAP_CACHE_NAME = 'promocity-map-tiles-v1';
 
 // Máximo de tiles do mapa em cache (cada tile ~10–30 KB)
@@ -73,7 +73,7 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('push', (event) => {
   let d = {};
   try { d = event.data ? event.data.json() : {}; } catch (_) { d = { body: event.data ? event.data.text() : '' }; }
-  const title = String(d.title || 'Promavixa').slice(0, 120);
+  const title = String(d.title || 'Menu da Cidade').slice(0, 120);
   const options = {
     body: String(d.body || '').slice(0, 300),
     icon: './imagem/icon-192.png',

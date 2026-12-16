@@ -1,6 +1,6 @@
 {
-  "name": "Promavixa — Ivaí-PR",
-  "short_name": "Promavixa",
+  "name": "Menu da Cidade — Ivaí-PR",
+  "short_name": "Menu da Cidade",
   "description": "Descubra promoções e ofertas locais de Ivaí-PR. Restaurantes, lojas, serviços e muito mais.",
   "start_url": "/",
   "display": "standalone",

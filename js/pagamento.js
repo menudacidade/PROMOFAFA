@@ -1,5 +1,5 @@
 /**
- * PAGAMENTO.JS — Promavixa
+ * PAGAMENTO.JS — Menu da Cidade
  * Planos do comerciante (sem plano grátis) pagos por Pix (Mercado Pago).
  *
  *   trial   → teste grátis (app_config.trial_days) com os limites do Básico
