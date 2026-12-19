@@ -464,13 +464,35 @@ const classifieds = {
         if (btn) btn.textContent = price != null ? `Continuar para o Pix · ${this._money(price)}` : 'Período indisponível';
     },
 
+    /** Envia a foto; se a conexão cair, tenta mais uma vez antes de desistir. */
+    async _uploadWithRetry(f) {
+        const isNet = (e) => /Failed to fetch|NetworkError|Load failed|network/i.test(String(e?.message || e));
+        try {
+            return await db.uploadImage(f, 'promotions', auth.currentUser.id);
+        } catch (e) {
+            if (!isNet(e)) throw e;
+            await new Promise(r => setTimeout(r, 1500));
+            try { return await db.uploadImage(f, 'promotions', auth.currentUser.id); }
+            catch (e2) {
+                if (isNet(e2)) throw new Error('a internet falhou ao enviar a foto. Confira a conexão (Wi-Fi ou dados) e toque de novo.');
+                throw e2;
+            }
+        }
+    },
+
     _addPhotos(fileList) {
         const files = Array.from(fileList || []).filter(f => /^image\//.test(f.type));
         const room = this.MAX_PHOTOS - this._photos.length;
         if (room <= 0) { ui.showToast(`Máximo de ${this.MAX_PHOTOS} fotos`, 'warning'); return; }
         files.slice(0, room).forEach(f => {
             if (f.size > 20 * 1024 * 1024) { ui.showToast('Foto muito grande (máx. 20 MB)', 'warning'); return; }
-            this._photos.push({ file: f, url: URL.createObjectURL(f) });
+            // Prepara a foto já na escolha: comprime e guarda uma cópia na memória.
+            // No Android, a foto original pode ficar ilegível depois (galeria/nuvem/câmera),
+            // e o envio falhava com "Failed to fetch" sem nem chegar ao servidor.
+            const ready = utils.compressImage(f, 1400, 0.82)
+                .catch(() => f.arrayBuffer().then(buf => new File([buf], f.name || 'foto.jpg', { type: f.type || 'image/jpeg' })));
+            ready.catch(() => {});
+            this._photos.push({ file: f, url: URL.createObjectURL(f), ready });
         });
         if (files.length > room) ui.showToast(`Só cabem ${this.MAX_PHOTOS} fotos`, 'warning');
         ['cf-photo-input', 'cf-photo-camera'].forEach(id => { const i = document.getElementById(id); if (i) i.value = ''; });
@@ -556,10 +578,12 @@ const classifieds = {
         if (btn) { btn.disabled = true; btn.classList.add('is-loading'); }
         try {
             const urls = [];
-            for (const p of this._photos) {
-                let f = p.file;
-                try { f = await utils.compressImage(f, 1400, 0.82); } catch (_) {}
-                urls.push(await db.uploadImage(f, 'promotions', auth.currentUser.id));
+            for (let i = 0; i < this._photos.length; i++) {
+                const p = this._photos[i];
+                let f;
+                try { f = await (p.ready || utils.compressImage(p.file, 1400, 0.82)); }
+                catch (_) { throw new Error(`Não consegui ler a foto ${i + 1}. Remova ela e escolha de novo.`); }
+                urls.push(await this._uploadWithRetry(f));
             }
             const payload = {
                 author_id: auth.currentUser.id,

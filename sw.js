@@ -15,7 +15,7 @@ self.addEventListener('message', (event) => {
 // Cache
 // =============================================================================
 
-const CACHE_NAME     = 'promocity-cache-v59';
+const CACHE_NAME     = 'promocity-cache-v60';
 const MAP_CACHE_NAME = 'promocity-map-tiles-v1';
 
 // Máximo de tiles do mapa em cache (cada tile ~10–30 KB)
